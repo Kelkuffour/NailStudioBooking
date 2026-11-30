@@ -184,11 +184,8 @@ export function Landing() {
         {TRUST.map((t) => <li key={t}>{t}</li>)}
       </ul>
 
-      <section id="problem" className="sq-sec sq-problem" aria-labelledby="s-problem">
-        <div className="sq-sec-head">
-          <p className="sq-label">The problem</p>
-          <h2 id="s-problem" className="sq-h2"><RevealText text="Less time on WhatsApp, more time working" /></h2>
-        </div>
+      <section id="problem" className="sq-problem" aria-labelledby="s-problem">
+        <h2 id="s-problem" className="sq-problem-h"><RevealText text="Less time on WhatsApp, more time working" /></h2>
         <ul className="sq-pains">
           {PAINS.map((p) => (
             <li key={p.pain} className="sq-pain">
