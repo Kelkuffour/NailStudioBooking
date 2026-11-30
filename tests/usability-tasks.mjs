@@ -1,0 +1,387 @@
+// Scripted usability tasks. Each task is something a real client or owner does;
+// the checks are the feedback, error-prevention and recovery behaviour the
+// HCI review asks for. Run after every change:  node tests/usability-tasks.mjs
+//
+// The clock is frozen to a weekday morning in Accra so results are repeatable.
+import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+// Serve the built page over http like a real site. (Opened straight from disk,
+// Chromium does not reliably keep localStorage across reloads or share it between tabs.)
+const html = readFileSync(path.join(here, '..', 'dist', 'index.html'));
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(html);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const URL = `http://127.0.0.1:${server.address().port}/`;
+const NOW = new Date('2026-11-26T10:30:00Z'); // Thu 26 Nov 2026, 10:30 in Accra (UTC+0)
+
+const results = [];
+const errors = [];
+async function task(name, fn) {
+  try {
+    await fn();
+    results.push(['PASS', name]);
+  } catch (e) {
+    results.push(['FAIL', name, e.message.split('\n')[0]]);
+  }
+}
+const expect = (cond, msg) => {
+  if (!cond) throw new Error(msg);
+};
+
+const browser = await chromium.launch();
+async function fresh(viewport = { width: 390, height: 844 }, latency = 0) {
+  const ctx = await browser.newContext({ viewport, timezoneId: 'Africa/Accra' });
+  // Demo data "fetch" delay: 0 for the flow tests, real values for the loading tests.
+  await ctx.addInitScript((ms) => {
+    try {
+      localStorage.setItem('slotted-latency', String(ms));
+    } catch {}
+  }, latency);
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(NOW);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text()));
+  return { ctx, page };
+}
+async function startBooking(page, slug = 'kofi-cuts', slotIndex = 0, staffName = null) {
+  await page.goto(URL + '#' + slug);
+  await page.click('.svc-btn >> nth=0');
+  if (staffName) await page.click(`.chip:has-text("${staffName}")`);
+  await page.waitForSelector('.slot');
+  await page.click(`.slot >> nth=${slotIndex}`);
+  await page.click('.book-bar .btn');
+  await page.waitForSelector('#f-name');
+}
+
+await task('T1 Client books a time, with validation and a confirmation', async () => {
+  const { ctx, page } = await fresh();
+  await startBooking(page);
+  await page.click('.form button[type=submit]');
+  expect(await page.locator('#e-name').isVisible(), 'name error not shown');
+  expect(await page.evaluate(() => document.activeElement?.id) === 'f-name', 'focus did not move to the first invalid field');
+  await page.fill('#f-name', 'Ama Mensah');
+  await page.fill('#f-phone', '+233 24 555 1234');
+  expect((await page.inputValue('#f-phone')) === '024 555 1234', 'pasted international number was not normalised');
+  await page.click('.form button[type=submit]');
+  expect(await page.locator('.form button[aria-busy=true]').count() === 1, 'no loading state on submit');
+  await page.waitForSelector('.print-scrim', { timeout: 3000 });
+  expect((await page.textContent('.print-lead')).includes("You're booked"), 'no confirmation message');
+  await page.click('.print-actions .btn-ghost');
+  await page.waitForSelector('.upcoming');
+  await ctx.close();
+});
+
+await task('T2 Returning client finds their details filled in', async () => {
+  const { ctx, page } = await fresh();
+  await startBooking(page);
+  await page.fill('#f-name', 'Kojo Addo');
+  await page.fill('#f-phone', '0201234567');
+  await page.click('.form button[type=submit]');
+  await page.waitForSelector('.print-scrim');
+  await page.click('.print-actions .btn-ghost');
+  await page.click('.svc-btn >> nth=1');
+  await page.click('.slot >> nth=1');
+  await page.click('.book-bar .btn');
+  await page.waitForSelector('#f-name');
+  expect((await page.inputValue('#f-name')) === 'Kojo Addo', 'name not remembered');
+  expect((await page.inputValue('#f-phone')) === '020 123 4567', 'phone not remembered');
+  await ctx.close();
+});
+
+await task('T3 Two clients race for one slot: the second is told and recovers', async () => {
+  const { ctx, page } = await fresh();
+  await startBooking(page, 'akua-nails', 0, 'Akua');
+  const chosen = await page.textContent('.sheet-sum');
+  const other = await ctx.newPage();
+  await other.clock.setFixedTime(NOW);
+  await startBooking(other, 'akua-nails', 0, 'Akua');
+  expect((await other.textContent('.sheet-sum')) === chosen, 'setup: both pages should pick the same time');
+  await other.fill('#f-name', 'Esi Owusu');
+  await other.fill('#f-phone', '0244000111');
+  await other.click('.form button[type=submit]');
+  await other.waitForSelector('.print-scrim');
+  // The demo's re-check reads the latest saved bookings; the real app's database transaction is the guarantee.
+  await page.fill('#f-name', 'Yaw Darko');
+  await page.fill('#f-phone', '0244000222');
+  await page.click('.form button[type=submit]');
+  await page.waitForSelector('.alert', { timeout: 3000 });
+  await page.click('.alert .btn');
+  await page.waitForSelector('.sheet', { state: 'detached', timeout: 2000 });
+  expect(await page.locator('.slot.is-on').count() === 0, 'stale slot still selected');
+  await ctx.close();
+});
+
+await task('T4 Client cancels from the ticket and can undo', async () => {
+  const { ctx, page } = await fresh();
+  await startBooking(page);
+  await page.fill('#f-name', 'Abena Badu');
+  await page.fill('#f-phone', '0551112222');
+  await page.click('.form button[type=submit]');
+  await page.waitForSelector('.print-scrim');
+  await page.click('.print-actions .btn-ghost');
+  await page.click('.upcoming');
+  await page.click('text=Cancel this booking');
+  await page.click('text=Yes, cancel it');
+  await page.waitForSelector('.stamp-cancelled');
+  await page.click('.toast-act:has-text("Undo")');
+  await page.waitForSelector('.stamp-confirmed');
+  await ctx.close();
+});
+
+await task('T5 Owner declines a request by mistake and undoes it', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.selectOption('#biz-pick', 'adjoa-braids');
+  await page.click('.rail-btn:has-text("Requests")');
+  await page.waitForSelector('.req');
+  const before = await page.locator('.req').count();
+  expect(before > 0, 'setup: no requests to act on');
+  await page.click('.req >> nth=0 >> text=Decline');
+  expect((await page.locator('.req').count()) === before - 1, 'decline did not remove the request');
+  await page.click('.toast-act:has-text("Undo")');
+  expect((await page.locator('.req').count()) === before, 'undo did not restore the request');
+  await ctx.close();
+});
+
+await task('T6 Owner confirms a request and is offered the WhatsApp follow-up', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.selectOption('#biz-pick', 'adjoa-braids');
+  await page.click('.rail-btn:has-text("Requests")');
+  await page.click('.req >> nth=0 >> text=Confirm');
+  const href = await page.getAttribute('.toast-act', 'href');
+  expect(href && href.startsWith('https://wa.me/'), 'no WhatsApp follow-up offered');
+  await ctx.close();
+});
+
+await task('T7 Search with no results explains itself and offers a way out', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.fill('.search input', 'zzzz');
+  await page.waitForSelector('.no-match');
+  await page.click('.no-match button');
+  expect(await page.locator('.no-match').count() === 0, 'clear search did not reset');
+  await ctx.close();
+});
+
+await task('T8 Settings: empty name is caught, removed service can be undone, saves are confirmed', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.click('.rail-btn:has-text("Settings")');
+  const n = await page.locator('.svc-edit-row').count();
+  await page.click('.svc-edit-row >> nth=0 >> button');
+  expect((await page.locator('.svc-edit-row').count()) === n - 1, 'service not removed');
+  expect(await page.locator('.saved.is-on').count() === 1, 'no saved feedback');
+  await page.click('.toast-act:has-text("Undo")');
+  expect((await page.locator('.svc-edit-row').count()) === n, 'undo did not restore the service');
+  await page.fill('.settings .field input >> nth=0', '');
+  expect(await page.locator('#e-bizname').isVisible(), 'empty business name not flagged');
+  await ctx.close();
+});
+
+await task('T9 Offline: client is told, and booking is held back', async () => {
+  const { ctx, page } = await fresh();
+  await page.goto(URL + '#kofi-cuts');
+  await page.click('.svc-btn >> nth=0');
+  await page.click('.slot >> nth=0');
+  await ctx.setOffline(true);
+  await page.waitForSelector('.offline');
+  expect(await page.locator('.book-bar .btn').isDisabled(), 'book button still active offline');
+  await ctx.setOffline(false);
+  await page.waitForSelector('.offline', { state: 'detached' });
+  expect(!(await page.locator('.book-bar .btn').isDisabled()), 'book button did not recover');
+  await ctx.close();
+});
+
+await task('T10 Keyboard: dialog keeps focus inside, Escape closes and returns focus', async () => {
+  const { ctx, page } = await fresh();
+  await startBooking(page);
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.sheet')), 'focus escaped the dialog');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.sheet', { state: 'detached' });
+  expect(await page.evaluate(() => document.activeElement?.closest('.book-bar') !== null), 'focus did not return to the Book button');
+  await ctx.close();
+});
+
+await task('T11 Landing demo can be paused by tapping the phone', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#home');
+  await page.click('.phone-btn');
+  expect((await page.getAttribute('.phone-btn', 'aria-pressed')) === 'true', 'pause not reflected');
+  const phase = await page.locator('.ph-svc.is-on').count();
+  await page.waitForTimeout(2500);
+  expect((await page.locator('.ph-svc.is-on').count()) === phase, 'demo kept playing while paused');
+  await ctx.close();
+});
+
+await task('T12 Landing demo: chat while the client books, then the booking lands in the owner calendar', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#home');
+  await page.waitForSelector('.wa-card');
+  await page.waitForSelector('.wa-b.is-on >> nth=2', { timeout: 5000 });
+  await page.waitForSelector('.owner-card', { timeout: 8000 });
+  expect(await page.locator('.owner-card .blk.is-fresh').count() === 1, 'new booking not shown in the calendar');
+  expect(await page.locator('.wa-card').count() === 0, 'chat still showing alongside the calendar');
+  await page.waitForSelector('.ph-print.is-stamped', { timeout: 3000 });
+  expect(await page.evaluate(() => scrollY) === 0, 'the demo scrolled the page');
+  await ctx.close();
+});
+
+await task('T12b Reduced motion: no animation, the finished booking is shown', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(URL + '#home');
+  await page.waitForSelector('.owner-card');
+  expect(await page.locator('.ph-print.is-stamped').count() === 1, 'finished ticket not shown');
+  await ctx.close();
+});
+
+await task('T13 Nav: section links jump to the section and highlight it; phone menu opens and closes', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#home');
+  await page.click('.nav-links button:has-text("Pricing")');
+  await page.waitForTimeout(1200);
+  const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);
+  expect(top > 0 && top < 200, `pricing section not brought into view (top ${Math.round(top)})`);
+  expect((await page.getAttribute('.nav-links button:has-text("Pricing")', 'aria-current')) === 'true', 'active section not marked');
+  expect(await page.evaluate(() => location.hash) === '#home', 'section link changed the route');
+  const { ctx: c2, page: m } = await fresh();
+  await m.goto(URL + '#home');
+  await m.click('.nav-burger');
+  await m.waitForSelector('.nav-menu.is-open');
+  await m.keyboard.press('Escape');
+  await m.waitForSelector('.nav-menu:not(.is-open)');
+  expect((await m.getAttribute('.nav-burger', 'aria-expanded')) === 'false', 'menu state not reset');
+  await c2.close();
+  await ctx.close();
+});
+
+await task('T14 White mode is the default; dark mode switches on, stays on after reload, and switches back', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  // (on phones the same switch lives in the menu)
+  await page.goto(URL + '#home');
+  expect(await page.locator('.sq.is-light').count() === 1, 'white mode is not the default');
+  const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.sq')).backgroundColor);
+  expect(bg === 'rgb(255, 255, 255)', `background is ${bg}`);
+  await page.click('.nav-mode');
+  expect(await page.locator('.sq.is-light').count() === 0, 'dark mode not applied');
+  await page.reload();
+  await page.waitForSelector('.sq');
+  expect(await page.locator('.sq.is-light').count() === 0, 'dark mode not remembered');
+  await page.click('.nav-mode');
+  expect(await page.locator('.sq.is-light').count() === 1, 'could not switch back to white');
+  await ctx.close();
+});
+
+await task('T15 Loading: skeleton waits 300 ms, is announced, matches layout, then never shows again for cached data', async () => {
+  const { ctx, page } = await fresh({ width: 390, height: 844 }, 1500);
+  await page.goto(URL + '#kofi-cuts');
+  await page.waitForTimeout(120);
+  expect((await page.evaluate(() => getComputedStyle(document.querySelector('.sk-frame')).visibility)) === 'hidden', 'skeleton flashed before 300 ms');
+  await page.waitForTimeout(500);
+  expect((await page.evaluate(() => getComputedStyle(document.querySelector('.sk-frame')).visibility)) === 'visible', 'skeleton not shown for a slow load');
+  expect(await page.locator('[aria-busy="true"]').count() === 1, 'loading container not marked busy');
+  expect((await page.locator('[aria-busy="true"] [role=status]').textContent()) === 'Loading booking page', 'no loading announcement');
+  expect(await page.evaluate(() => [...document.querySelectorAll('.sk, .sk-text')].every((e) => e.closest('[aria-hidden="true"]'))), 'skeleton shapes not hidden from screen readers');
+  const skTop = await page.evaluate(() => document.querySelectorAll('.step-h')[0].getBoundingClientRect().top);
+  await page.waitForSelector('.svc-btn:not(:has(.sk-text))', { timeout: 3000 });
+  const realTop = await page.evaluate(() => document.querySelectorAll('.step-h')[0].getBoundingClientRect().top);
+  expect(Math.abs(skTop - realTop) <= 2, `content jumped ${Math.round(realTop - skTop)}px when data arrived`);
+  expect(await page.locator('[aria-busy="true"]').count() === 0, 'still marked busy after loading');
+  await page.goto(URL + '#home');
+  await page.goto(URL + '#kofi-cuts');
+  expect(await page.locator('.sk-frame').count() === 0, 'skeleton shown again for cached data');
+  await ctx.close();
+});
+
+await task('T16 Loading fails offline: clear error with retry, then recovers', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 }, 600);
+  await page.goto(URL + '#home');
+  await ctx.setOffline(true);
+  await page.evaluate(() => (location.hash = 'dashboard')); // in-app navigation while offline
+  await page.waitForSelector('.load-error', { timeout: 3000 });
+  expect(await page.locator('.sk-frame').count() === 0, 'skeleton left on screen after failure');
+  await ctx.setOffline(false);
+  await page.click('.load-error button');
+  await page.waitForSelector('.wk .blk', { timeout: 3000 });
+  await ctx.close();
+});
+
+await task('T17 Parallax follows scroll, and stays still for reduced motion', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#home');
+  const at = async (f) => {
+    await page.evaluate((f) => { const el = document.getElementById('owners'); scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * f); }, f);
+    await page.waitForTimeout(250);
+    return page.evaluate(() => Number(getComputedStyle(document.getElementById('owners')).getPropertyValue('--sp')));
+  };
+  const a = await at(0.9);
+  const b = await at(0.1);
+  expect(a < b, `--sp did not move with scroll (${a} → ${b})`);
+  const { ctx: c2, page: q } = await fresh({ width: 1440, height: 900 });
+  await q.emulateMedia({ reducedMotion: 'reduce' });
+  await q.goto(URL + '#home');
+  await q.evaluate(() => document.getElementById('owners').scrollIntoView());
+  await q.waitForTimeout(250);
+  const sp = await q.evaluate(() => document.getElementById('owners').style.getPropertyValue('--sp'));
+  expect(sp === '', 'parallax ran despite reduced motion');
+  await c2.close();
+  await ctx.close();
+});
+
+await task('T18 Heading lines rise into view once, stay real text, and are static for reduced motion', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#home');
+  const ty = (pg) => pg.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#clients .sq-h2 .rv-w')).transform).m42);
+  expect((await ty(page)) > 10, 'heading visible before it scrolled in');
+  await page.evaluate(() => { const h = document.querySelector('#clients .sq-h2'); scrollTo(0, h.getBoundingClientRect().top + scrollY - innerHeight * 0.5); });
+  await page.waitForTimeout(1600);
+  expect(Math.abs(await ty(page)) < 0.5, 'heading did not rise into place');
+  expect((await page.textContent('#clients .sq-h2')).replace(/\s+/g, ' ').trim() === 'Clients book in under a minute', 'heading text is not plain readable text');
+  const lines = await page.evaluate(() => [...document.querySelectorAll('#owners p .rv-m')].map((w) => w.style.getPropertyValue('--l')));
+  expect(new Set(lines).size > 1, 'paragraph words not grouped into lines');
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  expect(Math.abs(await ty(page)) < 0.5, 'heading hid again after scrolling back');
+  const { ctx: c2, page: q } = await fresh({ width: 1440, height: 900 });
+  await q.emulateMedia({ reducedMotion: 'reduce' });
+  await q.goto(URL + '#home');
+  expect(Math.abs(await ty(q)) < 0.5, 'heading hidden despite reduced motion');
+  await c2.close();
+  await ctx.close();
+});
+
+await task('T19 One main action everywhere; it leads to setup; FAQ answers open and close', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#home');
+  const labels = await page.$$eval('.sq-hero .sq-ctas > :first-child, .sq-final .sq-ctas > :first-child', (els) => els.map((e) => e.textContent.trim()));
+  expect(labels.length === 2 && labels.every((l) => l === 'Get your booking page'), `main buttons differ: ${labels.join(' | ')}`);
+  await page.click('.sq-hero .sq-ctas > :first-child');
+  await page.waitForTimeout(1200);
+  const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);
+  expect(top > -10 && top < 200, `main button did not lead to setup (top ${Math.round(top)})`);
+  expect(await page.locator('#pricing .sq-placeholder-btn').isVisible(), 'missing WhatsApp placeholder not shown');
+  const q = page.locator('.sq-faq-item').first();
+  await q.locator('summary').click();
+  expect(await q.evaluate((d) => d.open), 'FAQ answer did not open');
+  await q.locator('summary').press('Enter');
+  expect(!(await q.evaluate((d) => d.open)), 'FAQ answer did not close from the keyboard');
+  expect(await page.locator('.sq-quote:not(.sq-placeholder)').count() === 0, 'a testimonial is showing without real data');
+  await ctx.close();
+});
+
+await browser.close();
+server.close();
+const w = Math.max(...results.map((r) => r[1].length));
+for (const r of results) console.log(`${r[0]}  ${r[1].padEnd(w)}  ${r[2] || ''}`);
+console.log(`\n${results.filter((r) => r[0] === 'PASS').length}/${results.length} tasks passed. Console errors: ${errors.length}`);
+if (errors.length) console.log(errors.slice(0, 5).join('\n'));
+process.exit(results.some((r) => r[0] === 'FAIL') || errors.length ? 1 : 0);

@@ -1,0 +1,620 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { brandVars } from '../lib/color';
+import { useStore, getBusiness, addBooking, setStatus, freshState } from '../lib/store';
+import { slotsFor, clock, clockStr, minsOf, dateLong, durStr, openState, waLink, gcalLink, prettyPhone, addDays, WEEKDAYS, MONTHS, type Slot } from '../lib/time';
+import { dayStart, type Business, type Booking } from '../data';
+import { Ticket } from '../components/Ticket';
+import { useResource } from '../lib/load';
+import { LoadingRegion, SkeletonFrame, LoadError, BookingPageSkeleton, TicketSkeleton } from '../components/Skeleton';
+import { Sheet, copyText, toast, useFocusTrap, useOnline, OfflineBar, nationalDigits, formatPhone, useEdgeFade } from '../components/UI';
+import { IconChevL, IconChevR, IconPin, IconPhone, IconWhatsApp, IconCalendar, IconCopy, TradeMark } from '../components/Icons';
+
+const money = (n: number) => `GH₵${n}`;
+
+// Details a client chose to keep on this phone, plus their booking codes,
+// so a repeat booking takes seconds and their next appointment is easy to find.
+const ME_KEY = 'slotted-me';
+type Me = { name?: string; phone?: string; codes?: string[] };
+function readMe(): Me {
+  try {
+    return JSON.parse(localStorage.getItem(ME_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+function writeMe(me: Me) {
+  try {
+    localStorage.setItem(ME_KEY, JSON.stringify(me));
+  } catch {}
+}
+
+export function BizHeader({ biz }: { biz: Business }) {
+  const o = openState(biz);
+  const initials = biz.name.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0]).slice(0, 2).join('');
+  return (
+    <header className="biz-head" style={brandVars(biz.brand)}>
+      <div className="cover" aria-hidden="true">
+        <div className="cover-marks">
+          <TradeMark trade={biz.trade} size={120} />
+          <TradeMark trade={biz.trade} size={72} />
+          <TradeMark trade={biz.trade} size={180} />
+        </div>
+      </div>
+      <div className="biz-id">
+        <div className="logo-chip" aria-hidden="true">{initials}</div>
+        <h1 className="biz-name">{biz.name}</h1>
+        <p className="biz-sub">
+          <span>{biz.tradeLabel}</span>
+          <span className="biz-area"><IconPin size={15} /> {biz.area}</span>
+        </p>
+        <p className={`open-state${o.open ? ' is-open' : ''}`}>
+          <span className="open-dot" aria-hidden="true" /> {o.text}
+        </p>
+        <div className="biz-actions">
+          <a className="btn btn-soft" href={waLink(biz.phone, `Hi ${biz.owner}, I have a question about booking.`)} target="_blank" rel="noreferrer">
+            <IconWhatsApp size={18} /> Ask on WhatsApp
+          </a>
+          <span className="phone-text"><IconPhone size={16} /> {prettyPhone(biz.phone)}</span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function HoursList({ biz }: { biz: Business }) {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const today = new Date().getDay();
+  return (
+    <dl className="hours">
+      {order.map((d) => {
+        const h = biz.hours[d];
+        return (
+          <div key={d} className={d === today ? 'is-today' : ''}>
+            <dt>{WEEKDAYS[d]}{d === today ? ' (today)' : ''}</dt>
+            <dd>{h ? `${clockStr(h[0])} – ${clockStr(h[1])}` : 'Closed'}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function StepHead({ n, id, children, done }: { n: number; id: string; children: React.ReactNode; done?: boolean }) {
+  return (
+    <h2 id={id} className={`sec-h step-h${done ? ' is-done' : ''}`}>
+      <span className="step-n" aria-hidden="true">{n}</span>
+      <span>
+        <span className="sr">Step {n} of 3: </span>
+        {children}
+      </span>
+    </h2>
+  );
+}
+
+export function BookingPage({ slug }: { slug: string }) {
+  const store = useStore();
+  const biz = getBusiness(slug, store)!;
+  const online = useOnline();
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [staff, setStaff] = useState<string>('any');
+  const [day, setDay] = useState<number>(dayStart(Date.now()).getTime());
+  const [dir, setDir] = useState<'l' | 'r'>('r');
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [form, setForm] = useState(false);
+  const [made, setMade] = useState<Booking | null>(null);
+  const whenRef = useRef<HTMLElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEdgeFade(stripRef, [serviceId]);
+
+  const svc = biz.services.find((s) => s.id === serviceId) || null;
+  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(dayStart(Date.now()).getTime(), i)), []);
+  // One pass over the 14 days per change, not one per render of each button.
+  const counts = useMemo(() => (svc ? days.map((d) => slotsFor(biz, svc, staff, d, store.bookings).length) : days.map(() => 0)), [svc, staff, store.bookings, biz, days]);
+  const slots = useMemo(() => (svc ? slotsFor(biz, svc, staff, day, store.bookings) : []), [svc, staff, day, store.bookings, biz]);
+
+  // The client's next booking here, if they made one on this phone.
+  const upcoming = useMemo(() => {
+    const codes = readMe().codes || [];
+    return store.bookings
+      .filter((b) => b.biz === slug && codes.includes(b.code) && (b.status === 'pending' || b.status === 'confirmed') && b.end > Date.now())
+      .sort((a, b) => a.start - b.start)[0];
+  }, [store.bookings, slug, made]);
+
+  useEffect(() => {
+    if (!svc) return;
+    setSlot(null);
+    const i = counts.findIndex((n) => n > 0);
+    if (i >= 0) setDay(days[i]);
+  }, [serviceId, staff]);
+
+  useEffect(() => {
+    if (svc && whenRef.current && window.innerWidth < 900) {
+      setTimeout(() => whenRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 280);
+    }
+  }, [serviceId]);
+
+  useEffect(() => {
+    stripRef.current?.querySelector<HTMLElement>('.day.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [day]);
+
+  const pickDay = (d: number) => {
+    setDir(d > day ? 'r' : 'l');
+    setDay(d);
+    setSlot(null);
+  };
+
+  const groups = [
+    { name: 'Morning', list: slots.filter((s) => minsOf(s.start) < 720) },
+    { name: 'Afternoon', list: slots.filter((s) => minsOf(s.start) >= 720 && minsOf(s.start) < 1020) },
+    { name: 'Evening', list: slots.filter((s) => minsOf(s.start) >= 1020) },
+  ].filter((g) => g.list.length);
+
+  const nextIdx = counts.findIndex((n, i) => days[i] > day && n > 0);
+  const nextOpen = nextIdx >= 0 ? days[nextIdx] : undefined;
+  const staffName = (id: string) => biz.staff.find((s) => s.id === id)?.name;
+
+  const res = useResource(`biz:${slug}`);
+
+  const dayLabel = (d: number, n: number) => {
+    const dt = new Date(d);
+    const h = biz.hours[dt.getDay()];
+    if (!h) return 'Closed';
+    const isToday = d === days[0];
+    if (isToday && minsOf(Date.now()) >= h[1] - 20) return 'Closed';
+    return n === 0 ? 'Full' : `${n} free`;
+  };
+
+  if (res.state !== 'ready')
+    return (
+      <div className="bk">
+        <OfflineBar text="You're offline. You can look around, but booking needs a connection." />
+        <LoadingRegion loading={res.state === 'loading'} label="Loading booking page">
+          {res.state === 'error' ? (
+            <div className="bk-error">
+              <LoadError title="We couldn't load this booking page" message="Check your internet connection and try again." onRetry={res.retry} />
+            </div>
+          ) : (
+            <SkeletonFrame visible={res.showSkeleton}>
+              <BookingPageSkeleton services={biz.services.length} />
+            </SkeletonFrame>
+          )}
+        </LoadingRegion>
+      </div>
+    );
+
+  return (
+    <div className="bk" style={brandVars(biz.brand)}>
+      <OfflineBar text="You're offline. You can look around, but booking needs a connection." />
+      <div className="bk-grid">
+        <aside className="bk-side">
+          <BizHeader biz={biz} />
+          <div className="side-extra">
+            <h2 className="mini-h">Opening hours</h2>
+            <HoursList biz={biz} />
+            <p className="fine">Prices are a guide. You pay at the shop, not online.</p>
+          </div>
+        </aside>
+
+        <main className="bk-main">
+          {upcoming && (
+            <a className="upcoming" href={`#t-${upcoming.code}`}>
+              <span>
+                <b>{upcoming.status === 'pending' ? 'Requested' : "You're booked"}</b> {dateLong(upcoming.start)}, {clockStr(minsOf(upcoming.start))}
+              </span>
+              <span className="upcoming-go">View ticket <IconChevR size={16} /></span>
+            </a>
+          )}
+
+          <section className="bk-sec" aria-labelledby="h-svc">
+            <StepHead n={1} id="h-svc" done={!!svc}>Pick a service</StepHead>
+            <ul className="svc-list">
+              {biz.services.map((s) => {
+                const on = s.id === serviceId;
+                return (
+                  <li key={s.id} className={`svc${on ? ' is-on' : ''}${serviceId && !on ? ' is-dim' : ''}`}>
+                    <button className="svc-btn" aria-pressed={on} onClick={() => setServiceId(on ? null : s.id)}>
+                      <span className="svc-radio" aria-hidden="true" />
+                      <span className="svc-name">
+                        {s.name}
+                        {s.note && <small>{s.note}</small>}
+                      </span>
+                      <span className="svc-dur">{durStr(s.mins)}</span>
+                      <span className="svc-price">{money(s.price)}</span>
+                    </button>
+                    {biz.staff.length > 1 && (
+                      <div className="svc-more" inert={!on} aria-hidden={!on}>
+                        <div>
+                          <p className="who" id={`who-${s.id}`}>Who would you like?</p>
+                          <div className="chips" role="group" aria-labelledby={`who-${s.id}`}>
+                            {[{ id: 'any', name: 'Anyone free' }, ...biz.staff].map((st) => (
+                              <button key={st.id} aria-pressed={staff === st.id} className={`chip${staff === st.id ? ' is-on' : ''}`} onClick={() => setStaff(st.id)}>
+                                {st.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section ref={whenRef} className={`bk-sec when${svc ? ' is-ready' : ''}`} aria-labelledby="h-when">
+            <StepHead n={2} id="h-when" done={!!slot}>Pick a day and time</StepHead>
+            {!svc ? (
+              <p className="hint">Choose a service first. Free times depend on how long it takes.</p>
+            ) : (
+              <>
+                <div className="day-strip-wrap">
+                  <button className="icon-btn" aria-label="Earlier days" onClick={() => stripRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}>
+                    <IconChevL />
+                  </button>
+                  <div className="day-strip" ref={stripRef} role="group" aria-label="Choose a day">
+                    {days.map((d, i) => {
+                      const n = counts[i];
+                      const dt = new Date(d);
+                      const label = dayLabel(d, n);
+                      return (
+                        <button
+                          key={d}
+                          aria-pressed={d === day}
+                          aria-label={`${i === 0 ? 'Today' : WEEKDAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]}, ${label}`}
+                          disabled={n === 0}
+                          className={`day${d === day ? ' is-on' : ''}`}
+                          onClick={() => pickDay(d)}
+                        >
+                          <span className="day-wd">{i === 0 ? 'Today' : WEEKDAYS[dt.getDay()]}</span>
+                          <span className="day-n">{dt.getDate()}</span>
+                          <span className="day-m">{n > 0 ? MONTHS[dt.getMonth()] : label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button className="icon-btn" aria-label="Later days" onClick={() => stripRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}>
+                    <IconChevR />
+                  </button>
+                </div>
+                <p className="sr" aria-live="polite">
+                  {slots.length} free {slots.length === 1 ? 'time' : 'times'} on {dateLong(day)}
+                </p>
+
+                <div key={`${day}-${serviceId}-${staff}`} className={`slots slide-${dir}`}>
+                  {groups.length === 0 ? (
+                    <div className="empty">
+                      <p>No free times left on {dateLong(day)}.</p>
+                      {nextOpen && (
+                        <button className="btn btn-soft" onClick={() => pickDay(nextOpen)}>
+                          See {dateLong(nextOpen)}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    groups.map((g) => (
+                      <div key={g.name} className="slot-group" role="group" aria-label={g.name}>
+                        <h3>{g.name}</h3>
+                        <div className="slot-row">
+                          {g.list.map((s) => {
+                            const c = clock(minsOf(s.start));
+                            const on = slot?.start === s.start;
+                            return (
+                              <button key={s.start} className={`slot${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={`${c.hm} ${c.ap}`} onClick={() => setSlot(s)}>
+                                {c.hm}
+                                <small aria-hidden="true">{c.ap}</small>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+          <div className="bar-spacer" />
+        </main>
+      </div>
+
+      <div className={`book-bar${svc ? ' is-up' : ''}`} aria-hidden={!svc}>
+        <div className="book-bar-in">
+          <div className="bar-sum">
+            <strong>{svc?.name || 'Pick a service'}</strong>
+            <span>
+              {svc ? (slot ? `${dateLong(slot.start)}${staff === 'any' ? '' : `, with ${staffName(slot.staffId)}`}` : 'Now pick a time') : ''}
+            </span>
+          </div>
+          <button className="btn btn-primary btn-lg" disabled={!slot || !online} tabIndex={svc ? 0 : -1} onClick={() => setForm(true)}>
+            <span key={`${slot?.start || 0}-${online}`} className="morph">{!online ? 'Offline' : slot ? `Book ${clockStr(minsOf(slot.start))}` : 'Pick a time'}</span>
+          </button>
+        </div>
+      </div>
+
+      <DetailsSheet
+        open={form}
+        biz={biz}
+        onClose={() => setForm(false)}
+        summary={svc && slot ? `${svc.name}, ${dateLong(slot.start)} at ${clockStr(minsOf(slot.start))}` : ''}
+        onTaken={() => {
+          setForm(false);
+          setSlot(null);
+        }}
+        onSubmit={(client, phone, note) => {
+          if (!svc || !slot) return 'taken';
+          // Re-check against the freshest data: someone else may have taken the time
+          // while this client was typing. The real app does this inside a DB transaction.
+          const still = slotsFor(biz, svc, staff, dayStart(slot.start).getTime(), freshState().bookings).find((s) => s.start === slot.start);
+          if (!still) return 'taken';
+          const b = addBooking({
+            biz: biz.slug,
+            serviceId: svc.id,
+            staffId: still.staffId,
+            start: slot.start,
+            end: slot.start + svc.mins * 60000,
+            client,
+            phone,
+            note,
+            status: biz.autoConfirm ? 'confirmed' : 'pending',
+            source: 'online',
+          });
+          const me = readMe();
+          writeMe({ ...me, codes: [...(me.codes || []), b.code].slice(-20) });
+          setForm(false);
+          setMade(b);
+          setSlot(null);
+          return 'ok';
+        }}
+      />
+
+      {made && (
+        <PrintedTicket
+          booking={made}
+          biz={biz}
+          onDone={() => {
+            setMade(null);
+            setServiceId(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function DetailsSheet({
+  open,
+  onClose,
+  onSubmit,
+  onTaken,
+  summary,
+  biz,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (n: string, p: string, note?: string) => 'ok' | 'taken' | undefined;
+  onTaken: () => void;
+  summary: string;
+  biz: Business;
+}) {
+  const saved = useMemo(readMe, [open]);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
+  const [remember, setRemember] = useState(true);
+  const [touched, setTouched] = useState<{ name?: boolean; phone?: boolean }>({});
+  const [busy, setBusy] = useState(false);
+  const [taken, setTaken] = useState(false);
+  const online = useOnline();
+
+  useEffect(() => {
+    if (!open) return;
+    setName(saved.name || '');
+    setPhone(saved.phone ? formatPhone(saved.phone) : '');
+    setNote('');
+    setTouched({});
+    setBusy(false);
+    setTaken(false);
+  }, [open]);
+
+  const digits = nationalDigits(phone);
+  const nameErr = name.trim().length < 2 ? 'Add your name so they know who is coming.' : '';
+  const phoneErr = !digits ? 'Add your WhatsApp number so they can reach you.' : digits.length !== 9 ? 'That number looks short. Ghana numbers have 10 digits, like 024 123 4567.' : '';
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched({ name: true, phone: true });
+    if (nameErr || phoneErr) {
+      document.getElementById(nameErr ? 'f-name' : 'f-phone')?.focus();
+      return;
+    }
+    setBusy(true);
+    // A short pause stands in for the network round trip, so the button can show progress.
+    setTimeout(() => {
+      const r = onSubmit(name.trim(), `233${digits}`, note.trim() || undefined);
+      if (r === 'taken') {
+        setBusy(false);
+        setTaken(true);
+        return;
+      }
+      if (remember) writeMe({ ...readMe(), name: name.trim(), phone: `233${digits}` });
+      else writeMe({ codes: readMe().codes });
+    }, 650);
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Step 3: Your details" initial={saved.name ? '#f-note' : '#f-name'}>
+      <p className="sheet-sum">{summary}</p>
+      {taken ? (
+        <div className="alert" role="alert">
+          <p><b>Sorry, that time was just taken.</b> Someone else booked it while you were filling this in.</p>
+          <button className="btn btn-primary btn-block" onClick={onTaken}>Choose another time</button>
+        </div>
+      ) : (
+        <form className="form" onSubmit={submit} noValidate>
+          <label className="field">
+            <span>Your name</span>
+            <input
+              id="f-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+              autoComplete="name"
+              aria-invalid={touched.name && !!nameErr}
+              aria-describedby={touched.name && nameErr ? 'e-name' : undefined}
+            />
+            {touched.name && nameErr && <em className="err" id="e-name">{nameErr}</em>}
+          </label>
+          <label className="field">
+            <span>WhatsApp number</span>
+            <div className="phone-in">
+              <span className="cc" aria-hidden="true">+233</span>
+              <input
+                id="f-phone"
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(formatPhone(e.target.value) || e.target.value.replace(/[^\d+ ]/g, ''))}
+                onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+                autoComplete="tel-national"
+                placeholder="024 123 4567"
+                aria-invalid={touched.phone && !!phoneErr}
+                aria-describedby={touched.phone && phoneErr ? 'e-phone' : 'h-phone'}
+              />
+            </div>
+            {touched.phone && phoneErr ? <em className="err" id="e-phone">{phoneErr}</em> : <small className="help" id="h-phone">{biz.owner} uses this to confirm or remind you.</small>}
+          </label>
+          <label className="field">
+            <span>Note for {biz.owner} <i>(optional)</i></span>
+            <textarea id="f-note" rows={2} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} placeholder={biz.trade === 'nails' ? 'Colour, shape or design ideas' : 'Anything they should know'} />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Remember my details on this phone
+          </label>
+          <p className="fine">No account and no payment. {biz.autoConfirm ? 'Your time is held as soon as you confirm.' : `${biz.owner} confirms requests on WhatsApp, usually within the hour.`}</p>
+          <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy || !online} aria-busy={busy}>
+            {busy && <span className="spin" aria-hidden="true" />}
+            {!online ? 'Offline, try again soon' : busy ? (biz.autoConfirm ? 'Confirming booking…' : 'Sending request…') : biz.autoConfirm ? 'Confirm booking' : 'Send booking request'}
+          </button>
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
+function ticketUrl(code: string) {
+  return `${location.href.split('#')[0]}#t-${code}`;
+}
+
+function PrintedTicket({ booking, biz, onDone }: { booking: Booking; biz: Business; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusTrap(ref, true, onDone, '.print-lead');
+  const svc = biz.services.find((s) => s.id === booking.serviceId);
+  const st = biz.staff.find((s) => s.id === booking.staffId);
+  const when = `${dateLong(booking.start)} at ${clockStr(minsOf(booking.start))}`;
+  return (
+    <div className="print-scrim" role="dialog" aria-modal="true" aria-labelledby="print-lead" ref={ref}>
+      <div className="print-stage">
+        <p className="print-lead" id="print-lead" tabIndex={-1}>
+          {booking.status === 'confirmed' ? `You're booked at ${biz.name}.` : `Request sent. ${biz.owner} will confirm on WhatsApp.`}
+        </p>
+        <Ticket bizName={biz.name} brand={biz.brand} service={svc?.name || 'Appointment'} staff={st?.name} start={booking.start} end={booking.end} client={booking.client} code={booking.code} status={booking.status} animate />
+        <div className="print-actions">
+          <a className="btn btn-wa btn-block" href={waLink(biz.phone, `Hi ${biz.owner}, I just booked ${svc?.name} for ${when}. My name is ${booking.client}, booking code ${booking.code}.`)} target="_blank" rel="noreferrer">
+            <IconWhatsApp size={18} /> Send to {biz.owner} on WhatsApp
+          </a>
+          <div className="row2">
+            <a className="btn btn-soft" href={gcalLink(`${svc?.name} at ${biz.name}`, booking.start, booking.end, `Booking code ${booking.code}. Manage: ${ticketUrl(booking.code)}`, biz.area)} target="_blank" rel="noreferrer">
+              <IconCalendar size={18} /> Add to calendar
+            </a>
+            <button className="btn btn-soft" onClick={() => copyText(ticketUrl(booking.code), 'Ticket link copied')}>
+              <IconCopy size={18} /> Copy ticket link
+            </button>
+          </div>
+          <button className="btn btn-ghost btn-block" onClick={onDone}>
+            Done
+          </button>
+          <p className="print-note">You can find this ticket again on {biz.name}'s booking page.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function TicketPage({ code }: { code: string }) {
+  const store = useStore();
+  const b = store.bookings.find((x) => x.code === code);
+  const [tearing, setTearing] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const res = useResource(`ticket:${code}`);
+  if (res.state !== 'ready')
+    return (
+      <LoadingRegion className="ticket-page" loading={res.state === 'loading'} label="Loading your booking">
+        {res.state === 'error' ? (
+          <LoadError title="We couldn't load your booking" message="Check your internet connection and try again. Your booking is safe." onRetry={res.retry} />
+        ) : (
+          <SkeletonFrame visible={res.showSkeleton}>
+            <TicketSkeleton />
+          </SkeletonFrame>
+        )}
+      </LoadingRegion>
+    );
+  if (!b)
+    return (
+      <div className="ticket-page">
+        <div className="empty">
+          <h1 className="sec-h">We couldn't find that booking</h1>
+          <p>The link may be mistyped. Check the code in your WhatsApp message, or book again.</p>
+          <a className="btn btn-primary" href="#home">Go to the home page</a>
+        </div>
+      </div>
+    );
+  const biz = getBusiness(b.biz, store)!;
+  const svc = biz.services.find((s) => s.id === b.serviceId);
+  const st = biz.staff.find((s) => s.id === b.staffId);
+  const canCancel = (b.status === 'pending' || b.status === 'confirmed') && b.start > Date.now();
+  const cancel = () => {
+    setAsk(false);
+    setTearing(true);
+    setTimeout(() => {
+      const prev = setStatus(b.id, 'cancelled');
+      setTearing(false);
+      toast('Booking cancelled', 'plain', { label: 'Undo', onClick: () => prev && setStatus(b.id, prev) });
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
+  };
+  return (
+    <div className="ticket-page" style={brandVars(biz.brand)}>
+      <a className="back" href={`#${biz.slug}`}>
+        <IconChevL size={18} /> {biz.name}
+      </a>
+      <h1 className="sr">Your booking at {biz.name}</h1>
+      <Ticket bizName={biz.name} brand={biz.brand} service={svc?.name || 'Appointment'} staff={st?.name} start={b.start} end={b.end} client={b.client} code={b.code} status={b.status} tearing={tearing} />
+      <div className="print-actions">
+        {b.status !== 'cancelled' && (
+          <a className="btn btn-wa btn-block" href={waLink(biz.phone, `Hi ${biz.owner}, about my booking ${b.code} on ${dateLong(b.start)}.`)} target="_blank" rel="noreferrer">
+            <IconWhatsApp size={18} /> Message {biz.owner}
+          </a>
+        )}
+        {canCancel && !ask && (
+          <button className="btn btn-ghost btn-block" onClick={() => setAsk(true)}>
+            Cancel this booking
+          </button>
+        )}
+        {ask && (
+          <div className="confirm-box" role="alertdialog" aria-labelledby="cx-q">
+            <p id="cx-q">Cancel {svc?.name} on {dateLong(b.start)}? {biz.owner} will see the time is free again.</p>
+            <div className="row2">
+              <button className="btn btn-danger" onClick={cancel}>Yes, cancel it</button>
+              <button className="btn btn-soft" onClick={() => setAsk(false)} autoFocus>Keep it</button>
+            </div>
+          </div>
+        )}
+        {b.status === 'cancelled' && (
+          <a className="btn btn-primary btn-block" href={`#${biz.slug}`}>
+            Book a new time
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
