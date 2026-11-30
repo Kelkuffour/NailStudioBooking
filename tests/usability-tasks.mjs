@@ -216,9 +216,9 @@ await task('T11 Landing demo can be paused by tapping the phone', async () => {
   await page.goto(URL + '#home');
   await page.click('.phone-btn');
   expect((await page.getAttribute('.phone-btn', 'aria-pressed')) === 'true', 'pause not reflected');
-  const phase = await page.locator('.ph-svc.is-on').count();
+  const phase = await page.locator('.ph-slots .slot.is-on').count();
   await page.waitForTimeout(2500);
-  expect((await page.locator('.ph-svc.is-on').count()) === phase, 'demo kept playing while paused');
+  expect((await page.locator('.ph-slots .slot.is-on').count()) === phase, 'demo kept playing while paused');
   await ctx.close();
 });
 
@@ -228,7 +228,7 @@ await task('T12 Landing demo: chat while the client books, then the booking land
   await page.waitForSelector('.wa-card');
   await page.waitForSelector('.wa-b.is-on >> nth=2', { timeout: 5000 });
   await page.waitForSelector('.owner-card', { timeout: 8000 });
-  expect(await page.locator('.owner-card .blk.is-fresh').count() === 1, 'new booking not shown in the calendar');
+  expect(await page.locator('.owner-card .od-row.is-fresh').count() === 1, 'new booking not shown in the calendar');
   expect(await page.locator('.wa-card').count() === 0, 'chat still showing alongside the calendar');
   await page.waitForSelector('.ph-print.is-stamped', { timeout: 3000 });
   expect(await page.evaluate(() => scrollY) === 0, 'the demo scrolled the page');
@@ -363,7 +363,7 @@ await task('T19 One main action everywhere; it leads to setup; FAQ answers open 
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
   const labels = await page.$$eval('.sq-hero .sq-ctas > :first-child, .sq-final .sq-ctas > :first-child', (els) => els.map((e) => e.textContent.trim()));
-  expect(labels.length === 2 && labels.every((l) => l === 'Get your booking page'), `main buttons differ: ${labels.join(' | ')}`);
+  expect(labels.length === 2 && labels.every((l) => l === 'Get your booking link'), `main buttons differ: ${labels.join(' | ')}`);
   await page.click('.sq-hero .sq-ctas > :first-child');
   await page.waitForTimeout(1200);
   const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);

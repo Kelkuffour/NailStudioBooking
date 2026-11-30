@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Ticket } from '../components/Ticket';
-import { HeroBackdrop } from './HeroArt';
+import { ChatCard, OwnerWeekCard } from './HeroArt';
 import { addDays } from '../lib/time';
 import { dayStart, type Booking, type Business } from '../data';
 
-// The opening section's demo, played on a timer:
-//   WhatsApp chat types in → the client books on the phone → the ticket prints →
-//   the chat gives way to the owner's week with the new booking dropping in.
-// Plays three times, then rests on the finished booking. Tapping the phone pauses or
-// resumes it. With reduced motion it shows the finished booking straight away.
-//
-// Phases: 0 list, 1 service picked, 2 times shown, 3 time picked, 4 Book pressed, 5 ticket printed.
-const STEP_MS = [1600, 900, 1000, 1000, 500, 4800];
-const BUBBLE_MS = [900, 1800, 3000]; // when each chat message appears within a loop
+// The opening section's demo, played on a timer. It opens on "Choose a time" with the
+// service already picked, so the first thing visitors see is the booking itself:
+//   0 times shown → 1 10:45 picked → 2 Book pressed → 3 ticket prints, and Kofi's
+//   calendar (beside the phone) gets the new booking.
+// Beside the phone, the WhatsApp chat plays while the client books, then gives way to
+// Kofi's week. Plays three times, then rests on the finished booking. Tapping the phone
+// pauses or resumes it. With reduced motion it shows the finished booking straight away.
+const STEP_MS = [2600, 1100, 500, 5200];
+const LAST = STEP_MS.length - 1;
+const BUBBLE_MS = [500, 1500, 3300]; // when each chat message appears within a loop
 const PRINT_MS = 900;
+const SLOTS = ['9:00', '9:45', '10:45', '11:30', '12:15', '1:00', '2:30', '3:15', '4:00'];
+const PICK = 2;
 
 function useReducedMotion() {
   const q = '(prefers-reduced-motion: reduce)';
@@ -28,16 +31,15 @@ function useReducedMotion() {
 }
 
 function useHeroTimer(paused: boolean, reduce: boolean) {
-  const [phase, setPhase] = useState(reduce ? 5 : 0);
+  const [phase, setPhase] = useState(reduce ? LAST : 0);
   const [loop, setLoop] = useState(0);
   const [bubbles, setBubbles] = useState(reduce ? 3 : 0);
   const [print, setPrint] = useState(reduce ? 1 : 0);
 
-  // Step through the phases; after three plays, stay on the finished booking.
   useEffect(() => {
-    if (reduce || paused || (phase === 5 && loop >= 2)) return;
+    if (reduce || paused || (phase === LAST && loop >= 2)) return;
     const t = setTimeout(() => {
-      if (phase === 5) {
+      if (phase === LAST) {
         setPhase(0);
         setLoop((l) => l + 1);
       } else setPhase(phase + 1);
@@ -45,7 +47,6 @@ function useHeroTimer(paused: boolean, reduce: boolean) {
     return () => clearTimeout(t);
   }, [phase, paused, reduce]);
 
-  // Chat messages type in at the start of each loop.
   useEffect(() => {
     if (reduce) return;
     setBubbles(0);
@@ -56,7 +57,7 @@ function useHeroTimer(paused: boolean, reduce: boolean) {
   // The ticket slides out of the slot once Book is pressed.
   useEffect(() => {
     if (reduce) return;
-    if (phase !== 5) {
+    if (phase !== LAST) {
       setPrint(0);
       return;
     }
@@ -72,17 +73,14 @@ function useHeroTimer(paused: boolean, reduce: boolean) {
     return () => cancelAnimationFrame(raf);
   }, [phase, loop, reduce]);
 
-  return { phase, loop, bubbles, print, stamped: phase === 5 && print >= 0.98 };
+  return { phase, loop, bubbles, print, stamped: phase === LAST && print >= 0.98 };
 }
 
 function HeroPhone({ phase, print, stamped }: { phase: number; print: number; stamped: boolean }) {
-  const svcs = [
-    { n: 'Skin fade', p: 80 },
-    { n: 'Low cut', p: 50 },
-    { n: 'Beard trim and line-up', p: 40 },
-  ];
-  const slots = ['9:30', '10:00', '10:45', '11:30', '12:15', '1:00'];
-  const tomorrow = addDays(dayStart(Date.now()).getTime(), 1) + (10 * 60 + 45) * 60000;
+  const tomorrow = addDays(dayStart(Date.now()).getTime(), 1);
+  const start = tomorrow + (10 * 60 + 45) * 60000;
+  const day = new Date(tomorrow).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const picked = phase >= 1;
   return (
     <div className="phone">
       <div className="phone-screen">
@@ -93,32 +91,30 @@ function HeroPhone({ phase, print, stamped }: { phase: number; print: number; st
             <small>Osu, Accra</small>
           </div>
         </div>
-        <p className="ph-h">Pick a service</p>
-        {svcs.map((s, i) => (
-          <div key={s.n} className={`ph-svc${phase >= 1 && i === 0 ? ' is-on' : ''}${phase >= 1 && i > 0 ? ' is-dim' : ''}${phase === 1 && i === 0 ? ' is-tap' : ''}`}>
-            <span className="svc-radio" />
-            <span>{s.n}</span>
-            <small>GH₵{s.p}</small>
-          </div>
-        ))}
-        <div className={`ph-when${phase >= 2 ? ' is-in' : ''}`}>
-          <p className="ph-h">Tomorrow</p>
-          <div className="ph-slots">
-            {slots.map((s, i) => (
-              <span key={s} className={`slot sm${phase >= 3 && i === 2 ? ' is-on' : ''}${phase === 3 && i === 2 ? ' is-tap' : ''}`}>
-                {s}
-                <small>{i < 4 ? 'am' : 'pm'}</small>
-              </span>
-            ))}
-          </div>
+        <div className="ph-chosen">
+          <span>
+            <b>Skin fade</b>
+            <small>45 min · with Kofi</small>
+          </span>
+          <b>GH₵80</b>
         </div>
-        <div className={`ph-bar${phase >= 2 ? ' is-up' : ''}`}>
-          <span className={`btn btn-primary btn-block${phase >= 3 ? '' : ' is-disabled'}${phase === 4 ? ' is-press' : ''}`}>{phase >= 3 ? 'Book 10:45 am' : 'Pick a time'}</span>
+        <p className="ph-h">Choose a time</p>
+        <p className="ph-day">Tomorrow, {day}</p>
+        <div className="ph-slots">
+          {SLOTS.map((s, i) => (
+            <span key={s} className={`slot sm${picked && i === PICK ? ' is-on' : ''}${phase === 1 && i === PICK ? ' is-tap' : ''}`}>
+              {s}
+              <small>{i < 4 ? 'am' : 'pm'}</small>
+            </span>
+          ))}
         </div>
-        <div className={`ph-print${phase === 5 ? ' is-on' : ''}${stamped ? ' is-stamped' : ''}`} style={{ ['--print' as any]: print }}>
+        <div className="ph-bar is-up">
+          <span className={`btn btn-primary btn-block${picked ? '' : ' is-disabled'}${phase === 2 ? ' is-press' : ''}`}>{picked ? 'Book 10:45 am' : 'Pick a time'}</span>
+        </div>
+        <div className={`ph-print${phase === LAST ? ' is-on' : ''}${stamped ? ' is-stamped' : ''}`} style={{ ['--print' as any]: print }}>
           <div className="ph-slot" />
           <div className="ph-ticket">
-            <Ticket bizName="Kofi Cuts" brand="#FFB81C" service="Skin fade" staff="Kofi" start={tomorrow} end={tomorrow + 45 * 60000} client="Ama Mensah" code="K7Q2MX" status="confirmed" />
+            <Ticket bizName="Kofi Cuts" brand="#FFB81C" service="Skin fade" staff="Kofi" start={start} end={start + 45 * 60000} client="Ama Mensah" code="K7Q2MX" status="confirmed" />
           </div>
         </div>
       </div>
@@ -130,22 +126,31 @@ export function HeroStory({ copy, biz, bookings }: { copy: React.ReactNode; biz:
   const reduce = useReducedMotion();
   const [paused, setPaused] = useState(false);
   const s = useHeroTimer(paused, reduce);
-  const stage = s.phase === 5 ? 'week' : 'chat';
+  const week = s.phase === LAST;
   return (
     <section className="sq-hero">
       <div className="sq-hero-stage">
         <div className="sq-hero-copy">{copy}</div>
-        <div className={`sq-hero-art art-story is-${stage}${paused ? ' is-paused' : ''}`}>
-          <HeroBackdrop key={`${stage}-${s.loop}`} stage={stage} bubbles={s.bubbles} biz={biz} bookings={bookings} />
-          {/* No visible control: tapping the phone pauses or resumes the demo, and it stops by itself after three plays. */}
-          <button
-            className="phone-wrap phone-btn"
-            onClick={() => setPaused((p) => !p)}
-            aria-pressed={paused}
-            aria-label={`Animated preview of a client booking a skin fade at 10:45 am. ${paused ? 'Paused. Press to play.' : 'Press to pause.'}`}
-          >
-            <HeroPhone phase={s.phase} print={s.print} stamped={s.stamped} />
-          </button>
+        <div className={`hd${paused ? ' is-paused' : ''}`}>
+          <figure className="hd-col hd-phone">
+            <figcaption className="hd-cap"><i className="hd-dot is-client" />Your client books</figcaption>
+            {/* No visible control: tapping the phone pauses or resumes the demo, and it stops by itself after three plays. */}
+            <button
+              className="phone-wrap phone-btn"
+              onClick={() => setPaused((p) => !p)}
+              aria-pressed={paused}
+              aria-label={`Animated preview of a client booking a skin fade at 10:45 am tomorrow. ${paused ? 'Paused. Press to play.' : 'Press to pause.'}`}
+            >
+              <HeroPhone phase={s.phase} print={s.print} stamped={s.stamped} />
+            </button>
+          </figure>
+          <figure className="hd-col hd-side" aria-hidden="true">
+            <figcaption className="hd-cap">
+              <i className="hd-dot is-owner" />
+              {week ? "Kofi's calendar updates" : 'Your WhatsApp sends the link'}
+            </figcaption>
+            {week ? <OwnerWeekCard key={`w${s.loop}`} biz={biz} bookings={bookings} /> : <ChatCard key={`c${s.loop}`} bubbles={s.bubbles} />}
+          </figure>
         </div>
       </div>
     </section>

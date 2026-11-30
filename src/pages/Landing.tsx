@@ -51,7 +51,7 @@ function Section({ sid, id, label, title, art, children, flip, word, bulb }: { s
   );
 }
 
-const CTA_LABEL = 'Get your booking page';
+const CTA_LABEL = 'Get your booking link';
 const WA_HREF = SALES_WHATSAPP ? `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent('Hi, I want a booking link for my business.')}` : undefined;
 
 // The one main action. Opens WhatsApp to you once SALES_WHATSAPP is set; until then it
@@ -163,19 +163,17 @@ export function Landing() {
         bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')}
         copy={
           <>
-            <p className="sq-label">
-              For barbers, braiders and nail techs
-            </p>
+            <p className="sq-label sq-audience">For barbers, braiders and nail techs</p>
             <h1 className="sq-h1">
-              <span>Clients book themselves</span>
-              <span>while you work</span>
+              <span>Get booked</span>
+              <span>from your bio</span>
             </h1>
             <p className="sq-lede">
               Put one booking link in your Instagram bio and WhatsApp. Clients pick a free time in under a minute, with no app and no back-and-forth.
             </p>
             <div className="sq-ctas">
               <MainCta />
-              <a href="#kofi-cuts" className="sq-btn sq-btn-ghost sq-btn-lg">Try a sample booking</a>
+              <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
             </div>
             <p className="sq-fine">No app for your clients. We set it up for you.</p>
           </>
