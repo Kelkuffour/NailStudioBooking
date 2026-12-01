@@ -1440,3 +1440,4 @@ button.sq-btn { font-family: inherit; cursor: pointer; border: 0; }
 .sq:not(.is-light) .ht.is-y { background: linear-gradient(160deg, #ffd35a, #ffc93c); color: #2b2d31; }
 @media (min-width: 1240px) { .hero-tiles { display: block; } }
 .hd-dot.is-wa { background: #22a35a; } .hd-dot.is-owner { background: #ffb81c; }
+.sq-hero-copy .sq-lede { text-wrap: balance; }

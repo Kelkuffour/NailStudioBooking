@@ -122,13 +122,12 @@ export function Landing() {
         bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')}
         copy={
           <>
-            <p className="sq-audience"><i />For barbers, braiders and nail techs</p>
             <h1 className="sq-h1">
               <span>Get booked</span>
               <span>from your bio</span>
             </h1>
             <p className="sq-lede">
-              Put one booking link in your Instagram bio and WhatsApp. Clients pick a free time in under a minute, with no app and no back-and-forth.
+              One link in your Instagram bio and WhatsApp. Clients book a free time in under a minute.
             </p>
             <div className="sq-ctas">
               <MainCta />
