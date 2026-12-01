@@ -4,7 +4,7 @@ import { BUSINESSES, dayStart, randomName, randomPhone, type Booking, type Busin
 import { useStore, getBusiness, setStatus, addBooking, updateBusiness, resetDemo } from '../lib/store';
 import { addDays, weekStart, dateLong, timeStr, clockStr, durStr, minsOf, prettyPhone, waLink, slotsFor, WEEKDAYS, MONTHS, sameDay, relDay } from '../lib/time';
 import { qrPath } from '../lib/qr';
-import { WeekGrid } from './Schedule';
+import { WeekGrid, MonthGrid } from './Schedule';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekGridSkeleton, RequestsSkeleton, BoardSkeleton, CardsSkeleton } from '../components/Skeleton';
 import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade } from '../components/UI';
@@ -40,7 +40,8 @@ export function Dashboard() {
   });
   const biz = getBusiness(slug, store)!;
   const [view, setView] = useState<View>('schedule');
-  const [mode, setMode] = useState<'grid' | 'board'>('grid');
+  // Calendar views, as in Schedule-X: day (one column per staff member), week, month, plus the board.
+  const [mode, setMode] = useState<'day' | 'week' | 'month' | 'board'>(() => (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches ? 'week' : 'day'));
   const [anchor, setAnchor] = useState(dayStart(Date.now()).getTime());
   const [staffOff, setStaffOff] = useState<string[]>([]);
   const [svcOff, setSvcOff] = useState<string[]>([]);
@@ -71,8 +72,28 @@ export function Dashboard() {
     setSel(null);
   }, [slug]);
 
+  // Week view needs a wide screen; on a phone it falls back to the day view.
+  useEffect(() => {
+    if (!wide && mode === 'week') setMode('day');
+  }, [wide, mode]);
   const ws = weekStart(anchor);
-  const days = wide ? Array.from({ length: 7 }, (_, i) => addDays(ws, i)) : [anchor];
+  const days = mode === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(ws, i)) : [anchor];
+  const step = (dir: number) => {
+    if (mode === 'month') {
+      const d = new Date(anchor);
+      d.setDate(1);
+      d.setMonth(d.getMonth() + dir);
+      setAnchor(dayStart(d.getTime()).getTime());
+    } else setAnchor(addDays(anchor, dir * (mode === 'day' ? 1 : 7)));
+  };
+  const unit = mode === 'month' ? 'month' : mode === 'day' ? 'day' : 'week';
+  const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const rangeLabel =
+    mode === 'month'
+      ? `${FULL_MONTHS[new Date(anchor).getMonth()]} ${new Date(anchor).getFullYear()}`
+      : mode === 'day'
+        ? `${relDay(anchor, now)}, ${dateLong(anchor).split(' ').slice(1).join(' ')}`
+        : `${new Date(ws).getDate()} ${MONTHS[new Date(ws).getMonth()]} – ${new Date(addDays(ws, 6)).getDate()} ${MONTHS[new Date(addDays(ws, 6)).getMonth()]}`;
   const mine = store.bookings.filter((b) => b.biz === slug);
   const shown = mine.filter(
     (b) => b.status !== 'cancelled' && !staffOff.includes(b.staffId) && !svcOff.includes(b.serviceId) && (!q || b.client.toLowerCase().includes(q.toLowerCase())),
@@ -107,7 +128,7 @@ export function Dashboard() {
           client: randomName(), phone: randomPhone(), status: biz.autoConfirm ? 'confirmed' : 'pending', source: 'online',
         });
         setView('schedule');
-        setMode('grid');
+        setMode((m) => (m === 'board' || m === 'month' ? (wide ? 'week' : 'day') : m));
         setAnchor(dayStart(s.start).getTime());
         toast(`New booking: ${b.client}, ${relDay(b.start)} ${timeStr(b.start)}`, 'new');
         return;
@@ -241,20 +262,16 @@ export function Dashboard() {
             <section className="panel">
               <div className="panel-bar">
                 <div className="range">
-                  <button className="icon-btn" aria-label={wide ? 'Previous week' : 'Previous day'} onClick={() => setAnchor(addDays(anchor, wide ? -7 : -1))}>
+                  <button className="btn btn-soft btn-sm sx-today" onClick={() => setAnchor(dayStart(now).getTime())} disabled={mode !== 'month' ? days.some((d) => sameDay(d, now)) : new Date(anchor).getMonth() === new Date(now).getMonth()}>
+                    Today
+                  </button>
+                  <button className="icon-btn" aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
                     <IconChevL />
                   </button>
-                  <h2 className="range-label">
-                    {wide ? `${new Date(ws).getDate()} ${MONTHS[new Date(ws).getMonth()]} – ${new Date(addDays(ws, 6)).getDate()} ${MONTHS[new Date(addDays(ws, 6)).getMonth()]}` : `${relDay(anchor, now)}, ${dateLong(anchor).split(' ').slice(1).join(' ')}`}
-                  </h2>
-                  <button className="icon-btn" aria-label={wide ? 'Next week' : 'Next day'} onClick={() => setAnchor(addDays(anchor, wide ? 7 : 1))}>
+                  <button className="icon-btn" aria-label={`Next ${unit}`} onClick={() => step(1)}>
                     <IconChevR />
                   </button>
-                  {!sameDay(anchor, now) && (
-                    <button className="btn btn-soft btn-sm" onClick={() => setAnchor(dayStart(now).getTime())}>
-                      Today
-                    </button>
-                  )}
+                  <h2 className="range-label">{rangeLabel}</h2>
                 </div>
                 <div className="stats" aria-label="This week">
                   {loading ? (
@@ -266,14 +283,15 @@ export function Dashboard() {
                     </>
                   )}
                 </div>
-                <div className="seg" role="tablist" aria-label="Layout">
-                  <button role="tab" aria-selected={mode === 'grid'} className={mode === 'grid' ? 'is-on' : ''} onClick={() => setMode('grid')}>
-                    <IconGrid size={16} /> Schedule
-                  </button>
-                  <button role="tab" aria-selected={mode === 'board'} className={mode === 'board' ? 'is-on' : ''} onClick={() => setMode('board')}>
-                    <IconBoard size={16} /> Board
-                  </button>
-                </div>
+                <label className="sx-view">
+                  <span className="sr">View</span>
+                  <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+                    <option value="day">Day</option>
+                    {wide && <option value="week">Week</option>}
+                    <option value="month">Month</option>
+                    <option value="board">Board</option>
+                  </select>
+                </label>
                 {!wide && (
                   <button className="icon-btn" aria-label="Filters" onClick={() => setFiltersOpen(true)}>
                     <IconFilter />
@@ -284,7 +302,7 @@ export function Dashboard() {
                 </button>
               </div>
 
-              {!wide && mode === 'grid' && (
+              {!wide && mode === 'day' && (
                 <div className="mini-week">
                   {Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map((d) => {
                     const n = loading ? 0 : shown.filter((b) => sameDay(b.start, d)).length;
@@ -308,9 +326,11 @@ export function Dashboard() {
               {res.state === 'error' ? (
                 errorBox
               ) : loading ? (
-                sk(mode === 'grid' ? <WeekGridSkeleton days={days.length} /> : <BoardSkeleton />)
-              ) : mode === 'grid' ? (
-                <WeekGrid biz={biz} days={days} bookings={shown} now={now} fresh={store.fresh} selected={sel?.id} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} />
+                sk(mode === 'board' ? <BoardSkeleton /> : <WeekGridSkeleton days={days.length} />)
+              ) : mode === 'month' ? (
+                <MonthGrid biz={biz} month={anchor} bookings={shown} now={now} onDay={(d) => { setAnchor(d); setMode('day'); }} />
+              ) : mode !== 'board' ? (
+                <WeekGrid biz={biz} days={days} bookings={shown} now={now} fresh={store.fresh} selected={sel?.id} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} staffCols={mode === 'day' ? biz.staff.filter((st) => !staffOff.includes(st.id)) : undefined} />
               ) : (
                 <Board biz={biz} list={shown.filter((b) => b.start >= ws && b.start < addDays(ws, 7))} fresh={store.fresh} now={now} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} act={act} />
               )}

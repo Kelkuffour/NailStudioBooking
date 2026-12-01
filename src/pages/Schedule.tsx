@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
-import type { Booking, Business } from '../data';
+import type { Booking, Business, Staff } from '../data';
 import { dayStart } from '../data';
 import { minsOf, timeStr, clock, WEEKDAYS, sameDay } from '../lib/time';
 
@@ -39,7 +39,6 @@ function lanes(list: Booking[]) {
   return out;
 }
 
-const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 
 export function WeekGrid({
   biz,
@@ -51,6 +50,7 @@ export function WeekGrid({
   onPick,
   focusMins,
   embedded,
+  staffCols,
 }: {
   biz: Business;
   days: number[];
@@ -61,7 +61,12 @@ export function WeekGrid({
   onPick: (b: Booking, el: HTMLElement) => void;
   focusMins?: number; // scroll so this time of day is in view
   embedded?: boolean; // inside a marketing picture: never scroll the page
+  staffCols?: Staff[]; // day view: one column per staff member instead of one per day
 }) {
+  // Columns: one per day (week view), or one per staff member on a single day (day view).
+  const cols = staffCols
+    ? staffCols.map((st) => ({ key: st.id, day: days[0], staff: st as Staff | undefined }))
+    : days.map((d) => ({ key: String(d), day: d, staff: undefined as Staff | undefined }));
   const [h0, h1] = range(biz);
   const hours = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
   const scroller = useRef<HTMLDivElement>(null);
@@ -94,15 +99,22 @@ export function WeekGrid({
   const svcOf = (id: string) => biz.services.find((s) => s.id === id);
 
   return (
-    <div className={`wk${days.length === 1 ? ' is-day' : ''}`} style={{ ['--cols' as any]: days.length }}>
+    <div className={`wk${cols.length === 1 ? ' is-day' : ''}${staffCols ? ' is-staff' : ''}`} style={{ ['--cols' as any]: cols.length }}>
       <div className="wk-head">
         <div className="wk-tz">{tz}</div>
-        {days.map((d) => {
+        {cols.map(({ key, day: d, staff }) => {
           const dt = new Date(d);
           const today = sameDay(d, now);
           const closed = !biz.hours[dt.getDay()];
+          if (staff)
+            return (
+              <div key={key} className={`wk-day wk-staff tone-${staff.tone}`}>
+                <span className="wk-staff-name"><i />{staff.name}</span>
+                <span className="wk-staff-n">{bookings.filter((b) => b.staffId === staff.id && sameDay(b.start, d)).length} booked</span>
+              </div>
+            );
           return (
-            <div key={d} className={`wk-day${today ? ' is-today' : ''}`}>
+            <div key={key} className={`wk-day${today ? ' is-today' : ''}`}>
               <span className="wk-wd">{WEEKDAYS[dt.getDay()]}</span>
               <span className="wk-n">{dt.getDate()}</span>
               {closed && <span className="wk-closed">Closed</span>}
@@ -127,14 +139,14 @@ export function WeekGrid({
               </div>
             )}
           </div>
-          {days.map((d) => {
+          {cols.map(({ key, day: d, staff }) => {
             const dt = new Date(d);
             const hrs = biz.hours[dt.getDay()];
-            const list = bookings.filter((b) => sameDay(b.start, d));
+            const list = bookings.filter((b) => sameDay(b.start, d) && (!staff || b.staffId === staff.id));
             const lay = lanes(list);
             const isPastDay = dayStart(now).getTime() > d;
             return (
-              <div key={d} className={`wk-col${!hrs ? ' is-closed' : ''}`}>
+              <div key={key} className={`wk-col${!hrs ? ' is-closed' : ''}`}>
                 {hours.map((h) => (
                   <div key={h} className="wk-line" style={{ top: (h - h0) * HOUR }} />
                 ))}
@@ -157,8 +169,7 @@ export function WeekGrid({
                       aria-label={`${b.client}, ${sv?.name}, ${timeStr(b.start)} to ${timeStr(b.end)}, with ${st?.name}, ${b.status}`}
                     >
                       <span className="blk-top">
-                        <span className="av" aria-hidden="true">{initials(b.client)}</span>
-                        <span className="blk-name">{b.client.split(' ')[0]}</span>
+                        <span className="blk-name">{l.of > 1 || short ? b.client.split(' ')[0] : b.client}</span>
                         {b.status === 'pending' && <span className="tag-new">New</span>}
                       </span>
                       {!short && <span className="blk-svc">{sv?.name}</span>}
@@ -166,7 +177,7 @@ export function WeekGrid({
                         {timeStr(b.start)}
                         {!short && ` – ${timeStr(b.end)}`}
                       </span>
-                      {h > 96 && l.of === 1 && <span className="blk-staff">{st?.name}</span>}
+                      {!staffCols && h > 96 && l.of === 1 && <span className="blk-staff">{st?.name}</span>}
                     </button>
                   );
                 })}
@@ -175,6 +186,48 @@ export function WeekGrid({
           })}
           {showNow && <div className="now-line" style={{ top: nowTop }} />}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Month view: each day shows up to three bookings, then "+N more". Picking a day opens it in day view.
+export function MonthGrid({ biz, month, bookings, now, onDay }: { biz: Business; month: number; bookings: Booking[]; now: number; onDay: (day: number) => void }) {
+  const first = new Date(month);
+  first.setDate(1);
+  const start = new Date(first);
+  start.setDate(1 - ((first.getDay() + 6) % 7)); // back to Monday
+  const cells = Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return dayStart(d.getTime()).getTime();
+  });
+  const weeks = cells[35] && new Date(cells[35]).getMonth() !== first.getMonth() ? 5 : 6;
+  const staffOf = (id: string) => biz.staff.find((s) => s.id === id);
+  return (
+    <div className="mo" role="grid" aria-label="Month">
+      <div className="mo-head" role="row">
+        {[1, 2, 3, 4, 5, 6, 0].map((i) => (
+          <span key={i} role="columnheader">{WEEKDAYS[i]}</span>
+        ))}
+      </div>
+      <div className="mo-body" style={{ ['--weeks' as any]: weeks }}>
+        {cells.slice(0, weeks * 7).map((d) => {
+          const dt = new Date(d);
+          const list = bookings.filter((b) => sameDay(b.start, d)).sort((a, b) => a.start - b.start);
+          const out = dt.getMonth() !== first.getMonth();
+          return (
+            <button key={d} role="gridcell" className={`mo-cell${out ? ' is-out' : ''}${sameDay(d, now) ? ' is-today' : ''}${!biz.hours[dt.getDay()] ? ' is-closed' : ''}`} onClick={() => onDay(d)} aria-label={`${WEEKDAYS[dt.getDay()]} ${dt.getDate()}, ${list.length} bookings. Open day`}>
+              <span className="mo-n">{dt.getDate()}</span>
+              {list.slice(0, 3).map((b) => (
+                <span key={b.id} className={`mo-ev tone-${staffOf(b.staffId)?.tone || 'sky'}${b.status === 'pending' ? ' st-pending' : ''}`}>
+                  <b>{timeStr(b.start).replace(' ', '')}</b> {b.client.split(' ')[0]}
+                </span>
+              ))}
+              {list.length > 3 && <span className="mo-more">+{list.length - 3}<span className="mo-more-w"> more</span></span>}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

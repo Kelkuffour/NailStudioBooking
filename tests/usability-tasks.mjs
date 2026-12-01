@@ -354,6 +354,29 @@ await task('T19 One main action everywhere; it leads to setup; FAQ answers open 
   await ctx.close();
 });
 
+await task('T20 Owner calendar: Day shows one column per staff member, Month opens a day, Today returns', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.waitForSelector('.wk .blk');
+  expect((await page.inputValue('.sx-view select')) === 'week', 'desktop should open on the week view');
+  await page.selectOption('.sx-view select', 'day');
+  expect(await page.locator('.wk.is-staff .wk-staff').count() === 3, 'day view should show Kofi, Elikem and Junior');
+  await page.selectOption('.sx-view select', 'month');
+  await page.waitForSelector('.mo-cell');
+  await page.click('.mo-cell:not(.is-out) >> nth=8');
+  expect((await page.inputValue('.sx-view select')) === 'day', 'picking a day in month view did not open it');
+  await page.click('.panel-bar [aria-label="Next day"]');
+  await page.click('.sx-today');
+  expect(await page.locator('.sx-today').isDisabled(), 'Today did not bring the calendar back to today');
+  const { ctx: c2, page: m } = await fresh();
+  await m.goto(URL + '#dashboard');
+  await m.waitForSelector('.sx-view select');
+  expect(!(await m.locator('.sx-view option[value="week"]').count()), 'week view offered on a phone');
+  expect(await m.evaluate(() => document.documentElement.scrollWidth - innerWidth) === 0, 'calendar scrolls sideways on a phone');
+  await c2.close();
+  await ctx.close();
+});
+
 await browser.close();
 server.close();
 const w = Math.max(...results.map((r) => r[1].length));
