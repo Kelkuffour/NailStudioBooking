@@ -226,10 +226,9 @@ await task('T12 Landing demo: chat while the client books, then the booking land
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
   await page.waitForSelector('.wa-card');
+  expect(await page.locator('.hd .owner-card .od-row.is-fresh').count() === 0, 'new booking shown before the client booked');
   await page.waitForSelector('.wa-b.is-on >> nth=2', { timeout: 5000 });
-  await page.waitForSelector('.owner-card', { timeout: 8000 });
-  expect(await page.locator('.owner-card .od-row.is-fresh').count() === 1, 'new booking not shown in the calendar');
-  expect(await page.locator('.wa-card').count() === 0, 'chat still showing alongside the calendar');
+  await page.waitForSelector('.hd .owner-card .od-row.is-fresh', { timeout: 8000 });
   await page.waitForSelector('.ph-print.is-stamped', { timeout: 3000 });
   expect(await page.evaluate(() => scrollY) === 0, 'the demo scrolled the page');
   await ctx.close();
@@ -315,47 +314,24 @@ await task('T16 Loading fails offline: clear error with retry, then recovers', a
   await ctx.close();
 });
 
-await task('T17 Parallax follows scroll, and stays still for reduced motion', async () => {
+await task('T17 Calm page: no scroll-linked motion; the hero demo is the only animation', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  const at = async (f) => {
-    await page.evaluate((f) => { const el = document.getElementById('owners'); scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * f); }, f);
-    await page.waitForTimeout(250);
-    return page.evaluate(() => Number(getComputedStyle(document.getElementById('owners')).getPropertyValue('--sp')));
-  };
-  const a = await at(0.9);
-  const b = await at(0.1);
-  expect(a < b, `--sp did not move with scroll (${a} → ${b})`);
-  const { ctx: c2, page: q } = await fresh({ width: 1440, height: 900 });
-  await q.emulateMedia({ reducedMotion: 'reduce' });
-  await q.goto(URL + '#home');
-  await q.evaluate(() => document.getElementById('owners').scrollIntoView());
-  await q.waitForTimeout(250);
-  const sp = await q.evaluate(() => document.getElementById('owners').style.getPropertyValue('--sp'));
-  expect(sp === '', 'parallax ran despite reduced motion');
-  await c2.close();
+  expect(await page.locator('[data-px], .px-word, .rv').count() === 0, 'scroll effects still on the page');
+  const top = async () => page.evaluate(() => Math.round(document.querySelector('.sq-steps').getBoundingClientRect().top + scrollY));
+  await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(200); const a = await top();
+  await page.evaluate(() => scrollTo(0, 1600)); await page.waitForTimeout(200); const b = await top();
+  expect(a === b, `content moved with scroll (${a} vs ${b})`);
   await ctx.close();
 });
 
-await task('T18 Heading lines rise into view once, stay real text, and are static for reduced motion', async () => {
-  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+await task('T18 How it works: three steps with real screens, headings are plain text', async () => {
+  const { ctx, page } = await fresh({ width: 390, height: 844 });
   await page.goto(URL + '#home');
-  const ty = (pg) => pg.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#clients .sq-h2 .rv-w')).transform).m42);
-  expect((await ty(page)) > 10, 'heading visible before it scrolled in');
-  await page.evaluate(() => { const h = document.querySelector('#clients .sq-h2'); scrollTo(0, h.getBoundingClientRect().top + scrollY - innerHeight * 0.5); });
-  await page.waitForTimeout(1600);
-  expect(Math.abs(await ty(page)) < 0.5, 'heading did not rise into place');
-  expect((await page.textContent('#clients .sq-h2')).replace(/\s+/g, ' ').trim() === 'Clients book in under a minute', 'heading text is not plain readable text');
-  const lines = await page.evaluate(() => [...document.querySelectorAll('#owners p .rv-m')].map((w) => w.style.getPropertyValue('--l')));
-  expect(new Set(lines).size > 1, 'paragraph words not grouped into lines');
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.waitForTimeout(400);
-  expect(Math.abs(await ty(page)) < 0.5, 'heading hid again after scrolling back');
-  const { ctx: c2, page: q } = await fresh({ width: 1440, height: 900 });
-  await q.emulateMedia({ reducedMotion: 'reduce' });
-  await q.goto(URL + '#home');
-  expect(Math.abs(await ty(q)) < 0.5, 'heading hidden despite reduced motion');
-  await c2.close();
+  expect(await page.locator('.sq-step').count() === 3, 'expected three steps');
+  expect(await page.locator('.sq-step .sq-onelink-qr, .sq-step .mini-pick, .sq-step .owner-card').count() === 3, 'a step is missing its screen');
+  expect((await page.textContent('#s-how')).trim() === 'How it works', 'heading is not plain text');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) === 0, 'page scrolls sideways on a phone');
   await ctx.close();
 });
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Ticket } from '../components/Ticket';
 import { ChatCard, OwnerWeekCard } from './HeroArt';
+import { TradeMark, IconCalendar, IconChat, IconQr } from '../components/Icons';
 import { addDays } from '../lib/time';
 import { dayStart, type Booking, type Business } from '../data';
 
@@ -129,11 +130,23 @@ export function HeroStory({ copy, biz, bookings }: { copy: React.ReactNode; biz:
   const week = s.phase === LAST;
   return (
     <section className="sq-hero">
+      {/* Soft tiles around the foot of the demo: the trades and tools Slotted works with (our own icons, no brand logos). */}
+      <div className="hero-tiles" aria-hidden="true">
+        <span className="ht ht-1"><TradeMark trade="barber" size={30} /></span>
+        <span className="ht ht-2 is-y"><IconCalendar size={26} /></span>
+        <span className="ht ht-3"><TradeMark trade="braids" size={30} /></span>
+        <span className="ht ht-4"><IconChat size={26} /></span>
+        <span className="ht ht-5 is-y"><TradeMark trade="nails" size={30} /></span>
+        <span className="ht ht-6"><IconQr size={26} /></span>
+      </div>
       <div className="sq-hero-stage">
         <div className="sq-hero-copy">{copy}</div>
-        <div className={`hd${paused ? ' is-paused' : ''}`}>
+        <div className={`hd${paused ? ' is-paused' : ''}${week ? ' is-week' : ''}`}>
+          <figure className="hd-col hd-chat" aria-hidden="true">
+            <figcaption className="hd-cap"><i className="hd-dot is-wa" />Your WhatsApp sends the link</figcaption>
+            <ChatCard key={`c${s.loop}`} bubbles={s.bubbles} />
+          </figure>
           <figure className="hd-col hd-phone">
-            <figcaption className="hd-cap"><i className="hd-dot is-client" />Your client books</figcaption>
             {/* No visible control: tapping the phone pauses or resumes the demo, and it stops by itself after three plays. */}
             <button
               className="phone-wrap phone-btn"
@@ -145,11 +158,8 @@ export function HeroStory({ copy, biz, bookings }: { copy: React.ReactNode; biz:
             </button>
           </figure>
           <figure className="hd-col hd-side" aria-hidden="true">
-            <figcaption className="hd-cap">
-              <i className="hd-dot is-owner" />
-              {week ? "Kofi's calendar updates" : 'Your WhatsApp sends the link'}
-            </figcaption>
-            {week ? <OwnerWeekCard key={`w${s.loop}`} biz={biz} bookings={bookings} /> : <ChatCard key={`c${s.loop}`} bubbles={s.bubbles} />}
+            <figcaption className="hd-cap"><i className="hd-dot is-owner" />Kofi's calendar updates</figcaption>
+            <OwnerWeekCard biz={biz} bookings={bookings} max={4} withNew={week} />
           </figure>
         </div>
       </div>

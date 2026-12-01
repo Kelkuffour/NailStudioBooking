@@ -122,7 +122,7 @@ export function Landing() {
         bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')}
         copy={
           <>
-            <p className="sq-label sq-audience">For barbers, braiders and nail techs</p>
+            <p className="sq-audience"><i />For barbers, braiders and nail techs</p>
             <h1 className="sq-h1">
               <span>Get booked</span>
               <span>from your bio</span>
