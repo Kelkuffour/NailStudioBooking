@@ -5,7 +5,7 @@ import { brandVars } from '../lib/color';
 import { BUSINESSES, dayStart } from '../data';
 import { useStore, getBusiness } from '../lib/store';
 import { addDays, openState } from '../lib/time';
-import { TradeMark, IconChat, IconCamera, IconNote, IconShare, IconCalendar, IconQr } from '../components/Icons';
+import { TradeMark } from '../components/Icons';
 import { SALES_WHATSAPP, SALES_INSTAGRAM, TESTIMONIALS, SHOW_PLACEHOLDERS } from '../config';
 import { HeroStory } from './HeroStory';
 import { OwnerWeekCard } from './HeroArt';
@@ -26,52 +26,11 @@ function MainCta({ className = 'sq-btn sq-btn-white sq-btn-lg' }: { className?: 
   );
 }
 
-const TRUST = ['Built in Accra for Ghanaian shops', 'Clients book in under a minute', 'No app for your clients', 'Set up for you'];
-
 const PAINS = [
   { pain: '“You free tomorrow?” all day', fix: 'Clients see your free times and book themselves, so you stop replying mid-cut.' },
   { pain: 'Two clients, one chair', fix: 'Taken times disappear and each booking is checked again before it saves. No double bookings.' },
   { pain: 'Clients who never show', fix: 'One-tap WhatsApp reminders, and no-shows marked on each booking.' },
 ];
-
-// Places the booking link works. `logo` takes an official logo file from each brand's
-// press or brand-resources page (drop it in src/assets and import it here); until then a
-// plain generic icon stands in.
-const WORKS_WITH: { name: string; logo?: string; icon: React.ReactNode }[] = [
-  { name: 'WhatsApp', icon: <IconChat size={22} /> },
-  { name: 'Instagram', icon: <IconCamera size={22} /> },
-  { name: 'TikTok', icon: <IconNote size={22} /> },
-  { name: 'Facebook', icon: <IconShare size={22} /> },
-  { name: 'Google Calendar', icon: <IconCalendar size={22} /> },
-  { name: 'QR codes', icon: <IconQr size={22} /> },
-];
-
-// The "Works with" row scrolls sideways on a loop. The list is drawn twice so the loop is
-// seamless; the copy is hidden from screen readers. It pauses on hover and stays still
-// for reduced motion.
-function WorksWith() {
-  const row = (copy: boolean) => (
-    <ul className="sq-marquee-row" aria-hidden={copy || undefined}>
-      {WORKS_WITH.map((w) => (
-        <li key={w.name}>
-          {w.logo ? <img src={w.logo} alt="" height={22} /> : <span className="sq-works-ic">{w.icon}</span>}
-          {w.name}
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <div className="sq-works">
-      <p className="sq-label" id="works-label">Share your link on</p>
-      <div className="sq-marquee" role="group" aria-labelledby="works-label">
-        <div className="sq-marquee-track">
-          {row(false)}
-          {row(true)}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const SETUP_STEPS = [
   { t: 'Send us your price list and opening hours', d: 'A photo of your price board on WhatsApp is enough.' },
@@ -133,14 +92,11 @@ export function Landing() {
               <MainCta />
               <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
             </div>
-            <p className="sq-fine">No app for your clients. We set it up for you.</p>
+            <p className="sq-fine">Built in Accra<span aria-hidden="true">·</span>No app for your clients<span aria-hidden="true">·</span>We set it up for you.</p>
           </>
         }
       />
 
-      <ul className="sq-trust" aria-label="Why Slotted">
-        {TRUST.map((t) => <li key={t}>{t}</li>)}
-      </ul>
 
       <section id="problem" className="sq-problem" aria-labelledby="s-problem">
         <h2 id="s-problem" className="sq-problem-h">Less time on WhatsApp, more time working</h2>
@@ -199,7 +155,6 @@ export function Landing() {
             <p>Confirm, send a WhatsApp reminder or mark a no-show in one tap. Walk-ins go in too.</p>
           </li>
         </ol>
-        <WorksWith />
       </section>
 
       <section id="examples" className="sq-sec" aria-labelledby="s-demos">
@@ -318,7 +273,7 @@ export function Landing() {
         <p className="sq-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
         <div className="sq-ctas">
           <MainCta />
-          <a href="#dashboard" className="sq-btn sq-btn-ghost sq-btn-lg">See the owner dashboard</a>
+          <a href="#dashboard" className="sq-textlink">See the owner dashboard</a>
         </div>
       </section>
 

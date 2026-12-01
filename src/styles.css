@@ -1507,3 +1507,60 @@ button.sq-btn { font-family: inherit; cursor: pointer; border: 0; }
 }
 .mo-more { white-space: nowrap; }
 @media (max-width: 700px) { .mo-more-w { display: none; } .mo-head span { letter-spacing: 0; padding: 8px 0; font-size: 10.5px; } }
+
+/* ==========================================================================
+   Clean-design pass (clean-design-principles):
+   - one headline colour, one accent (yellow), one quiet claims line
+   - two typefaces: Plus Jakarta Sans for headings, Inter for text;
+     Anton kept only for the Slotted wordmark (logo)
+   - sentence case for display text across landing, booking page and dashboard
+   ========================================================================== */
+:root, .sq { --display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; --cond: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; --logo: 'Anton', 'Oswald', 'Arial Narrow', Impact, sans-serif; }
+.sq-logo, .nav-logo, .rail-logo { font-family: var(--logo) !important; font-weight: 400 !important; text-transform: uppercase; }
+
+/* One headline colour */
+.sq-hero-copy .sq-h1 span:nth-child(2) { color: inherit; }
+
+/* Quiet claims line under the hero buttons */
+.sq-hero .sq-fine { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 14px; }
+.sq-hero .sq-fine span { opacity: 0.5; }
+
+/* Hero background: neutral fog with the one accent glow (no pink, no blue) */
+.sq.is-light .sq-hero {
+  background:
+    radial-gradient(40% 44% at 12% 88%, rgb(255 201 60 / 0.2), transparent 70%),
+    radial-gradient(40% 46% at 50% 62%, rgb(255 255 255 / 0.9), transparent 75%),
+    linear-gradient(180deg, #eef1f6 0%, #f5f6f9 55%, #f3f4f7 100%);
+}
+.sq:not(.is-light) .sq-hero {
+  background:
+    radial-gradient(40% 44% at 12% 88%, rgb(255 201 60 / 0.1), transparent 70%),
+    linear-gradient(180deg, #303237 0%, #2b2d31 100%);
+}
+.hd-dot.is-wa, .hd-dot.is-owner { background: currentColor; opacity: 0.45; }
+
+/* Display text in the app: heavy sans, sentence case */
+.biz-name, .page-h, .biz-pick { font-weight: 800; letter-spacing: -0.03em; text-transform: none; }
+.day-n, .req-when b { font-weight: 700; letter-spacing: -0.01em; }
+.ticket-time { font-weight: 800; letter-spacing: -0.04em; }
+.stub-code { font-weight: 700; }
+.stamp span { font-weight: 800; }
+.sq-onelink-head b { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; text-transform: none; }
+.nav-menu nav button { font-family: var(--display); font-weight: 700; text-transform: none; letter-spacing: -0.02em; font-size: 32px; }
+
+/* Final call to action: one button, a quiet link beside it */
+.sq-final .sq-ctas { align-items: center; gap: 12px 24px; }
+.t-hm { font-weight: 800; letter-spacing: -0.045em; }
+.t-ap { font-weight: 700; }
+.sq-onelink-head { flex-wrap: nowrap; }
+.sq-onelink-head b { font-size: 20px; white-space: nowrap; }
+.sq-onelink-head span { white-space: nowrap; }
+.sq-step-shot .sq-onelink-head b { font-size: 16px; }
+.sq-step-shot .sq-onelink-head span { font-size: 11px; }
+/* One accent: neutral tips banner; the demo-only Simulate button is secondary, not a second primary */
+.tips { background: var(--card-2); border-color: var(--line); }
+.btn-sim { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btn-sim svg { color: #c98a00; }
+/* Section intro sits a step below its heading */
+.sq-sec-head .sq-lede { margin-top: 8px; }
+.t-hm { font-size: clamp(46px, 12.5vw, 58px); } .ticket-time { flex-wrap: nowrap; } .t-ap { font-size: 18px; }

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Ticket } from '../components/Ticket';
 import { ChatCard, OwnerWeekCard } from './HeroArt';
-import { TradeMark, IconCalendar, IconChat, IconQr } from '../components/Icons';
 import { addDays } from '../lib/time';
 import { dayStart, type Booking, type Business } from '../data';
 
@@ -130,15 +129,6 @@ export function HeroStory({ copy, biz, bookings }: { copy: React.ReactNode; biz:
   const week = s.phase === LAST;
   return (
     <section className="sq-hero">
-      {/* Soft tiles around the foot of the demo: the trades and tools Slotted works with (our own icons, no brand logos). */}
-      <div className="hero-tiles" aria-hidden="true">
-        <span className="ht ht-1"><TradeMark trade="barber" size={30} /></span>
-        <span className="ht ht-2 is-y"><IconCalendar size={26} /></span>
-        <span className="ht ht-3"><TradeMark trade="braids" size={30} /></span>
-        <span className="ht ht-4"><IconChat size={26} /></span>
-        <span className="ht ht-5 is-y"><TradeMark trade="nails" size={30} /></span>
-        <span className="ht ht-6"><IconQr size={26} /></span>
-      </div>
       <div className="sq-hero-stage">
         <div className="sq-hero-copy">{copy}</div>
         <div className={`hd${paused ? ' is-paused' : ''}${week ? ' is-week' : ''}`}>
