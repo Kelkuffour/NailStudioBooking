@@ -127,7 +127,7 @@ export function Landing() {
               <span>from your bio</span>
             </h1>
             <p className="sq-lede">
-              One link in your Instagram bio and WhatsApp. Clients book a free time in under a minute.
+              One link on all your social media. Clients book a free time in under a minute.
             </p>
             <div className="sq-ctas">
               <MainCta />
