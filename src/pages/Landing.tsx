@@ -213,7 +213,7 @@ export function Landing() {
         </div>
       </section>
 
-      {(TESTIMONIALS.length > 0 || SHOW_PLACEHOLDERS) && (
+      {TESTIMONIALS.length > 0 && (
         <section id="stories" className="sq-sec" aria-labelledby="s-stories">
           <div className="sq-sec-head">
             <h2 id="s-stories" className="sq-h2">What shop owners say</h2>
