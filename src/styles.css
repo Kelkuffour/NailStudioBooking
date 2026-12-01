@@ -1564,3 +1564,4 @@ button.sq-btn { font-family: inherit; cursor: pointer; border: 0; }
 /* Section intro sits a step below its heading */
 .sq-sec-head .sq-lede { margin-top: 8px; }
 .t-hm { font-size: clamp(46px, 12.5vw, 58px); } .ticket-time { flex-wrap: nowrap; } .t-ap { font-size: 18px; }
+.sq-hero + .sq-sec { border-top: 0; }

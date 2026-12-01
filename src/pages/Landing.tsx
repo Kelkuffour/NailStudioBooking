@@ -26,12 +26,6 @@ function MainCta({ className = 'sq-btn sq-btn-white sq-btn-lg' }: { className?: 
   );
 }
 
-const PAINS = [
-  { pain: '“You free tomorrow?” all day', fix: 'Clients see your free times and book themselves, so you stop replying mid-cut.' },
-  { pain: 'Two clients, one chair', fix: 'Taken times disappear and each booking is checked again before it saves. No double bookings.' },
-  { pain: 'Clients who never show', fix: 'One-tap WhatsApp reminders, and no-shows marked on each booking.' },
-];
-
 const SETUP_STEPS = [
   { t: 'Send us your price list and opening hours', d: 'A photo of your price board on WhatsApp is enough.' },
   { t: 'We build your booking page', d: 'Your services, prices, staff and hours, in your colours.' },
@@ -97,17 +91,6 @@ export function Landing() {
       />
 
 
-      <section id="problem" className="sq-problem" aria-labelledby="s-problem">
-        <h2 id="s-problem" className="sq-problem-h">Less time on WhatsApp, more time working</h2>
-        <ul className="sq-pains">
-          {PAINS.map((p) => (
-            <li key={p.pain} className="sq-pain">
-              <h3>{p.pain}</h3>
-              <p>{p.fix}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <section id="how" className="sq-sec sq-how" aria-labelledby="s-how">
         <div className="sq-sec-head">
