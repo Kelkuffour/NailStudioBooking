@@ -46,7 +46,6 @@ const FAQS = [
   { q: 'What if two people try to book the same time?', a: 'Only free times are shown, and each booking is checked again just before it is saved. If someone got there first, the second person is told and picks another time.' },
   { q: 'Do I have to use WhatsApp?', a: 'No, but it helps. Clients leave a phone number, and you can confirm or remind them on WhatsApp with one tap.' },
   { q: 'How does billing work?', a: 'We are setting up shops one by one for now. You get a simple monthly price on WhatsApp before anything is set up, and nothing is charged until you agree.' },
-  { q: 'Can I stop any time?', a: 'Yes. Message us and we switch your page off.' },
 ];
 
 const LINK_QR = qrPath('https://slotted.app/kofi-cuts');
