@@ -1,55 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useParallax } from '../lib/parallax';
 import { qrPath } from '../lib/qr';
-import { RevealText } from '../components/RevealText';
 import { PHOTOS } from '../photos';
 import { brandVars } from '../lib/color';
 import { BUSINESSES, dayStart } from '../data';
 import { useStore, getBusiness } from '../lib/store';
-import { Ticket } from '../components/Ticket';
-import { WeekGrid } from './Schedule';
 import { addDays, openState } from '../lib/time';
 import { TradeMark, IconChat, IconCamera, IconNote, IconShare, IconCalendar, IconQr } from '../components/Icons';
 import { SALES_WHATSAPP, SALES_INSTAGRAM, TESTIMONIALS, SHOW_PLACEHOLDERS } from '../config';
 import { HeroStory } from './HeroStory';
+import { OwnerWeekCard } from './HeroArt';
 import { LandingNav, goTo } from '../components/LandingNav';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, BizCardSkeleton } from '../components/Skeleton';
-
-function Feature({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <li className="sq-feat">
-      <h3>{title}</h3>
-      <p>{typeof children === 'string' ? <RevealText text={children} /> : children}</p>
-    </li>
-  );
-}
-
-// Giant outlined word that slides sideways behind a section as it scrolls past.
-// With `bulb`, the word is lit like an old shop sign with a dying bulb: most letters
-// glow steadily, one stutters, and one has nearly given out.
-const BULB_FX: Record<number, string> = { 2: 'is-stutter', 5: 'is-dying' };
-const PxWord = ({ children, reverse, bulb }: { children: string; reverse?: boolean; bulb?: boolean }) => (
-  <span className={`px-word${reverse ? ' is-rev' : ''}${bulb ? ' is-bulb' : ''}`} aria-hidden="true">
-    {bulb ? [...children].map((c, i) => <span key={i} className={`bulb ${BULB_FX[i] || ''}`}>{c}</span>) : children}
-  </span>
-);
-
-function Section({ sid, id, label, title, art, children, flip, word, bulb }: { sid: string; id: string; label: string; title: string; art: React.ReactNode; children: React.ReactNode; flip?: boolean; word: string; bulb?: boolean }) {
-  return (
-    <section id={sid} data-px className={`sq-sec${flip ? ' is-flip' : ''}`} aria-labelledby={id}>
-      <PxWord reverse={flip} bulb={bulb}>{word}</PxWord>
-      <div className="sq-sec-head">
-        <p className="sq-label">{label}</p>
-        <h2 id={id} className="sq-h2"><RevealText text={title} /></h2>
-      </div>
-      <div className="sq-sec-body">
-        <div className="sq-art">{art}</div>
-        <ul className="sq-feats">{children}</ul>
-      </div>
-    </section>
-  );
-}
 
 const CTA_LABEL = 'Get your booking link';
 const WA_HREF = SALES_WHATSAPP ? `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent('Hi, I want a booking link for my business.')}` : undefined;
@@ -149,10 +111,7 @@ export function Landing() {
   const kofi = getBusiness('kofi-cuts', store)!;
   const dir = useResource('directory');
   const pageRef = useRef<HTMLDivElement>(null);
-  // Re-scan once the examples grid has loaded so its cards get parallax too.
-  useParallax(pageRef, [dir.state]);
   const today = dayStart(Date.now()).getTime();
-  const tomorrow = addDays(today, 1) + (14 * 60 + 30) * 60000;
 
   return (
     <div className={`sq${light ? ' is-light' : ''}`} ref={pageRef}>
@@ -185,7 +144,7 @@ export function Landing() {
       </ul>
 
       <section id="problem" className="sq-problem" aria-labelledby="s-problem">
-        <h2 id="s-problem" className="sq-problem-h"><RevealText text="Less time on WhatsApp, more time working" /></h2>
+        <h2 id="s-problem" className="sq-problem-h">Less time on WhatsApp, more time working</h2>
         <ul className="sq-pains">
           {PAINS.map((p) => (
             <li key={p.pain} className="sq-pain">
@@ -196,73 +155,57 @@ export function Landing() {
         </ul>
       </section>
 
-      <Section
-        sid="how"
-        word="One link"
-        id="s-channels"
-        label="Step 1"
-        title="Share one link everywhere"
-        art={
-          <div className="sq-onelink" aria-hidden="true">
-            <div className="sq-onelink-head">
-              <b>Kofi Cuts</b>
-              <span>Scan to book</span>
-            </div>
-            <svg className="sq-onelink-qr" viewBox={`-1 -1 ${LINK_QR.n + 2} ${LINK_QR.n + 2}`} shapeRendering="crispEdges">
-              <path d={LINK_QR.d} fill="#16203a" />
-            </svg>
-            <p className="sq-onelink-url">slotted.app/<b>kofi-cuts</b></p>
-          </div>
-        }
-      >
-        <Feature title="Instagram bio">Followers book straight from your profile.</Feature>
-        <Feature title="WhatsApp auto-reply">Every new chat gets the link, so you stop typing out free times.</Feature>
-        <Feature title="QR sticker on your door">Walk-ins scan it and book their next visit.</Feature>
-      </Section>
-
-      <Section
-        sid="clients"
-        word="1 minute"
-        bulb
-        id="s-clients"
-        label="Step 2"
-        title="Clients book in under a minute"
-        flip
-        art={
-          <div className="sq-ticket">
-            <Ticket bizName="Adjoa's Braid Studio" brand="#D94F8A" service="Cornrows" staff="Selasi" start={tomorrow} end={tomorrow + 90 * 60000} client="Efua Boateng" code="R4T8KD" status="confirmed" />
-          </div>
-        }
-      >
-        <Feature title="Only free times">Clients see real openings for each worker, so nobody gets double booked.</Feature>
-        <Feature title="No app, no account">A name and a WhatsApp number is all it takes. Works on any phone.</Feature>
-        <Feature title="A ticket they keep">Every booking ends with a ticket they can add to their calendar or send to you on WhatsApp.</Feature>
-      </Section>
-
-      <Section
-        sid="owners"
-        word="Your week"
-        id="s-owners"
-        label="Step 3"
-        title="Run your week from one screen"
-        art={
-          <div className="sq-shot" inert>
-            <WeekGrid biz={kofi} days={[today, addDays(today, 1), addDays(today, 2)]} bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')} now={Date.now()} fresh={[]} onPick={() => {}} />
-          </div>
-        }
-      >
-        <Feature title="A colour for each worker">See who is busy and who is free at a glance, across the whole week.</Feature>
-        <Feature title="Confirm with one tap">Accept new requests, send a WhatsApp reminder or mark a no-show from the booking itself.</Feature>
-        <Feature title="Walk-ins too">Add phone and walk-in bookings so your calendar stays the single source of truth.</Feature>
-      </Section>
-
-      <WorksWith />
-
-      <section id="examples" data-px className="sq-sec" aria-labelledby="s-demos">
-        <PxWord reverse>Any trade</PxWord>
+      <section id="how" className="sq-sec sq-how" aria-labelledby="s-how">
         <div className="sq-sec-head">
-          <p className="sq-label">Use cases</p>
-          <h2 id="s-demos" className="sq-h2"><RevealText text="Built for barbers to lash techs" /></h2>
+          <h2 id="s-how" className="sq-h2">How it works</h2>
+        </div>
+        <ol className="sq-steps">
+          <li className="sq-step">
+            <div className="sq-step-shot" aria-hidden="true">
+              <div className="sq-onelink">
+                <div className="sq-onelink-head">
+                  <b>Kofi Cuts</b>
+                  <span>Scan to book</span>
+                </div>
+                <svg className="sq-onelink-qr" viewBox={`-1 -1 ${LINK_QR.n + 2} ${LINK_QR.n + 2}`} shapeRendering="crispEdges">
+                  <path d={LINK_QR.d} fill="#16203a" />
+                </svg>
+                <p className="sq-onelink-url">slotted.app/<b>kofi-cuts</b></p>
+              </div>
+            </div>
+            <h3>Share one link everywhere</h3>
+            <p>Put it in your Instagram bio, your WhatsApp auto-reply and on a QR sticker for your door.</p>
+          </li>
+          <li className="sq-step">
+            <div className="sq-step-shot" aria-hidden="true">
+              <div className="mini-pick">
+                <div className="mini-pick-svc"><b>Skin fade</b><span>45 min · GH₵80</span></div>
+                <p className="mini-pick-h">Choose a time</p>
+                <div className="mini-pick-slots">
+                  {['9:00', '9:45', '10:45', '11:30', '12:15', '1:00'].map((t, i) => (
+                    <span key={t} className={`mini-slot${i === 2 ? ' is-on' : ''}`}>{t}<small>{i < 4 ? 'am' : 'pm'}</small></span>
+                  ))}
+                </div>
+                <span className="mini-pick-btn">Book 10:45 am</span>
+              </div>
+            </div>
+            <h3>Clients book in under a minute</h3>
+            <p>They see only real free times and book with a name and a WhatsApp number. No app, no account.</p>
+          </li>
+          <li className="sq-step">
+            <div className="sq-step-shot" aria-hidden="true">
+              <OwnerWeekCard biz={kofi} bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')} max={3} />
+            </div>
+            <h3>Run your week from one screen</h3>
+            <p>Confirm, send a WhatsApp reminder or mark a no-show in one tap. Walk-ins go in too.</p>
+          </li>
+        </ol>
+        <WorksWith />
+      </section>
+
+      <section id="examples" className="sq-sec" aria-labelledby="s-demos">
+        <div className="sq-sec-head">
+          <h2 id="s-demos" className="sq-h2">Built for barbers to lash techs</h2>
         </div>
         <LoadingRegion loading={dir.state === 'loading'} label="Loading sample businesses">
         {dir.state === 'error' ? (
@@ -304,8 +247,7 @@ export function Landing() {
 
       <section id="pricing" className="sq-sec sq-setup" aria-labelledby="s-pricing">
         <div className="sq-sec-head">
-          <p className="sq-label">Pricing</p>
-          <h2 id="s-pricing" className="sq-h2"><RevealText text="Simple pricing, set up for you" /></h2>
+          <h2 id="s-pricing" className="sq-h2">Simple pricing, set up for you</h2>
           <p className="sq-lede">We are onboarding shops one at a time. Tell us about your business on WhatsApp and we will quote a simple monthly price before anything is set up.</p>
         </div>
         <div className="sq-setup-body">
@@ -338,8 +280,7 @@ export function Landing() {
       {(TESTIMONIALS.length > 0 || SHOW_PLACEHOLDERS) && (
         <section id="stories" className="sq-sec" aria-labelledby="s-stories">
           <div className="sq-sec-head">
-            <p className="sq-label">Testimonials</p>
-            <h2 id="s-stories" className="sq-h2"><RevealText text="What shop owners say" /></h2>
+            <h2 id="s-stories" className="sq-h2">What shop owners say</h2>
           </div>
           <ul className="sq-quotes">
             {TESTIMONIALS.length > 0
@@ -361,8 +302,7 @@ export function Landing() {
 
       <section id="faq" className="sq-sec sq-faq" aria-labelledby="s-faq">
         <div className="sq-sec-head">
-          <p className="sq-label">FAQ</p>
-          <h2 id="s-faq" className="sq-h2"><RevealText text="Questions, answered" /></h2>
+          <h2 id="s-faq" className="sq-h2">Questions, answered</h2>
         </div>
         <div className="sq-faq-list">
           {FAQS.map((f) => (
@@ -374,11 +314,9 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="sq-final" data-px>
-        <PxWord>Slotted</PxWord>
-        <p className="sq-label">Get started</p>
-        <h2 className="sq-h2"><RevealText text="Let clients book themselves" /></h2>
-        <p className="sq-lede"><RevealText text="Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back." /></p>
+      <section className="sq-final">
+        <h2 className="sq-h2">Let clients book themselves</h2>
+        <p className="sq-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
         <div className="sq-ctas">
           <MainCta />
           <a href="#dashboard" className="sq-btn sq-btn-ghost sq-btn-lg">See the owner dashboard</a>

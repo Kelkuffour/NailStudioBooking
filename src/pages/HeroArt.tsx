@@ -31,7 +31,7 @@ export function ChatCard({ bubbles }: { bubbles: number }) {
 
 // Kofi's day tomorrow as a short list: readable at any width, with the new booking
 // marked. Only Kofi's own chair, and only the hours around the new booking.
-export function OwnerWeekCard({ biz, bookings }: { biz: Business; bookings: Booking[] }) {
+export function OwnerWeekCard({ biz, bookings, max = 5 }: { biz: Business; bookings: Booking[]; max?: number }) {
   const day = addDays(dayStart(Date.now()).getTime(), 1);
   const fresh: Booking = useMemo(() => {
     const start = day + (10 * 60 + 45) * 60000;
@@ -44,15 +44,16 @@ export function OwnerWeekCard({ biz, bookings }: { biz: Business; bookings: Book
       .concat(fresh)
       .sort((x, y) => x.start - y.start);
     const i = mine.findIndex((b) => b.id === fresh.id);
-    const from = Math.max(0, Math.min(i - 2, mine.length - 5));
-    return mine.slice(from, from + 5);
-  }, [bookings, fresh, day]);
+    const before = Math.floor((max - 1) / 2);
+    const from = Math.max(0, Math.min(i - before, mine.length - max));
+    return mine.slice(from, from + max);
+  }, [bookings, fresh, day, max]);
   const svc = (id: string) => biz.services.find((x) => x.id === id)?.name || 'Appointment';
   const time = (t: number) => {
     const c = clock(Math.round((t - dayStart(t).getTime()) / 60000));
     return `${c.hm} ${c.ap}`;
   };
-  const label = new Date(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  const label = new Date(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   return (
     <div className="owner-card" inert>
       <div className="owner-card-top">
