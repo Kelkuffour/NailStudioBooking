@@ -1605,3 +1605,15 @@ button.sq-btn { font-family: inherit; cursor: pointer; border: 0; }
 .sq-demo-art:not(.has-photo) { background: var(--sq-panel, #f6f6f7); color: var(--sq-mute, #5f6673); }
 .sq:not(.is-light) .sq-demo-art:not(.has-photo) { background: #34363b; color: #b3b5ba; }
 .sq-hero .sq-fine b { font-weight: 400; }
+
+/* Unslop: split hero on wide screens — copy left, the booking demo right */
+@media (min-width: 1280px) {
+  .sq-hero-stage { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) !important; justify-items: stretch; align-items: center !important; gap: clamp(32px, 4vw, 96px); }
+  .sq-hero-copy { justify-items: start; text-align: left; max-width: 600px; }
+  .sq-hero-copy .sq-h1 { font-size: clamp(56px, 3.2vw + 24px, 88px); }
+  .sq-hero-copy .sq-lede { margin-inline: 0; max-width: 30em; text-wrap: pretty; }
+  .sq-hero .sq-ctas, .sq-hero .sq-fine { justify-content: flex-start; }
+  .hd { grid-template-columns: 300px minmax(0, 340px); justify-content: center; gap: 0 clamp(20px, 2.5vw, 40px); max-width: none; }
+  .hd-chat { display: none; }
+  .hd-side { justify-self: start; width: 100%; }
+}

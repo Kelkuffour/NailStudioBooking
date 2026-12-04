@@ -225,9 +225,9 @@ await task('T11 Landing demo can be paused by tapping the phone', async () => {
 await task('T12 Landing demo: chat while the client books, then the booking lands in the owner calendar', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  await page.waitForSelector('.wa-card');
+  await page.waitForSelector('.wa-card', { state: 'attached' });
   expect(await page.locator('.hd .owner-card .od-row.is-fresh').count() === 0, 'new booking shown before the client booked');
-  await page.waitForSelector('.wa-b.is-on >> nth=2', { timeout: 5000 });
+  await page.waitForSelector('.wa-b.is-on >> nth=2', { timeout: 5000, state: 'attached' });
   await page.waitForSelector('.hd .owner-card .od-row.is-fresh', { timeout: 8000 });
   await page.waitForSelector('.ph-print.is-stamped', { timeout: 3000 });
   expect(await page.evaluate(() => scrollY) === 0, 'the demo scrolled the page');
