@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Ticket } from '../components/Ticket';
-import { ChatCard, OwnerWeekCard } from './HeroArt';
 import { addDays } from '../lib/time';
-import { dayStart, type Booking, type Business } from '../data';
+import { dayStart } from '../data';
 
 // The opening section's demo, played on a timer. It opens on "Choose a time" with the
 // service already picked, so the first thing visitors see is the booking itself:
@@ -122,37 +121,20 @@ function HeroPhone({ phase, print, stamped }: { phase: number; print: number; st
   );
 }
 
-export function HeroStory({ copy, biz, bookings }: { copy: React.ReactNode; biz: Business; bookings: Booking[] }) {
+// The client's side: the booking page on a phone. Plays three times, then rests on the
+// printed ticket. Tapping the phone pauses or resumes it.
+export function ClientPhoneDemo() {
   const reduce = useReducedMotion();
   const [paused, setPaused] = useState(false);
   const s = useHeroTimer(paused, reduce);
-  const week = s.phase === LAST;
   return (
-    <section className="sq-hero">
-      <div className="sq-hero-stage">
-        <div className="sq-hero-copy">{copy}</div>
-        <div className={`hd${paused ? ' is-paused' : ''}${week ? ' is-week' : ''}`}>
-          <figure className="hd-col hd-chat" aria-hidden="true">
-            <figcaption className="hd-cap"><i className="hd-dot is-wa" />Your WhatsApp sends the link</figcaption>
-            <ChatCard key={`c${s.loop}`} bubbles={s.bubbles} />
-          </figure>
-          <figure className="hd-col hd-phone">
-            {/* No visible control: tapping the phone pauses or resumes the demo, and it stops by itself after three plays. */}
-            <button
-              className="phone-wrap phone-btn"
-              onClick={() => setPaused((p) => !p)}
-              aria-pressed={paused}
-              aria-label={`Animated preview of a client booking a skin fade at 10:45 am tomorrow. ${paused ? 'Paused. Press to play.' : 'Press to pause.'}`}
-            >
-              <HeroPhone phase={s.phase} print={s.print} stamped={s.stamped} />
-            </button>
-          </figure>
-          <figure className="hd-col hd-side" aria-hidden="true">
-            <figcaption className="hd-cap"><i className="hd-dot is-owner" />Kofi's calendar updates</figcaption>
-            <OwnerWeekCard biz={biz} bookings={bookings} max={4} withNew={week} />
-          </figure>
-        </div>
-      </div>
-    </section>
+    <button
+      className="phone-wrap phone-btn"
+      onClick={() => setPaused((p) => !p)}
+      aria-pressed={paused}
+      aria-label={`Animated preview of a client booking a skin fade at 10:45 am tomorrow. ${paused ? 'Paused. Press to play.' : 'Press to pause.'}`}
+    >
+      <HeroPhone phase={s.phase} print={s.print} stamped={s.stamped} />
+    </button>
   );
 }

@@ -222,15 +222,17 @@ await task('T11 Landing demo can be paused by tapping the phone', async () => {
   await ctx.close();
 });
 
-await task('T12 Landing demo: chat while the client books, then the booking lands in the owner calendar', async () => {
+await task('T12 Landing hero: the owner dashboard shows the week, then a new online booking lands', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  await page.waitForSelector('.wa-card', { state: 'attached' });
-  expect(await page.locator('.hd .owner-card .od-row.is-fresh').count() === 0, 'new booking shown before the client booked');
-  await page.waitForSelector('.wa-b.is-on >> nth=2', { timeout: 5000, state: 'attached' });
-  await page.waitForSelector('.hd .owner-card .od-row.is-fresh', { timeout: 8000 });
-  await page.waitForSelector('.ph-print.is-stamped', { timeout: 3000 });
-  expect(await page.evaluate(() => scrollY) === 0, 'the demo scrolled the page');
+  await page.waitForSelector('.pd .wk .blk');
+  expect(await page.locator('.pd .blk.is-fresh').count() === 0, 'new booking shown before it was made');
+  await page.waitForSelector('.pd .blk.is-fresh', { timeout: 5000 });
+  await page.waitForSelector('.pd-req', { timeout: 1000 });
+  expect(await page.locator('.pd [tabindex], .pd button').evaluateAll((els) => els.every((e) => e.closest('[inert]'))), 'preview controls can be focused');
+  await page.locator('#clients').scrollIntoViewIfNeeded();
+  await page.waitForSelector('#clients .ph-print.is-stamped', { timeout: 12000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page scrolls sideways');
   await ctx.close();
 });
 
@@ -238,7 +240,7 @@ await task('T12b Reduced motion: no animation, the finished booking is shown', a
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(URL + '#home');
-  await page.waitForSelector('.owner-card');
+  await page.waitForSelector('.pd .blk.is-fresh', { timeout: 1000 });
   expect(await page.locator('.ph-print.is-stamped').count() === 1, 'finished ticket not shown');
   await ctx.close();
 });

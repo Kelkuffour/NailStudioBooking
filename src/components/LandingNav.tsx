@@ -4,8 +4,8 @@ import { IconSun, IconMoon } from './Icons';
 
 // Section links scroll in place: the URL hash is the app's router, so they never change it.
 export const NAV_LINKS = [
-  { id: 'how', label: 'Product' },
-  { id: 'examples', label: 'Examples' },
+  { id: 'how', label: 'How it works' },
+  { id: 'features', label: 'Features' },
   { id: 'pricing', label: 'Pricing' },
   { id: 'faq', label: 'FAQ' },
 ];
@@ -111,6 +111,7 @@ export function LandingNav({ light, onToggle, cta }: { light: boolean; onToggle:
         </nav>
 
         <div className="nav-end">
+          <a href="#dashboard" className="nav-signin">Sign in</a>
           <button className="nav-mode" onClick={onToggle} aria-pressed={light} aria-label={light ? 'Switch to dark mode' : 'Switch to white mode'} title={light ? 'Dark mode' : 'White mode'}>
             <SwapIcon on={light} a={<IconMoon size={18} />} b={<IconSun size={18} />} />
           </button>
@@ -138,7 +139,7 @@ export function LandingNav({ light, onToggle, cta }: { light: boolean; onToggle:
           <button className="nav-menu-mode" onClick={onToggle} aria-pressed={light}>
             <SwapIcon on={light} a={<IconMoon size={18} />} b={<IconSun size={18} />} /> {light ? 'Dark mode' : 'White mode'}
           </button>
-          <a href="#dashboard" className="nav-quiet" onClick={() => setOpen(false)}>Owner dashboard</a>
+          <a href="#dashboard" className="nav-quiet" onClick={() => setOpen(false)}>Sign in</a>
           <a href="#kofi-cuts" className="nav-quiet" onClick={() => setOpen(false)}>Try a sample booking</a>
           {cta.href ? (
             <a href={cta.href} target="_blank" rel="noreferrer" className="nav-cta nav-cta-lg" onClick={() => setOpen(false)}>{cta.label}</a>

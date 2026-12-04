@@ -5,9 +5,10 @@ import { brandVars } from '../lib/color';
 import { BUSINESSES, dayStart } from '../data';
 import { useStore, getBusiness } from '../lib/store';
 import { addDays, openState } from '../lib/time';
-import { TradeMark } from '../components/Icons';
+import { TradeMark, IconCalendar, IconCheck, IconWhatsApp, IconQr, IconClock, IconGrid } from '../components/Icons';
 import { SALES_WHATSAPP, SALES_INSTAGRAM, TESTIMONIALS, SHOW_PLACEHOLDERS } from '../config';
-import { HeroStory } from './HeroStory';
+import { ClientPhoneDemo } from './HeroStory';
+import { HeroDashboard } from './HeroDashboard';
 import { OwnerWeekCard } from './HeroArt';
 import { LandingNav, goTo } from '../components/LandingNav';
 import { useResource } from '../lib/load';
@@ -42,6 +43,21 @@ const FAQS = [
   { q: 'How does billing work?', a: 'We are setting up shops one by one for now. You get a simple monthly price on WhatsApp before anything is set up, and nothing is charged until you agree.' },
 ];
 
+const CLIENT_POINTS = [
+  { t: 'Only real free times', d: 'Your hours and services, minus anything already booked.' },
+  { t: 'No app, no account', d: 'A name and a WhatsApp number is all it takes.' },
+  { t: 'A ticket they keep', d: 'Every booking gets a code. Clients can add it to Google Calendar or cancel from it.' },
+];
+
+const FEATURES = [
+  { Icon: IconCalendar, t: 'Day, week and month views', d: 'See the whole week at a glance, or one column per barber for today.' },
+  { Icon: IconCheck, t: 'No double bookings', d: 'Every time is checked again just before it is saved, so two clients never get the same chair.' },
+  { Icon: IconWhatsApp, t: 'One-tap WhatsApp', d: 'Confirm a booking or send a reminder with the message already written.' },
+  { Icon: IconGrid, t: 'Your whole team', d: 'Each staff member gets their own colour. Show or hide anyone in one tap.' },
+  { Icon: IconClock, t: 'Walk-ins and no-shows', d: 'Add walk-ins to the calendar and mark no-shows, so you see your real week.' },
+  { Icon: IconQr, t: 'Your link and QR sticker', d: 'A share kit with your link, a QR code to print and ready-made captions.' },
+];
+
 const LINK_QR = qrPath('https://slotted.app/kofi-cuts');
 
 export function Landing() {
@@ -69,28 +85,24 @@ export function Landing() {
     <div className={`sq${light ? ' is-light' : ''}`} ref={pageRef}>
       <LandingNav light={light} onToggle={toggleMode} cta={{ href: WA_HREF, label: CTA_LABEL }} />
 
-      <HeroStory
-        biz={kofi}
-        bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')}
-        copy={
-          <>
-            <h1 className="sq-h1">
-              <span>Get booked</span>
-              <span>from your bio</span>
-            </h1>
-            <p className="sq-lede">
-              One link on all your social media. Clients book a free time in under a minute.
-            </p>
-            <div className="sq-ctas">
-              <MainCta />
-              <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
-            </div>
-            <p className="sq-fine"><b>Built in Accra</b><b>No app for your clients</b><b>We set it up for you</b></p>
-          </>
-        }
-      />
-
-
+      <section className="sq-hero" aria-labelledby="hero-h">
+        <div className="sq-hero-copy">
+          <h1 id="hero-h" className="sq-h1">
+            <span>Get booked</span>
+            <span>from your bio</span>
+          </h1>
+          <p className="sq-lede">One link on all your social media. Clients book a free time in under a minute, and it lands straight in your calendar.</p>
+          <div className="sq-ctas">
+            <MainCta />
+            <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
+          </div>
+          <p className="sq-fine"><b>Built in Accra</b><b>No app for your clients</b><b>We set it up for you</b></p>
+        </div>
+        <figure className="pd-stage">
+          <HeroDashboard biz={kofi} />
+          <figcaption className="sr-only">The Slotted owner dashboard: Kofi Cuts' week of bookings by barber, with a new online booking from Ama Mensah arriving for 10:45 am.</figcaption>
+        </figure>
+      </section>
 
       <section id="how" className="sq-sec sq-how" aria-labelledby="s-how">
         <div className="sq-sec-head">
@@ -137,6 +149,37 @@ export function Landing() {
             <p>Confirm, send a WhatsApp reminder or mark a no-show in one tap. Walk-ins go in too.</p>
           </li>
         </ol>
+      </section>
+
+      <section id="clients" className="sq-sec sq-split" aria-labelledby="s-clients">
+        <div className="sq-split-art">
+          <ClientPhoneDemo />
+        </div>
+        <div className="sq-split-copy">
+          <h2 id="s-clients" className="sq-h2">What your clients see</h2>
+          <p className="sq-lede">Your own booking page at slotted.app/your-shop, in your colours. It opens from Instagram, WhatsApp or a QR code on your door.</p>
+          <ul className="sq-points">
+            {CLIENT_POINTS.map((pt) => (
+              <li key={pt.t}><b>{pt.t}</b><span>{pt.d}</span></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="features" className="sq-sec" aria-labelledby="s-features">
+        <div className="sq-sec-head">
+          <h2 id="s-features" className="sq-h2">Everything to run the chair</h2>
+          <p className="sq-lede">The dashboard is built for a busy shop floor: quick to read, one tap to act.</p>
+        </div>
+        <ul className="sq-feats">
+          {FEATURES.map(({ Icon, t, d }) => (
+            <li key={t} className="sq-feat">
+              <Icon size={20} />
+              <h3>{t}</h3>
+              <p>{d}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="examples" className="sq-sec" aria-labelledby="s-demos">
@@ -255,25 +298,50 @@ export function Landing() {
         <p className="sq-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
         <div className="sq-ctas">
           <MainCta />
-          <a href="#dashboard" className="sq-textlink">See the owner dashboard</a>
+          <a href="#dashboard" className="sq-textlink">Sign in</a>
         </div>
       </section>
 
 
       <footer className="sq-foot">
         <div className="sq-foot-top">
-          <span className="sq-logo">Slotted</span>
-          <nav aria-label="Footer">
-            <ul>
-              {WA_HREF ? <li><a href={WA_HREF} target="_blank" rel="noreferrer">WhatsApp</a></li> : SHOW_PLACEHOLDERS ? <li><span className="sq-placeholder-text">WhatsApp link</span></li> : null}
-              {SALES_INSTAGRAM ? <li><a href={`https://instagram.com/${SALES_INSTAGRAM}`} target="_blank" rel="noreferrer">Instagram</a></li> : SHOW_PLACEHOLDERS ? <li><span className="sq-placeholder-text">Instagram link</span></li> : null}
-              {SHOW_PLACEHOLDERS && <li><span className="sq-placeholder-text">Terms</span></li>}
-              {SHOW_PLACEHOLDERS && <li><span className="sq-placeholder-text">Privacy</span></li>}
-              <li><a href="#dashboard">Owner dashboard</a></li>
-            </ul>
+          <div className="sq-foot-brand">
+            <span className="sq-logo">Slotted</span>
+            <p>Online booking for barbers, braiders, and nail and lash techs.</p>
+          </div>
+          <nav className="sq-foot-cols" aria-label="Footer">
+            <div>
+              <h3>Product</h3>
+              <ul>
+                <li><button onClick={() => goTo('how')}>How it works</button></li>
+                <li><button onClick={() => goTo('features')}>Features</button></li>
+                <li><button onClick={() => goTo('pricing')}>Pricing</button></li>
+                <li><button onClick={() => goTo('faq')}>FAQ</button></li>
+              </ul>
+            </div>
+            <div>
+              <h3>For shops</h3>
+              <ul>
+                <li><a href="#dashboard">Sign in</a></li>
+                <li><a href="#kofi-cuts">Try a sample booking</a></li>
+                <li><button onClick={() => goTo('examples')}>Examples</button></li>
+              </ul>
+            </div>
+            {(WA_HREF || SALES_INSTAGRAM) && (
+              <div>
+                <h3>Contact</h3>
+                <ul>
+                  {WA_HREF && <li><a href={WA_HREF} target="_blank" rel="noreferrer">WhatsApp</a></li>}
+                  {SALES_INSTAGRAM && <li><a href={`https://instagram.com/${SALES_INSTAGRAM}`} target="_blank" rel="noreferrer">Instagram</a></li>}
+                </ul>
+              </div>
+            )}
           </nav>
         </div>
-        <p>This is a demo with sample businesses and bookings. No real appointments are made.</p>
+        <div className="sq-foot-bottom">
+          <p>© {new Date().getFullYear()} Slotted. Made in Accra.</p>
+          <p>Shops and bookings shown on this page are examples.</p>
+        </div>
       </footer>
     </div>
   );
