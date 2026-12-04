@@ -85,7 +85,7 @@ export function Landing() {
               <MainCta />
               <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
             </div>
-            <p className="sq-fine">Built in Accra<span aria-hidden="true">·</span>No app for your clients<span aria-hidden="true">·</span>We set it up for you.</p>
+            <p className="sq-fine"><b>Built in Accra</b><b>No app for your clients</b><b>We set it up for you</b></p>
           </>
         }
       />
@@ -265,10 +265,10 @@ export function Landing() {
           <span className="sq-logo">Slotted</span>
           <nav aria-label="Footer">
             <ul>
-              <li>{WA_HREF ? <a href={WA_HREF} target="_blank" rel="noreferrer">WhatsApp</a> : SHOW_PLACEHOLDERS ? <span className="sq-placeholder-text">WhatsApp link</span> : null}</li>
-              <li>{SALES_INSTAGRAM ? <a href={`https://instagram.com/${SALES_INSTAGRAM}`} target="_blank" rel="noreferrer">Instagram</a> : SHOW_PLACEHOLDERS ? <span className="sq-placeholder-text">Instagram link</span> : null}</li>
-              <li>{SHOW_PLACEHOLDERS && <span className="sq-placeholder-text">Terms</span>}</li>
-              <li>{SHOW_PLACEHOLDERS && <span className="sq-placeholder-text">Privacy</span>}</li>
+              {WA_HREF ? <li><a href={WA_HREF} target="_blank" rel="noreferrer">WhatsApp</a></li> : SHOW_PLACEHOLDERS ? <li><span className="sq-placeholder-text">WhatsApp link</span></li> : null}
+              {SALES_INSTAGRAM ? <li><a href={`https://instagram.com/${SALES_INSTAGRAM}`} target="_blank" rel="noreferrer">Instagram</a></li> : SHOW_PLACEHOLDERS ? <li><span className="sq-placeholder-text">Instagram link</span></li> : null}
+              {SHOW_PLACEHOLDERS && <li><span className="sq-placeholder-text">Terms</span></li>}
+              {SHOW_PLACEHOLDERS && <li><span className="sq-placeholder-text">Privacy</span></li>}
               <li><a href="#dashboard">Owner dashboard</a></li>
             </ul>
           </nav>

@@ -1565,3 +1565,43 @@ button.sq-btn { font-family: inherit; cursor: pointer; border: 0; }
 .sq-sec-head .sq-lede { margin-top: 8px; }
 .t-hm { font-size: clamp(46px, 12.5vw, 58px); } .ticket-time { flex-wrap: nowrap; } .t-ap { font-size: 18px; }
 .sq-hero + .sq-sec { border-top: 0; }
+
+/* ===== Unslop pass (unslop by @heydamir, CC BY 4.0) =====
+   Direction: quick, sure, neighbourly. World: the shopfront.
+   Moments: the booking ticket and the QR door sticker. Signature: the ticket stub. */
+
+/* Color: no glow washes behind the hero, just the calm fog */
+.sq.is-light .sq-hero { background: linear-gradient(180deg, #eef1f6 0%, #f4f5f8 60%, #f3f4f7 100%); }
+.sq:not(.is-light) .sq-hero { background: #2b2d31; }
+
+/* Color: yellow only where it means "do this" or "booked" — quiet text for meta */
+.owner-card-new { background: none; color: var(--sq-mute, #5f6673); font-weight: 500; font-size: 12px; padding: 0; font-variant-numeric: tabular-nums; }
+.od-new { background: none; padding: 0; border-radius: 0; font-size: 12px; font-weight: 600; color: #8a6200; }
+.sq:not(.is-light) .od-new { color: var(--sq-yellow, #ffc93c); }
+.sq-setup-steps li::before, .sq:not(.is-light) .sq-setup-steps li::before {
+  background: none; color: var(--sq-mute, #5f6673); border: 1px solid var(--sq-line, rgb(0 0 0 / 0.1));
+  font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Type: bold but not crushed — 700, gentler tracking, sentence case labels */
+.sq-hero-copy .sq-h1 { font-weight: 700; letter-spacing: -0.03em; }
+.sq h2, .sq-h2 { font-weight: 700; letter-spacing: -0.025em; }
+.biz-name, .page-h, .biz-pick { font-weight: 700; letter-spacing: -0.02em; }
+.ticket-time, .t-hm { font-weight: 700; letter-spacing: -0.03em; }
+.stamp span, .sq-onelink-head b { font-weight: 700; }
+.tag-new { font-weight: 600; }
+.sq-label { letter-spacing: 0; text-transform: none; }
+.wk-wd, .mo-head span { letter-spacing: 0.01em; text-transform: none; }
+
+/* Copy: the fine print reads as one plain sentence-list, no dot separators */
+.sq-hero .sq-fine span { display: none; }
+.sq-hero .sq-fine { gap: 4px 20px; }
+
+/* Visuals: the booking screen stays readable under the ticket */
+.ph-print { background: rgb(14 17 23 / 0.55); }
+/* Motion: one ease, no overshoot on the stamp */
+.ph-print .stamp { transition: opacity 0.2s, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Visuals: a shop without a photo gets a quiet tile, not a loud colour block */
+.sq-demo-art:not(.has-photo) { background: var(--sq-panel, #f6f6f7); color: var(--sq-mute, #5f6673); }
+.sq:not(.is-light) .sq-demo-art:not(.has-photo) { background: #34363b; color: #b3b5ba; }
+.sq-hero .sq-fine b { font-weight: 400; }

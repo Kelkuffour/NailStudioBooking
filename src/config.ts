@@ -11,7 +11,7 @@ export const TESTIMONIALS: { quote: string; name: string; shop: string; result?:
 
 // While true, empty slots above (WhatsApp, Instagram, testimonials) show visible
 // "goes here" placeholders so you can see where they will sit. Set false before launch.
-export const SHOW_PLACEHOLDERS = true;
+export const SHOW_PLACEHOLDERS = false;
 
 // Demo only: how long a first visit to each screen takes to "fetch", so the loading
 // states can be seen. Set to 0 to turn the delay off. Real data replaces this.

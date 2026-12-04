@@ -344,7 +344,7 @@ await task('T19 One main action everywhere; it leads to setup; FAQ answers open 
   await page.waitForTimeout(1200);
   const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);
   expect(top > -10 && top < 200, `main button did not lead to setup (top ${Math.round(top)})`);
-  expect(await page.locator('#pricing .sq-placeholder-btn').isVisible(), 'missing WhatsApp placeholder not shown');
+  expect(await page.locator('.sq-placeholder, .sq-placeholder-btn, .sq-placeholder-text').count() === 0, 'setup notes are showing on the public page');
   const q = page.locator('.sq-faq-item').first();
   await q.locator('summary').click();
   expect(await q.evaluate((d) => d.open), 'FAQ answer did not open');
