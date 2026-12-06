@@ -31,16 +31,6 @@ const SETUP_STEPS = [
   { t: 'Share your link', d: 'We help you add it to your Instagram bio, WhatsApp auto-replies and a QR sticker.' },
 ];
 
-const FAQS = [
-  { q: 'Does it sync with my calendar?', a: 'Your Slotted dashboard is your calendar, with every booking and walk-in in one week view. Clients can add their booking to Google Calendar from their ticket.' },
-  { q: 'Can clients cancel? Do you take deposits?', a: 'Clients can cancel from their booking ticket, and the time opens up again. Slotted does not take deposits or payments; clients pay you at the shop.' },
-  { q: 'How long does setup take?', a: 'We set everything up for you. Once we have your price list and opening hours, your page is usually ready the same week.' },
-  { q: 'Do my clients need an app or an account?', a: 'No. They open your link, pick a service and a time, and enter their name and phone number. It works on any phone.' },
-  { q: 'What if two people try to book the same time?', a: 'Only free times are shown, and each booking is checked again just before it is saved. If someone got there first, the second person is told and picks another time.' },
-  { q: 'Do I have to use WhatsApp?', a: 'No, but it helps. Clients leave a phone number, and you can confirm or remind them on WhatsApp with one tap.' },
-  { q: 'How does billing work?', a: 'We are setting up shops one by one for now. You get a simple monthly price on WhatsApp before anything is set up, and nothing is charged until you agree.' },
-];
-
 const CLIENT_POINTS = [
   { t: 'Only real free times', d: 'Your hours and services, minus anything already booked.' },
   { t: 'No app, no account', d: 'A name and a WhatsApp number is all it takes.' },
@@ -229,20 +219,6 @@ export function Landing() {
         </section>
       )}
 
-      <section id="faq" className="sq-sec sq-faq" aria-labelledby="s-faq">
-        <div className="sq-sec-head">
-          <h2 id="s-faq" className="sq-h2">Questions, answered</h2>
-        </div>
-        <div className="sq-faq-list">
-          {FAQS.map((f) => (
-            <details key={f.q} className="sq-faq-item">
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
       <section className="sq-final">
         <h2 className="sq-h2">Let clients book themselves</h2>
         <p className="sq-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
@@ -265,7 +241,6 @@ export function Landing() {
               <ul>
                 <li><button onClick={() => goTo('features')}>Features</button></li>
                 <li><button onClick={() => goTo('pricing')}>Pricing</button></li>
-                <li><button onClick={() => goTo('faq')}>FAQ</button></li>
               </ul>
             </div>
             <div>

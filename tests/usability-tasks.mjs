@@ -336,7 +336,7 @@ await task('T18 Sections: no How it works steps; clients and features follow the
   await ctx.close();
 });
 
-await task('T19 One main action everywhere; it leads to setup; FAQ answers open and close', async () => {
+await task('T19 One main action everywhere; it leads to setup; no FAQ', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
   const labels = await page.$$eval('.sq-hero .sq-ctas > :first-child, .sq-final .sq-ctas > :first-child', (els) => els.map((e) => e.textContent.trim()));
@@ -346,11 +346,7 @@ await task('T19 One main action everywhere; it leads to setup; FAQ answers open 
   const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);
   expect(top > -10 && top < 200, `main button did not lead to setup (top ${Math.round(top)})`);
   expect(await page.locator('.sq-placeholder, .sq-placeholder-btn, .sq-placeholder-text').count() === 0, 'setup notes are showing on the public page');
-  const q = page.locator('.sq-faq-item').first();
-  await q.locator('summary').click();
-  expect(await q.evaluate((d) => d.open), 'FAQ answer did not open');
-  await q.locator('summary').press('Enter');
-  expect(!(await q.evaluate((d) => d.open)), 'FAQ answer did not close from the keyboard');
+  expect(await page.locator('#faq').count() === 0, 'the FAQ section is still on the page');
   expect(await page.locator('.sq-quote:not(.sq-placeholder)').count() === 0, 'a testimonial is showing without real data');
   await ctx.close();
 });

@@ -6,7 +6,6 @@ import { IconSun, IconMoon } from './Icons';
 export const NAV_LINKS = [
   { id: 'features', label: 'Features' },
   { id: 'pricing', label: 'Pricing' },
-  { id: 'faq', label: 'FAQ' },
 ];
 
 const reduceMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
