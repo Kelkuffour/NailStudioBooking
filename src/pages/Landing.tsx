@@ -75,10 +75,10 @@ export function Landing() {
       <section className="sq-hero" aria-labelledby="hero-h">
         <div className="sq-hero-copy">
           <h1 id="hero-h" className="sq-h1">
-            <span>Get booked</span>
-            <span>from your bio</span>
+            <span>Share one link on social media.</span>
+            <span>Run your bookings on Slotted.</span>
           </h1>
-          <p className="sq-lede">One link on all your social media. Clients book a free time in under a minute, and it lands straight in your calendar.</p>
+          <p className="sq-lede">Clients pick a free time in under a minute, and it lands straight in your calendar.</p>
           <div className="sq-ctas">
             <MainCta />
             <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
