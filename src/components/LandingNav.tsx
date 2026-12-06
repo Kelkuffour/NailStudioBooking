@@ -1,3 +1,4 @@
+import { openAuth } from '../pages/AuthCard';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusTrap, SwapIcon } from './UI';
 import { IconSun, IconMoon } from './Icons';
@@ -109,14 +110,14 @@ export function LandingNav({ light, onToggle, cta }: { light: boolean; onToggle:
         </nav>
 
         <div className="nav-end">
-          <a href="#dashboard" className="nav-signin">Sign in</a>
+          <button className="nav-signin" onClick={() => openAuth('login')}>Log in</button>
           <button className="nav-mode" onClick={onToggle} aria-pressed={light} aria-label={light ? 'Switch to dark mode' : 'Switch to white mode'} title={light ? 'Dark mode' : 'White mode'}>
             <SwapIcon on={light} a={<IconMoon size={18} />} b={<IconSun size={18} />} />
           </button>
           {cta.href ? (
             <a href={cta.href} target="_blank" rel="noreferrer" className="nav-cta">{cta.label}</a>
           ) : (
-            <button className="nav-cta" onClick={() => pick('pricing')}>{cta.label}</button>
+            <button className="nav-cta" onClick={() => openAuth('signup')}>{cta.label}</button>
           )}
           <button className={`nav-burger${open ? ' is-open' : ''}`} aria-expanded={open} aria-controls="nav-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
             <span />
@@ -137,12 +138,12 @@ export function LandingNav({ light, onToggle, cta }: { light: boolean; onToggle:
           <button className="nav-menu-mode" onClick={onToggle} aria-pressed={light}>
             <SwapIcon on={light} a={<IconMoon size={18} />} b={<IconSun size={18} />} /> {light ? 'Dark mode' : 'White mode'}
           </button>
-          <a href="#dashboard" className="nav-quiet" onClick={() => setOpen(false)}>Sign in</a>
+          <button className="nav-quiet" onClick={() => { setOpen(false); setTimeout(() => openAuth('login'), 220); }}>Log in</button>
           <a href="#kofi-cuts" className="nav-quiet" onClick={() => setOpen(false)}>Try a sample booking</a>
           {cta.href ? (
             <a href={cta.href} target="_blank" rel="noreferrer" className="nav-cta nav-cta-lg" onClick={() => setOpen(false)}>{cta.label}</a>
           ) : (
-            <button className="nav-cta nav-cta-lg" onClick={() => pick('pricing')}>{cta.label}</button>
+            <button className="nav-cta nav-cta-lg" onClick={() => { setOpen(false); setTimeout(() => openAuth('signup'), 220); }}>{cta.label}</button>
           )}
         </div>
       </div>

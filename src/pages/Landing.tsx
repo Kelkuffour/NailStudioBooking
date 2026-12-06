@@ -7,7 +7,7 @@ import { addDays, openState } from '../lib/time';
 import { TradeMark, IconCalendar, IconCheck, IconWhatsApp, IconQr, IconClock, IconGrid } from '../components/Icons';
 import { SALES_WHATSAPP, SALES_INSTAGRAM, TESTIMONIALS, SHOW_PLACEHOLDERS } from '../config';
 import { ClientPhoneDemo } from './HeroStory';
-import { HeroDashboard } from './HeroDashboard';
+import { AuthCard, openAuth } from './AuthCard';
 import { LandingNav, goTo } from '../components/LandingNav';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, BizCardSkeleton } from '../components/Skeleton';
@@ -15,14 +15,9 @@ import { LoadingRegion, SkeletonFrame, LoadError, BizCardSkeleton } from '../com
 const CTA_LABEL = 'Get your booking link';
 const WA_HREF = SALES_WHATSAPP ? `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent('Hi, I want a booking link for my business.')}` : undefined;
 
-// The one main action. Opens WhatsApp to you once SALES_WHATSAPP is set; until then it
-// scrolls to the setup section, where the placeholder shows what is missing.
+// The one main action: open the sign-up form in the hero.
 function MainCta({ className = 'sq-btn sq-btn-white sq-btn-lg' }: { className?: string }) {
-  return WA_HREF ? (
-    <a href={WA_HREF} target="_blank" rel="noreferrer" className={className}>{CTA_LABEL}</a>
-  ) : (
-    <button className={className} onClick={() => goTo('pricing')}>{CTA_LABEL}</button>
-  );
+  return <button className={className} onClick={() => openAuth('signup')}>{CTA_LABEL}</button>;
 }
 
 const SETUP_STEPS = [
@@ -70,7 +65,7 @@ export function Landing() {
 
   return (
     <div className={`sq${light ? ' is-light' : ''}`} ref={pageRef}>
-      <LandingNav light={light} onToggle={toggleMode} cta={{ href: WA_HREF, label: CTA_LABEL }} />
+      <LandingNav light={light} onToggle={toggleMode} cta={{ label: CTA_LABEL }} />
 
       <section className="sq-hero" aria-labelledby="hero-h">
         <div className="sq-hero-copy">
@@ -79,16 +74,10 @@ export function Landing() {
             <span>Run your bookings on Slotted.</span>
           </h1>
           <p className="sq-lede">Clients pick a free time in under a minute, and it lands straight in your calendar.</p>
-          <div className="sq-ctas">
-            <MainCta />
-            <a href="#kofi-cuts" className="sq-textlink">Try a sample booking</a>
-          </div>
+          <a href="#kofi-cuts" className="sq-textlink sq-hero-try">Try a sample booking</a>
           <p className="sq-fine"><b>Built in Accra</b><b>No app for your clients</b><b>We set it up for you</b></p>
         </div>
-        <figure className="pd-stage">
-          <HeroDashboard biz={kofi} />
-          <figcaption className="sr-only">The Slotted owner dashboard: Kofi Cuts' week of bookings by barber, with a new online booking from Ama Mensah arriving for 10:45 am.</figcaption>
-        </figure>
+        <AuthCard />
       </section>
 
       <section id="clients" className="sq-sec sq-split" aria-labelledby="s-clients">
@@ -224,7 +213,7 @@ export function Landing() {
         <p className="sq-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
         <div className="sq-ctas">
           <MainCta />
-          <a href="#dashboard" className="sq-textlink">Sign in</a>
+          <button className="sq-textlink" onClick={() => openAuth('login')}>Log in</button>
         </div>
       </section>
 
@@ -246,7 +235,7 @@ export function Landing() {
             <div>
               <h3>For shops</h3>
               <ul>
-                <li><a href="#dashboard">Sign in</a></li>
+                <li><button onClick={() => openAuth('login')}>Log in</button></li>
                 <li><a href="#kofi-cuts">Try a sample booking</a></li>
                 <li><button onClick={() => goTo('examples')}>Examples</button></li>
               </ul>

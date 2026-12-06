@@ -222,26 +222,39 @@ await task('T11 Landing demo can be paused by tapping the phone', async () => {
   await ctx.close();
 });
 
-await task('T12 Landing hero: the owner dashboard shows the week, then a new online booking lands', async () => {
+await task('T12 Hero sign-up: errors are explained, the link preview follows the shop name, then check your email', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  await page.waitForSelector('.pd .wk .blk');
-  expect(await page.locator('.pd .blk.is-fresh').count() === 0, 'new booking shown before it was made');
-  await page.waitForSelector('.pd .blk.is-fresh', { timeout: 5000 });
-  await page.waitForSelector('.pd-req', { timeout: 1000 });
-  expect(await page.locator('.pd [tabindex], .pd button').evaluateAll((els) => els.every((e) => e.closest('[inert]'))), 'preview controls can be focused');
-  await page.locator('#clients').scrollIntoViewIfNeeded();
-  await page.waitForSelector('#clients .ph-print.is-stamped', { timeout: 12000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page scrolls sideways');
+  await page.click('.auth-btn');
+  await page.waitForSelector('.auth-err', { timeout: 2000 });
+  await page.fill('.auth-field input >> nth=0', 'Ama’s Braids & Nails');
+  expect((await page.textContent('.auth-hint')).includes('slotted.app/amas-braids-nails'), 'link preview did not follow the shop name');
+  await page.fill('input[type=email]', 'ama@');
+  await page.click('.auth-btn');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('type') === 'email'), 'focus did not move to the bad email');
+  await page.fill('input[type=email]', 'ama@example.com');
+  await page.click('.auth-btn');
+  await page.waitForSelector('.auth-done', { timeout: 3000 });
+  expect((await page.textContent('.auth-done')).includes('ama@example.com'), 'check-your-email step does not name the address');
+  await page.click('.auth-done a[href="#dashboard"]');
+  await page.waitForSelector('.dash, .rail', { timeout: 5000 });
   await ctx.close();
 });
 
-await task('T12b Reduced motion: no animation, the finished booking is shown', async () => {
+await task('T12b Nav Log in and the main button open the right tab and focus the form', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(URL + '#home');
-  await page.waitForSelector('.pd .blk.is-fresh', { timeout: 1000 });
-  expect(await page.locator('.ph-print.is-stamped').count() === 1, 'finished ticket not shown');
+  await page.evaluate(() => scrollTo(0, 3000));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => scrollTo(0, 2800));
+  await page.waitForTimeout(500);
+  await page.click('.nav-signin');
+  await page.waitForTimeout(600);
+  expect(await page.getAttribute('.auth-tabs [role=tab] >> nth=1', 'aria-selected') === 'true', 'Log in tab not selected');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('type') === 'email'), 'email field not focused');
+  await page.click('.nav-cta');
+  await page.waitForTimeout(600);
+  expect(await page.getAttribute('.auth-tabs [role=tab] >> nth=0', 'aria-selected') === 'true', 'Create account tab not selected');
   await ctx.close();
 });
 
@@ -339,12 +352,13 @@ await task('T18 Sections: no How it works steps; clients and features follow the
 await task('T19 One main action everywhere; it leads to setup; no FAQ', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  const labels = await page.$$eval('.sq-hero .sq-ctas > :first-child, .sq-final .sq-ctas > :first-child', (els) => els.map((e) => e.textContent.trim()));
-  expect(labels.length === 2 && labels.every((l) => l === 'Get your booking link'), `main buttons differ: ${labels.join(' | ')}`);
-  await page.click('.sq-hero .sq-ctas > :first-child');
-  await page.waitForTimeout(1200);
-  const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);
-  expect(top > -10 && top < 200, `main button did not lead to setup (top ${Math.round(top)})`);
+  const labels = await page.$$eval('.nav-cta, .sq-final .sq-ctas > :first-child, .auth-h', (els) => els.map((e) => e.textContent.trim()));
+  expect(labels.length >= 3 && labels.every((l) => l === 'Get your booking link'), `main action named differently: ${labels.join(' | ')}`);
+  await page.evaluate(() => scrollTo(0, 4000));
+  await page.click('.sq-final .sq-btn');
+  await page.waitForTimeout(900);
+  const top = await page.evaluate(() => document.querySelector('.auth').getBoundingClientRect().top);
+  expect(top > -10 && top < 700, `main button did not lead to the sign-up form (top ${Math.round(top)})`);
   expect(await page.locator('.sq-placeholder, .sq-placeholder-btn, .sq-placeholder-text').count() === 0, 'setup notes are showing on the public page');
   expect(await page.locator('#faq').count() === 0, 'the FAQ section is still on the page');
   expect(await page.locator('.sq-quote:not(.sq-placeholder)').count() === 0, 'a testimonial is showing without real data');
