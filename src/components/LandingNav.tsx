@@ -4,7 +4,6 @@ import { IconSun, IconMoon } from './Icons';
 
 // Section links scroll in place: the URL hash is the app's router, so they never change it.
 export const NAV_LINKS = [
-  { id: 'how', label: 'How it works' },
   { id: 'features', label: 'Features' },
   { id: 'pricing', label: 'Pricing' },
   { id: 'faq', label: 'FAQ' },

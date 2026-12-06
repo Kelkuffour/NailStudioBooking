@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { qrPath } from '../lib/qr';
 import { PHOTOS } from '../photos';
 import { brandVars } from '../lib/color';
 import { BUSINESSES, dayStart } from '../data';
@@ -9,7 +8,6 @@ import { TradeMark, IconCalendar, IconCheck, IconWhatsApp, IconQr, IconClock, Ic
 import { SALES_WHATSAPP, SALES_INSTAGRAM, TESTIMONIALS, SHOW_PLACEHOLDERS } from '../config';
 import { ClientPhoneDemo } from './HeroStory';
 import { HeroDashboard } from './HeroDashboard';
-import { OwnerWeekCard } from './HeroArt';
 import { LandingNav, goTo } from '../components/LandingNav';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, BizCardSkeleton } from '../components/Skeleton';
@@ -58,7 +56,6 @@ const FEATURES = [
   { Icon: IconQr, t: 'Your link and QR sticker', d: 'A share kit with your link, a QR code to print and ready-made captions.' },
 ];
 
-const LINK_QR = qrPath('https://slotted.app/kofi-cuts');
 
 export function Landing() {
   const store = useStore();
@@ -102,53 +99,6 @@ export function Landing() {
           <HeroDashboard biz={kofi} />
           <figcaption className="sr-only">The Slotted owner dashboard: Kofi Cuts' week of bookings by barber, with a new online booking from Ama Mensah arriving for 10:45 am.</figcaption>
         </figure>
-      </section>
-
-      <section id="how" className="sq-sec sq-how" aria-labelledby="s-how">
-        <div className="sq-sec-head">
-          <h2 id="s-how" className="sq-h2">How it works</h2>
-        </div>
-        <ol className="sq-steps">
-          <li className="sq-step">
-            <div className="sq-step-shot" aria-hidden="true">
-              <div className="sq-onelink">
-                <div className="sq-onelink-head">
-                  <b>Kofi Cuts</b>
-                  <span>Scan to book</span>
-                </div>
-                <svg className="sq-onelink-qr" viewBox={`-1 -1 ${LINK_QR.n + 2} ${LINK_QR.n + 2}`} shapeRendering="crispEdges">
-                  <path d={LINK_QR.d} fill="#16203a" />
-                </svg>
-                <p className="sq-onelink-url">slotted.app/<b>kofi-cuts</b></p>
-              </div>
-            </div>
-            <h3>Share one link everywhere</h3>
-            <p>Put it in your Instagram bio, your WhatsApp auto-reply and on a QR sticker for your door.</p>
-          </li>
-          <li className="sq-step">
-            <div className="sq-step-shot" aria-hidden="true">
-              <div className="mini-pick">
-                <div className="mini-pick-svc"><b>Skin fade</b><span>45 min · GH₵80</span></div>
-                <p className="mini-pick-h">Choose a time</p>
-                <div className="mini-pick-slots">
-                  {['9:00', '9:45', '10:45', '11:30', '12:15', '1:00'].map((t, i) => (
-                    <span key={t} className={`mini-slot${i === 2 ? ' is-on' : ''}`}>{t}<small>{i < 4 ? 'am' : 'pm'}</small></span>
-                  ))}
-                </div>
-                <span className="mini-pick-btn">Book 10:45 am</span>
-              </div>
-            </div>
-            <h3>Clients book in under a minute</h3>
-            <p>They see only real free times and book with a name and a WhatsApp number. No app, no account.</p>
-          </li>
-          <li className="sq-step">
-            <div className="sq-step-shot" aria-hidden="true">
-              <OwnerWeekCard biz={kofi} bookings={store.bookings.filter((b) => b.biz === 'kofi-cuts' && b.status !== 'cancelled')} max={3} />
-            </div>
-            <h3>Run your week from one screen</h3>
-            <p>Confirm, send a WhatsApp reminder or mark a no-show in one tap. Walk-ins go in too.</p>
-          </li>
-        </ol>
       </section>
 
       <section id="clients" className="sq-sec sq-split" aria-labelledby="s-clients">
@@ -313,7 +263,6 @@ export function Landing() {
             <div>
               <h3>Product</h3>
               <ul>
-                <li><button onClick={() => goTo('how')}>How it works</button></li>
                 <li><button onClick={() => goTo('features')}>Features</button></li>
                 <li><button onClick={() => goTo('pricing')}>Pricing</button></li>
                 <li><button onClick={() => goTo('faq')}>FAQ</button></li>

@@ -320,19 +320,18 @@ await task('T17 Calm page: no scroll-linked motion; the hero demo is the only an
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
   expect(await page.locator('[data-px], .px-word, .rv').count() === 0, 'scroll effects still on the page');
-  const top = async () => page.evaluate(() => Math.round(document.querySelector('.sq-steps').getBoundingClientRect().top + scrollY));
+  const top = async () => page.evaluate(() => Math.round(document.querySelector('.sq-feats').getBoundingClientRect().top + scrollY));
   await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(200); const a = await top();
   await page.evaluate(() => scrollTo(0, 1600)); await page.waitForTimeout(200); const b = await top();
   expect(a === b, `content moved with scroll (${a} vs ${b})`);
   await ctx.close();
 });
 
-await task('T18 How it works: three steps with real screens, headings are plain text', async () => {
+await task('T18 Sections: no How it works steps; clients and features follow the hero', async () => {
   const { ctx, page } = await fresh({ width: 390, height: 844 });
   await page.goto(URL + '#home');
-  expect(await page.locator('.sq-step').count() === 3, 'expected three steps');
-  expect(await page.locator('.sq-step .sq-onelink-qr, .sq-step .mini-pick, .sq-step .owner-card').count() === 3, 'a step is missing its screen');
-  expect((await page.textContent('#s-how')).trim() === 'How it works', 'heading is not plain text');
+  expect(await page.locator('#how, .sq-step').count() === 0, 'How it works is still on the page');
+  expect(await page.locator('#clients, #features').count() === 2, 'clients or features section missing');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) === 0, 'page scrolls sideways on a phone');
   await ctx.close();
 });
