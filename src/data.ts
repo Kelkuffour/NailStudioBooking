@@ -3,7 +3,9 @@
 
 export type Tone = 'sky' | 'lilac' | 'mint' | 'peach' | 'rose' | 'sand';
 export type Staff = { id: string; name: string; tone: Tone };
-export type Service = { id: string; name: string; mins: number; price: number; note?: string };
+export type Service = { id: string; name: string; mins: number; price: number; note?: string; group?: string; short?: string };
+// Optional extras a client adds to a main service (nail designs, shapes).
+export type Extra = { id: string; name: string; price: number; mins: number; note?: string };
 export type Hours = Record<number, [number, number] | null>; // weekday 0=Sun -> [open, close] in minutes
 export type Trade = 'barber' | 'braids' | 'nails';
 
@@ -20,6 +22,13 @@ export type Business = {
   hours: Hours;
   staff: Staff[];
   services: Service[];
+  // Client demos (a pitch for one business) use these extras.
+  sample?: boolean; // runs on sample data: no real WhatsApp number, shown as a demo, hidden from the landing page
+  shapes?: Extra[]; // pick one; the first is the default
+  addons?: Extra[]; // pick any
+  deposit?: number; // non-refundable deposit, taken off the total
+  policies?: string[]; // shown before the client confirms, with an "I've read the policies" tick box
+  tagline?: string;
 };
 
 export type Status = 'pending' | 'confirmed' | 'done' | 'noshow' | 'cancelled';
@@ -37,6 +46,8 @@ export type Booking = {
   status: Status;
   createdAt: number;
   source: 'online' | 'walkin';
+  extras?: string; // shape and add-ons the client chose, e.g. "Almond shape, chrome"
+  total?: number; // service plus extras, in GH₵
 };
 
 const H = (h: number, m = 0) => h * 60 + m;
@@ -110,6 +121,67 @@ export const BUSINESSES: Business[] = [
       { id: 'ns3', name: 'Gel pedicure', mins: 75, price: 150 },
       { id: 'ns4', name: 'Classic lash extensions', mins: 120, price: 300 },
       { id: 'ns5', name: 'Lash refill', mins: 60, price: 150, note: 'Within 3 weeks' },
+    ],
+  },
+  // Client demo for Haizel Luxe Studio. Prices for the main services come from her
+  // price list. Times, opening hours, area and add-on prices are SAMPLE values until
+  // she confirms them; she can change hours and services in the dashboard.
+  {
+    slug: 'haizel-luxe-studio',
+    name: 'Haizel Luxe Studio',
+    owner: 'Haizel',
+    trade: 'nails',
+    tradeLabel: 'Nail studio',
+    tagline: 'Luxury nails, by appointment.',
+    area: 'Accra',
+    phone: '',
+    brand: '#B5135F',
+    autoConfirm: false,
+    sample: true,
+    hours: { 0: null, 1: null, 2: [H(9), H(19)], 3: [H(9), H(19)], 4: [H(9), H(19)], 5: [H(9), H(20)], 6: [H(8), H(20)] },
+    staff: [{ id: 'h1', name: 'Haizel', tone: 'rose' }],
+    services: [
+      { id: 'hz-a1', group: 'Application', short: 'Short', name: 'Application, short', mins: 90, price: 130 },
+      { id: 'hz-a2', group: 'Application', short: 'Medium', name: 'Application, medium', mins: 105, price: 150 },
+      { id: 'hz-a3', group: 'Application', short: 'Long', name: 'Application, long', mins: 120, price: 170 },
+      { id: 'hz-a4', group: 'Application', short: 'XL', name: 'Application, XL', mins: 135, price: 190 },
+      { id: 'hz-a5', group: 'Application', short: '2XL', name: 'Application, 2XL', mins: 150, price: 220 },
+      { id: 'hz-a6', group: 'Application', short: 'Toes with French', name: 'Toes with French', mins: 75, price: 120 },
+      { id: 'hz-s1', group: 'Stick-ons', short: 'Short', name: 'Stick-ons, short', mins: 45, price: 80 },
+      { id: 'hz-s2', group: 'Stick-ons', short: 'Medium', name: 'Stick-ons, medium', mins: 60, price: 100 },
+      { id: 'hz-s3', group: 'Stick-ons', short: 'Long', name: 'Stick-ons, long', mins: 75, price: 120 },
+      { id: 'hz-s4', group: 'Stick-ons', short: 'Plain stick-on toes', name: 'Plain stick-on toes', mins: 30, price: 50 },
+      { id: 'hz-s5', group: 'Stick-ons', short: 'Stick-on with French', name: 'Stick-on with French', mins: 60, price: 75 },
+    ],
+    shapes: [
+      { id: 'square', name: 'Square', price: 0, mins: 0 },
+      { id: 'round', name: 'Round', price: 0, mins: 0 },
+      { id: 'coffin', name: 'Coffin', price: 0, mins: 0 },
+      { id: 'almond', name: 'Almond', price: 10, mins: 0 },
+      { id: 'stiletto', name: 'Stiletto', price: 10, mins: 0 },
+    ],
+    addons: [
+      { id: 'french', name: 'French tips', price: 30, mins: 15 },
+      { id: '3dgel', name: '3D gel', price: 40, mins: 20 },
+      { id: '3dflower', name: '3D flower', price: 40, mins: 20 },
+      { id: 'print', name: 'Polka dot or cheetah print', price: 30, mins: 15 },
+      { id: 'blooming', name: 'Blooming gel', price: 30, mins: 15 },
+      { id: 'line', name: 'Line art', price: 20, mins: 10 },
+      { id: 'airbrush', name: 'Airbrush', price: 40, mins: 20 },
+      { id: 'cateye', name: 'Cat eye', price: 30, mins: 10 },
+      { id: 'charms', name: 'Charms', price: 0, mins: 10, note: 'GH₵3–15 each, priced on the day' },
+      { id: 'chrome', name: 'Chrome', price: 30, mins: 10 },
+      { id: 'pigment', name: 'Nail pigment', price: 25, mins: 10 },
+      { id: 'polish', name: 'Polish', price: 20, mins: 10 },
+    ],
+    deposit: 50,
+    policies: [
+      'A non-refundable GH₵50 deposit secures your appointment. It comes off your total.',
+      'To cancel or reschedule, tell us at least 24 hours before.',
+      'More than 20 minutes late means a GH₵50 late fee, or the appointment is cancelled without a refund.',
+      'Please come alone unless you need an escort.',
+      'Once the appointment starts there are no reductions or partial services.',
+      'Press-on orders take 3–7 days. Express is available at extra cost. Payment confirms the order.',
     ],
   },
 ];

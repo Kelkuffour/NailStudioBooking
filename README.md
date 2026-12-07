@@ -7,7 +7,7 @@ A working demo of a white-label booking site for small service businesses. It ha
 ```bash
 node build.mjs        # bundles src/ into dist/index.html (one file)
 open dist/index.html
-node tests/usability-tasks.mjs   # 11 scripted user tasks; needs `npm i playwright`
+node tests/usability-tasks.mjs   # scripted user tasks; needs `npm i playwright`
 ```
 See `HCI-REVIEW.md` for the usability review, the open issues and the real-user test plan.
 `build.mjs` uses esbuild and the React from this machine's global tools. In your own setup, run `npm i react react-dom esbuild` and change the two paths at the top of `build.mjs`.
@@ -19,6 +19,14 @@ See `HCI-REVIEW.md` for the usability review, the open issues and the real-user 
 | `#kofi-cuts`, `#adjoa-braids`, `#akua-nails` | `/[slug]` | Client booking page |
 | `#t-CODE` | `/t/[code]` | Ticket: view, message, cancel |
 | `#dashboard` | `/dashboard` | Owner dashboard |
+
+## Client demo: Haizel Luxe Studio (branch `client/haizel-luxe-studio`)
+A pitch demo for a nail studio in Ghana. It runs on sample data only: no accounts, no payments, no real WhatsApp number.
+- Booking page `#haizel-luxe-studio`, her dashboard `#dashboard/haizel-luxe-studio`. It's not listed on the Slotted landing page.
+- `SLOTTED_HOME=haizel-luxe-studio npm run build` makes the page open straight on her booking page (for the link you send her).
+- Main service prices come from her price list. **Durations, opening hours, area, shapes and add-on prices are sample values** (see `src/data.ts`). She can change hours and services in the dashboard Settings.
+- Clients add a shape and design add-ons. The running total and the extra time feed into the free times. The six booking policies and the deposit note show before confirming, with a required "I've read the policies" tick box.
+- Logo: add her file unchanged with `node scripts/logo-to-ts.mjs haizel-luxe-studio <file>`. Until then the name stands alone.
 
 ## Where things are
 - `src/data.ts`: types, the 3 sample businesses, seeded bookings

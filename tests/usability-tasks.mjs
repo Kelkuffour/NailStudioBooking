@@ -427,6 +427,53 @@ await task('T21 Owner drags a booking to a free time and it moves; busy times ar
   await ctx.close();
 });
 
+await task('T22 Client demo (Haizel Luxe Studio): add a shape and designs, see the total, must tick the policies, booking keeps the extras', async () => {
+  const { ctx, page } = await fresh();
+  await page.goto(URL + '#haizel-luxe-studio');
+  expect(await page.locator('.demo-bar').isVisible(), 'demo notice is missing');
+  expect((await page.locator('.svc-group-h').allInnerTexts()).join('|') === 'Application|Stick-ons', 'services are not grouped as on her price list');
+  await page.click('.svc-btn:has-text("Long") >> nth=0');
+  await page.waitForTimeout(450);
+  const on = page.locator('.svc.is-on');
+  const total = async () => (await on.locator('.run-total b').innerText()).trim();
+  expect((await total()) === 'GH₵170', 'base total should be the service price');
+  await on.locator('.chip:has-text("Stiletto")').click();
+  await on.locator('.chip:has-text("Chrome")').click();
+  await on.locator('.chip:has-text("French tips")').click();
+  expect((await total()) === 'GH₵240', `total should be 170 + 10 + 30 + 30, got ${await total()}`);
+  await on.locator('.chip:has-text("French tips")').click();
+  expect((await total()) === 'GH₵210', 'removing an add-on should take its price off');
+  expect((await page.locator('.bar-sum').innerText()).includes('GH₵210'), 'running total is not in the booking bar');
+  await page.waitForSelector('.slot');
+  await page.click('.slot >> nth=0');
+  await page.click('.book-bar .btn');
+  await page.fill('#f-name', 'Esi Ofori');
+  await page.fill('#f-phone', '0241234567');
+  expect((await page.locator('.policies li').count()) === 6, 'all six policies should show before confirming');
+  expect((await page.locator('.sheet-sum').innerText()).includes('GH₵50 deposit now, GH₵160 at your appointment'), 'deposit split is missing');
+  await page.click('.sheet button[type=submit]');
+  await page.waitForTimeout(200);
+  expect(await page.locator('#e-agree').isVisible(), 'booking went ahead without the policies tick');
+  expect(await page.evaluate(() => document.activeElement?.id) === 'f-agree', 'focus did not move to the tick box');
+  await page.check('#f-agree');
+  await page.click('.sheet button[type=submit]');
+  await page.waitForSelector('.print-lead');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('slotted-demo-v3')).bookings.find((b) => b.client === 'Esi Ofori'));
+  expect(saved && saved.total === 210 && saved.extras === 'stiletto shape, chrome', `booking did not keep the extras: ${JSON.stringify(saved && { t: saved.total, e: saved.extras })}`);
+  expect(saved.end - saved.start === (120 + 10) * 60000, 'designs should add their time to the appointment');
+  // No real number on a demo: WhatsApp explains instead of opening a stranger's chat.
+  expect((await page.locator('.print-actions a[href*="wa.me"]').count()) === 0, 'demo opened a real WhatsApp link');
+  await ctx.close();
+});
+
+await task('T23 Client demo stays off the Slotted landing page', async () => {
+  const { ctx, page } = await fresh();
+  await page.goto(URL + '#home');
+  await page.waitForSelector('.gx-card');
+  expect(!(await page.locator('.gx-card:has-text("Haizel")').count()), 'client demo is listed among the public examples');
+  await ctx.close();
+});
+
 await browser.close();
 server.close();
 const w = Math.max(...results.map((r) => r[1].length));

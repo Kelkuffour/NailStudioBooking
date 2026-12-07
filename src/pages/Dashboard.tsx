@@ -28,11 +28,12 @@ function ago(ts: number) {
   return `${Math.round(h / 24)} days ago`;
 }
 
-export function Dashboard() {
+export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   const store = useStore();
   const now = useNow(30000);
   const wide = useMedia('(min-width: 1024px)');
   const [slug, setSlug] = useState(() => {
+    if (initialSlug) return initialSlug;
     try {
       return localStorage.getItem(OWNER_KEY) || 'kofi-cuts';
     } catch {
@@ -487,7 +488,8 @@ function Popover({ b, biz, rect, onClose, act }: { b: Booking; biz: Business; re
         </button>
       </div>
       <dl className="pop-grid">
-        <div><dt>Service</dt><dd>{svc.name}</dd></div>
+        <div><dt>Service</dt><dd>{svc.name}{b.extras && <small className="pop-extras">With {b.extras}</small>}</dd></div>
+        {b.total !== undefined && <div><dt>Total</dt><dd>GH₵{b.total}{biz.deposit ? `, GH₵${biz.deposit} deposit` : ''}</dd></div>}
         <div><dt>With</dt><dd><span className={`swatch tone-${st.tone}`} /> {st.name}</dd></div>
         <div><dt>When</dt><dd>{dateLong(b.start)}, {timeStr(b.start)} – {timeStr(b.end)}</dd></div>
         <div><dt>Status</dt><dd><span className={`status st-${b.status}`}>{STATUS_LABEL[b.status]}</span></dd></div>
@@ -603,7 +605,7 @@ function Requests({ biz, list, act, now }: { biz: Business; list: Booking[]; act
                 <div className="req-who">
                   <strong>{b.client}</strong>
                   <span>
-                    {svc.name}, {durStr(svc.mins)}, with {st.name}
+                    {svc.name}{b.extras ? ` with ${b.extras}` : ''}, {durStr(Math.round((b.end - b.start) / 60000))}{biz.staff.length > 1 ? `, with ${st.name}` : ''}
                   </span>
                   {b.note && <em>“{b.note}”</em>}
                   <small>Requested {ago(b.createdAt)}</small>

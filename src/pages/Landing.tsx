@@ -185,7 +185,7 @@ export function Landing() {
           <h2 id="s-examples" className="gx-h2">Built for any business that runs on appointments</h2>
         </div>
         <ul className="gx-bento">
-          {BUSINESSES.map((b0) => {
+          {BUSINESSES.filter((b0) => !b0.sample).map((b0) => {
             const b = getBusiness(b0.slug, store)!;
             const o = openState(b);
             const ph = PHOTOS[b.slug];

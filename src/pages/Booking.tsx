@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { brandVars } from '../lib/color';
 import { useStore, getBusiness, addBooking, setStatus, freshState } from '../lib/store';
 import { slotsFor, clock, clockStr, minsOf, dateLong, durStr, openState, waLink, gcalLink, prettyPhone, addDays, WEEKDAYS, MONTHS, type Slot } from '../lib/time';
-import { dayStart, type Business, type Booking } from '../data';
+import { dayStart, type Business, type Booking, type Extra } from '../data';
+import { LOGOS } from '../logos';
 import { Ticket } from '../components/Ticket';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, BookingPageSkeleton, TicketSkeleton } from '../components/Skeleton';
@@ -28,21 +29,57 @@ function writeMe(me: Me) {
   } catch {}
 }
 
+// Opens a WhatsApp chat with the business. A sample (demo) business has no real
+// number yet, so the button says what would happen instead of opening a stranger's chat.
+function WaButton({ biz, text, className, children }: { biz: Business; text: string; className: string; children: React.ReactNode }) {
+  if (biz.phone)
+    return (
+      <a className={className} href={waLink(biz.phone, text)} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    );
+  return (
+    <button type="button" className={className} onClick={() => toast(`Demo: on the live page this opens a WhatsApp chat with ${biz.owner}.`, 'plain')}>
+      {children}
+    </button>
+  );
+}
+
+// What the client chose on top of the main service, and what it all costs.
+export function priceUp(biz: Business, base: { price: number; mins: number } | null, shapeId: string | null, addonIds: string[]) {
+  const shape = biz.shapes?.find((x) => x.id === shapeId) || null;
+  const adds = (biz.addons || []).filter((x) => addonIds.includes(x.id));
+  const picked: Extra[] = [...(shape ? [shape] : []), ...adds];
+  const total = (base?.price || 0) + picked.reduce((n, x) => n + x.price, 0);
+  const mins = (base?.mins || 0) + picked.reduce((n, x) => n + x.mins, 0);
+  // Lower case inside a sentence, except names that keep their capital (French, 3D).
+  const lc = (t: string) => (/^(French|3D)/.test(t) ? t : t[0].toLowerCase() + t.slice(1));
+  const label = [shape && `${lc(shape.name)} shape`, ...adds.map((a) => lc(a.name))].filter(Boolean).join(', ');
+  return { total, mins, label, onTheDay: adds.some((a) => !a.price) };
+}
+
 export function BizHeader({ biz }: { biz: Business }) {
   const o = openState(biz);
   const initials = biz.name.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0]).slice(0, 2).join('');
   return (
-    <header className="biz-head" style={brandVars(biz.brand)}>
+    <header className={`biz-head${LOGOS[biz.slug] ? '' : ' no-logo'}`} style={brandVars(biz.brand)}>
       <div className="cover" aria-hidden="true">
-        <div className="cover-marks">
-          <TradeMark trade={biz.trade} size={120} />
-          <TradeMark trade={biz.trade} size={72} />
-          <TradeMark trade={biz.trade} size={180} />
-        </div>
+        {!biz.sample && (
+          <div className="cover-marks">
+            <TradeMark trade={biz.trade} size={120} />
+            <TradeMark trade={biz.trade} size={72} />
+            <TradeMark trade={biz.trade} size={180} />
+          </div>
+        )}
       </div>
       <div className="biz-id">
-        <div className="logo-chip" aria-hidden="true">{initials}</div>
+        {LOGOS[biz.slug] ? (
+          <img className="logo-img" src={LOGOS[biz.slug]} alt={`${biz.name} logo`} />
+        ) : (
+          !biz.sample && <div className="logo-chip" aria-hidden="true">{initials}</div>
+        )}
         <h1 className="biz-name">{biz.name}</h1>
+        {biz.tagline && <p className="biz-tag">{biz.tagline}</p>}
         <p className="biz-sub">
           <span>{biz.tradeLabel}</span>
           <span className="biz-area"><IconPin size={15} /> {biz.area}</span>
@@ -51,10 +88,10 @@ export function BizHeader({ biz }: { biz: Business }) {
           <span className="open-dot" aria-hidden="true" /> {o.text}
         </p>
         <div className="biz-actions">
-          <a className="btn btn-soft" href={waLink(biz.phone, `Hi ${biz.owner}, I have a question about booking.`)} target="_blank" rel="noreferrer">
+          <WaButton biz={biz} className="btn btn-soft" text={`Hi ${biz.owner}, I have a question about booking.`}>
             <IconWhatsApp size={18} /> Ask on WhatsApp
-          </a>
-          <span className="phone-text"><IconPhone size={16} /> {prettyPhone(biz.phone)}</span>
+          </WaButton>
+          {biz.phone && <span className="phone-text"><IconPhone size={16} /> {prettyPhone(biz.phone)}</span>}
         </div>
       </div>
     </header>
@@ -102,11 +139,17 @@ export function BookingPage({ slug }: { slug: string }) {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [form, setForm] = useState(false);
   const [made, setMade] = useState<Booking | null>(null);
+  const [shape, setShape] = useState<string | null>(biz.shapes?.[0]?.id || null);
+  const [addons, setAddons] = useState<string[]>([]);
+  const hasExtras = !!(biz.shapes?.length || biz.addons?.length);
   const whenRef = useRef<HTMLElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   useEdgeFade(stripRef, [serviceId]);
 
-  const svc = biz.services.find((s) => s.id === serviceId) || null;
+  const base = biz.services.find((s) => s.id === serviceId) || null;
+  const price = priceUp(biz, base, shape, addons);
+  // The service as booked: designs add time, so free times are worked out on the full length.
+  const svc = useMemo(() => (base ? { ...base, mins: price.mins } : null), [base, price.mins]);
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(dayStart(Date.now()).getTime(), i)), []);
   // One pass over the 14 days per change, not one per render of each button.
   const counts = useMemo(() => (svc ? days.map((d) => slotsFor(biz, svc, staff, d, store.bookings).length) : days.map(() => 0)), [svc, staff, store.bookings, biz, days]);
@@ -132,6 +175,11 @@ export function BookingPage({ slug }: { slug: string }) {
       setTimeout(() => whenRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 280);
     }
   }, [serviceId]);
+
+  // Adding a design can make the chosen time too long for the gap; let go of it then.
+  useEffect(() => {
+    if (slot && !slots.some((s) => s.start === slot.start)) setSlot(null);
+  }, [slots]);
 
   useEffect(() => {
     stripRef.current?.querySelector<HTMLElement>('.day.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -183,15 +231,20 @@ export function BookingPage({ slug }: { slug: string }) {
     );
 
   return (
-    <div className="bk" style={brandVars(biz.brand)}>
+    <div className={`bk theme-${biz.slug}`} style={brandVars(biz.brand)}>
       <OfflineBar text="You're offline. You can look around, but booking needs a connection." />
+      {biz.sample && (
+        <p className="demo-bar">
+          Demo with sample times and prices. Nothing is booked or paid. <a href={`#dashboard/${biz.slug}`}>See {biz.owner}'s dashboard</a>
+        </p>
+      )}
       <div className="bk-grid">
         <aside className="bk-side">
           <BizHeader biz={biz} />
           <div className="side-extra">
             <h2 className="mini-h">Opening hours</h2>
             <HoursList biz={biz} />
-            <p className="fine">Prices are a guide. You pay at the shop, not online.</p>
+            <p className="fine">{biz.deposit ? `A ${money(biz.deposit)} deposit secures your time. The rest is paid at your appointment.` : 'Prices are a guide. You pay at the shop, not online.'}</p>
           </div>
         </aside>
 
@@ -207,21 +260,63 @@ export function BookingPage({ slug }: { slug: string }) {
 
           <section className="bk-sec" aria-labelledby="h-svc">
             <StepHead n={1} id="h-svc" done={!!svc}>Pick a service</StepHead>
+            {groupsOf(biz).map(([group, list]) => (
+            <div key={group || 'all'} className="svc-group">
+            {group && <h3 className="svc-group-h">{group}</h3>}
             <ul className="svc-list">
-              {biz.services.map((s) => {
+              {list.map((s) => {
                 const on = s.id === serviceId;
                 return (
                   <li key={s.id} className={`svc${on ? ' is-on' : ''}${serviceId && !on ? ' is-dim' : ''}`}>
                     <button className="svc-btn" aria-pressed={on} onClick={() => setServiceId(on ? null : s.id)}>
                       <span className="svc-radio" aria-hidden="true" />
                       <span className="svc-name">
-                        {s.name}
+                        {s.short || s.name}
                         {s.note && <small>{s.note}</small>}
                       </span>
                       <span className="svc-dur">{durStr(s.mins)}</span>
                       <span className="svc-price">{money(s.price)}</span>
                     </button>
-                    {biz.staff.length > 1 && (
+                    {hasExtras && (
+                      <div className="svc-more" inert={!on} aria-hidden={!on}>
+                        <div className="extras">
+                          {!!biz.shapes?.length && (
+                            <>
+                              <p className="who" id={`shape-${s.id}`}>Shape</p>
+                              <div className="chips" role="group" aria-labelledby={`shape-${s.id}`}>
+                                {biz.shapes.map((x) => (
+                                  <button key={x.id} aria-pressed={shape === x.id} className={`chip${shape === x.id ? ' is-on' : ''}`} onClick={() => setShape(x.id)}>
+                                    {x.name}
+                                    {x.price > 0 && <span className="chip-price">+{money(x.price)}</span>}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                          {!!biz.addons?.length && (
+                            <>
+                              <p className="who" id={`add-${s.id}`}>Design add-ons <span>Pick any</span></p>
+                              <div className="chips" role="group" aria-labelledby={`add-${s.id}`}>
+                                {biz.addons.map((x) => {
+                                  const sel = addons.includes(x.id);
+                                  return (
+                                    <button key={x.id} aria-pressed={sel} className={`chip${sel ? ' is-on' : ''}`} onClick={() => setAddons(sel ? addons.filter((a) => a !== x.id) : [...addons, x.id])}>
+                                      {x.name}
+                                      <span className="chip-price">{x.price ? `+${money(x.price)}` : x.note?.split(',')[0]}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </>
+                          )}
+                          <p className="run-total" aria-live="polite">
+                            <span>Total{price.onTheDay ? ', before charms' : ''}</span>
+                            <b>{money(price.total)}</b>
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    {!hasExtras && biz.staff.length > 1 && (
                       <div className="svc-more" inert={!on} aria-hidden={!on}>
                         <div>
                           <p className="who" id={`who-${s.id}`}>Who would you like?</p>
@@ -239,6 +334,8 @@ export function BookingPage({ slug }: { slug: string }) {
                 );
               })}
             </ul>
+            </div>
+            ))}
           </section>
 
           <section ref={whenRef} className={`bk-sec when${svc ? ' is-ready' : ''}`} aria-labelledby="h-when">
@@ -320,9 +417,9 @@ export function BookingPage({ slug }: { slug: string }) {
       <div className={`book-bar${svc ? ' is-up' : ''}`} aria-hidden={!svc}>
         <div className="book-bar-in">
           <div className="bar-sum">
-            <strong>{svc?.name || 'Pick a service'}</strong>
+            <strong>{svc ? (hasExtras ? `${svc.name}, ${money(price.total)}` : svc.name) : 'Pick a service'}</strong>
             <span>
-              {svc ? (slot ? `${dateLong(slot.start)}${staff === 'any' ? '' : `, with ${staffName(slot.staffId)}`}` : 'Now pick a time') : ''}
+              {svc ? (slot ? `${dateLong(slot.start)}${staff === 'any' ? '' : `, with ${staffName(slot.staffId)}`}` : (price.label ? price.label[0].toUpperCase() + price.label.slice(1) : 'Now pick a time')) : ''}
             </span>
           </div>
           <button className="btn btn-primary btn-lg" disabled={!slot || !online} tabIndex={svc ? 0 : -1} onClick={() => setForm(true)}>
@@ -335,7 +432,9 @@ export function BookingPage({ slug }: { slug: string }) {
         open={form}
         biz={biz}
         onClose={() => setForm(false)}
-        summary={svc && slot ? `${svc.name}, ${dateLong(slot.start)} at ${clockStr(minsOf(slot.start))}` : ''}
+        summary={svc && slot ? `${svc.name}${price.label ? ` with ${price.label}` : ''}, ${dateLong(slot.start)} at ${clockStr(minsOf(slot.start))}` : ''}
+        total={hasExtras ? price.total : undefined}
+        onTheDay={price.onTheDay}
         onTaken={() => {
           setForm(false);
           setSlot(null);
@@ -357,6 +456,7 @@ export function BookingPage({ slug }: { slug: string }) {
             note,
             status: biz.autoConfirm ? 'confirmed' : 'pending',
             source: 'online',
+            ...(hasExtras ? { extras: price.label || undefined, total: price.total } : {}),
           });
           const me = readMe();
           writeMe({ ...me, codes: [...(me.codes || []), b.code].slice(-20) });
@@ -374,6 +474,8 @@ export function BookingPage({ slug }: { slug: string }) {
           onDone={() => {
             setMade(null);
             setServiceId(null);
+            setShape(biz.shapes?.[0]?.id || null);
+            setAddons([]);
           }}
         />
       )}
@@ -388,7 +490,11 @@ function DetailsSheet({
   onTaken,
   summary,
   biz,
+  total,
+  onTheDay,
 }: {
+  total?: number;
+  onTheDay?: boolean;
   open: boolean;
   onClose: () => void;
   onSubmit: (n: string, p: string, note?: string) => 'ok' | 'taken' | undefined;
@@ -401,10 +507,12 @@ function DetailsSheet({
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
   const [remember, setRemember] = useState(true);
-  const [touched, setTouched] = useState<{ name?: boolean; phone?: boolean }>({});
+  const [touched, setTouched] = useState<{ name?: boolean; phone?: boolean; agree?: boolean }>({});
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const online = useOnline();
+  const needsAgree = !!biz.policies?.length;
 
   useEffect(() => {
     if (!open) return;
@@ -412,6 +520,7 @@ function DetailsSheet({
     setPhone(saved.phone ? formatPhone(saved.phone) : '');
     setNote('');
     setTouched({});
+    setAgreed(false);
     setBusy(false);
     setTaken(false);
   }, [open]);
@@ -420,11 +529,12 @@ function DetailsSheet({
   const nameErr = name.trim().length < 2 ? 'Add your name so they know who is coming.' : '';
   const phoneErr = !digits ? 'Add your WhatsApp number so they can reach you.' : digits.length !== 9 ? 'That number looks short. Ghana numbers have 10 digits, like 024 123 4567.' : '';
 
+  const agreeErr = needsAgree && !agreed ? 'Tick the box to say you have read the booking policies.' : '';
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setTouched({ name: true, phone: true });
-    if (nameErr || phoneErr) {
-      document.getElementById(nameErr ? 'f-name' : 'f-phone')?.focus();
+    setTouched({ name: true, phone: true, agree: true });
+    if (nameErr || phoneErr || agreeErr) {
+      document.getElementById(nameErr ? 'f-name' : phoneErr ? 'f-phone' : 'f-agree')?.focus();
       return;
     }
     setBusy(true);
@@ -443,7 +553,15 @@ function DetailsSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title="Step 3: Your details" initial={saved.name ? '#f-note' : '#f-name'}>
-      <p className="sheet-sum">{summary}</p>
+      <div className="sheet-sum">
+        <p>{summary}</p>
+        {total !== undefined && (
+          <p className="sum-money">
+            {money(total)} total{onTheDay ? ' plus charms' : ''}.
+            {biz.deposit ? ` ${money(biz.deposit)} deposit now, ${money(Math.max(0, total - biz.deposit))} at your appointment.` : ''}
+          </p>
+        )}
+      </div>
       {taken ? (
         <div className="alert" role="alert">
           <p><b>Sorry, that time was just taken.</b> Someone else booked it while you were filling this in.</p>
@@ -491,7 +609,34 @@ function DetailsSheet({
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             Remember my details on this phone
           </label>
-          <p className="fine">No account and no payment. {biz.autoConfirm ? 'Your time is held as soon as you confirm.' : `${biz.owner} confirms requests on WhatsApp, usually within the hour.`}</p>
+          {needsAgree && (
+            <section className="policies" aria-labelledby="pol-h">
+              <h3 id="pol-h">Before you book</h3>
+              <ul>
+                {biz.policies!.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+              {biz.deposit && (
+                <p className="deposit">
+                  <b>How to pay the {money(biz.deposit)} deposit.</b> {biz.owner} sends payment details on WhatsApp when she confirms your request. Your time is secured once the deposit is in.
+                </p>
+              )}
+              <label className="check check-agree">
+                <input
+                  id="f-agree"
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  aria-invalid={touched.agree && !!agreeErr}
+                  aria-describedby={touched.agree && agreeErr ? 'e-agree' : undefined}
+                />
+                I've read the policies
+              </label>
+              {touched.agree && agreeErr && <em className="err" id="e-agree">{agreeErr}</em>}
+            </section>
+          )}
+          <p className="fine">No account{biz.deposit ? ' and nothing to pay here.' : ' and no payment.'} {biz.autoConfirm ? 'Your time is held as soon as you confirm.' : `${biz.owner} confirms requests on WhatsApp, usually within the hour.`}</p>
           <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy || !online} aria-busy={busy}>
             {busy && <span className="spin" aria-hidden="true" />}
             {!online ? 'Offline, try again soon' : busy ? (biz.autoConfirm ? 'Confirming booking…' : 'Sending request…') : biz.autoConfirm ? 'Confirm booking' : 'Send booking request'}
@@ -500,6 +645,23 @@ function DetailsSheet({
       )}
     </Sheet>
   );
+}
+
+// Main service plus whatever the client added, e.g. "Application, long with almond shape, chrome".
+export function serviceText(name: string | undefined, b: Pick<Booking, 'extras'>) {
+  return `${name || 'Appointment'}${b.extras ? ` with ${b.extras}` : ''}`;
+}
+
+// Services under their headings (Application, Stick-ons), in the order the owner listed them.
+function groupsOf(biz: Business): [string, Business['services']][] {
+  const out: [string, Business['services']][] = [];
+  for (const s of biz.services) {
+    const g = s.group || '';
+    const hit = out.find((x) => x[0] === g);
+    if (hit) hit[1].push(s);
+    else out.push([g, [s]]);
+  }
+  return out;
 }
 
 function ticketUrl(code: string) {
@@ -512,19 +674,20 @@ function PrintedTicket({ booking, biz, onDone }: { booking: Booking; biz: Busine
   const svc = biz.services.find((s) => s.id === booking.serviceId);
   const st = biz.staff.find((s) => s.id === booking.staffId);
   const when = `${dateLong(booking.start)} at ${clockStr(minsOf(booking.start))}`;
+  const what = serviceText(svc?.name, booking);
   return (
     <div className="print-scrim" role="dialog" aria-modal="true" aria-labelledby="print-lead" ref={ref}>
       <div className="print-stage">
         <p className="print-lead" id="print-lead" tabIndex={-1}>
-          {booking.status === 'confirmed' ? `You're booked at ${biz.name}.` : `Request sent. ${biz.owner} will confirm on WhatsApp.`}
+          {booking.status === 'confirmed' ? `You're booked at ${biz.name}.` : biz.deposit ? `Request sent. ${biz.owner} will confirm on WhatsApp and send you how to pay the ${money(biz.deposit)} deposit.` : `Request sent. ${biz.owner} will confirm on WhatsApp.`}
         </p>
-        <Ticket bizName={biz.name} brand={biz.brand} service={svc?.name || 'Appointment'} staff={st?.name} start={booking.start} end={booking.end} client={booking.client} code={booking.code} status={booking.status} animate />
+        <Ticket bizName={biz.name} brand={biz.brand} service={what} staff={st?.name} start={booking.start} end={booking.end} client={booking.client} code={booking.code} status={booking.status} animate />
         <div className="print-actions">
-          <a className="btn btn-wa btn-block" href={waLink(biz.phone, `Hi ${biz.owner}, I just booked ${svc?.name} for ${when}. My name is ${booking.client}, booking code ${booking.code}.`)} target="_blank" rel="noreferrer">
+          <WaButton biz={biz} className="btn btn-wa btn-block" text={`Hi ${biz.owner}, I just booked ${what}${booking.total ? ` (${money(booking.total)})` : ''} for ${when}. My name is ${booking.client}, booking code ${booking.code}.`}>
             <IconWhatsApp size={18} /> Send to {biz.owner} on WhatsApp
-          </a>
+          </WaButton>
           <div className="row2">
-            <a className="btn btn-soft" href={gcalLink(`${svc?.name} at ${biz.name}`, booking.start, booking.end, `Booking code ${booking.code}. Manage: ${ticketUrl(booking.code)}`, biz.area)} target="_blank" rel="noreferrer">
+            <a className="btn btn-soft" href={gcalLink(`${what} at ${biz.name}`, booking.start, booking.end, `Booking code ${booking.code}. Manage: ${ticketUrl(booking.code)}`, biz.area)} target="_blank" rel="noreferrer">
               <IconCalendar size={18} /> Add to calendar
             </a>
             <button className="btn btn-soft" onClick={() => copyText(ticketUrl(booking.code), 'Ticket link copied')}>
@@ -583,17 +746,17 @@ export function TicketPage({ code }: { code: string }) {
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
   };
   return (
-    <div className="ticket-page" style={brandVars(biz.brand)}>
+    <div className={`ticket-page theme-${biz.slug}`} style={brandVars(biz.brand)}>
       <a className="back" href={`#${biz.slug}`}>
         <IconChevL size={18} /> {biz.name}
       </a>
       <h1 className="sr">Your booking at {biz.name}</h1>
-      <Ticket bizName={biz.name} brand={biz.brand} service={svc?.name || 'Appointment'} staff={st?.name} start={b.start} end={b.end} client={b.client} code={b.code} status={b.status} tearing={tearing} />
+      <Ticket bizName={biz.name} brand={biz.brand} service={serviceText(svc?.name, b)} staff={st?.name} start={b.start} end={b.end} client={b.client} code={b.code} status={b.status} tearing={tearing} />
       <div className="print-actions">
         {b.status !== 'cancelled' && (
-          <a className="btn btn-wa btn-block" href={waLink(biz.phone, `Hi ${biz.owner}, about my booking ${b.code} on ${dateLong(b.start)}.`)} target="_blank" rel="noreferrer">
+          <WaButton biz={biz} className="btn btn-wa btn-block" text={`Hi ${biz.owner}, about my booking ${b.code} on ${dateLong(b.start)}.`}>
             <IconWhatsApp size={18} /> Message {biz.owner}
-          </a>
+          </WaButton>
         )}
         {canCancel && !ask && (
           <button className="btn btn-ghost btn-block" onClick={() => setAsk(true)}>
