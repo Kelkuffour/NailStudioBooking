@@ -14,7 +14,7 @@ const r = await build({
   logLevel: 'warning',
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const css = readFileSync('src/styles.css', 'utf8');
+const css = readFileSync('vendor/fullcalendar/fullcalendar.css', 'utf8') + '\n' + readFileSync('src/styles.css', 'utf8');
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

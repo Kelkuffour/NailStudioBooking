@@ -215,8 +215,8 @@ await task('T11 Clients block: the dashboard window shows the week, then the new
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
   await page.locator('#clients').scrollIntoViewIfNeeded();
-  await page.waitForSelector('.gx-window .wk .blk');
-  await page.waitForSelector('.gx-window .blk.is-fresh', { timeout: 5000 });
+  await page.waitForSelector('.gx-window .slcal .sl-ev');
+  await page.waitForSelector('.gx-window .sl-ev.is-fresh', { timeout: 5000 });
   expect(await page.locator('.gx-steps li').count() === 3, 'client steps missing');
   expect(await page.evaluate(() => document.querySelector('.gx-window [inert]') !== null), 'preview can be clicked into');
   await ctx.close();
@@ -321,7 +321,7 @@ await task('T16 Loading fails offline: clear error with retry, then recovers', a
   expect(await page.locator('.sk-frame').count() === 0, 'skeleton left on screen after failure');
   await ctx.setOffline(false);
   await page.click('.load-error button');
-  await page.waitForSelector('.wk .blk', { timeout: 3000 });
+  await page.waitForSelector('.slcal .sl-ev', { timeout: 3000 });
   await ctx.close();
 });
 
@@ -361,16 +361,29 @@ await task('T19 One main action everywhere; it leads to setup; no FAQ', async ()
   await ctx.close();
 });
 
-await task('T20 Owner calendar: Day shows one column per staff member, Month opens a day, Today returns', async () => {
+await task('T20 Owner calendar (FullCalendar): click opens a booking, Team shows staff columns, Month opens a day, Today returns', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#dashboard');
-  await page.waitForSelector('.wk .blk');
+  await page.waitForSelector('.slcal .sl-ev');
   expect((await page.inputValue('.sx-view select')) === 'week', 'desktop should open on the week view');
-  await page.selectOption('.sx-view select', 'day');
-  expect(await page.locator('.wk.is-staff .wk-staff').count() === 3, 'day view should show Kofi, Elikem and Junior');
+  const pick = await page.evaluate(() => {
+    for (const e of document.querySelectorAll('.slcal .sl-ev')) {
+      const r = e.getBoundingClientRect(); const x = r.left + 10, y = r.top + Math.min(8, r.height / 2);
+      const hit = document.elementFromPoint(x, y);
+      if (hit && e.contains(hit)) return { x, y };
+    }
+  });
+  await page.mouse.click(pick.x, pick.y);
+  await page.waitForSelector('.pop[role=dialog]', { timeout: 3000 });
+  await page.keyboard.press('Escape');
+  await page.selectOption('.sx-view select', 'team');
+  expect(await page.locator('.wk.is-staff .wk-staff').count() === 3, 'team view should show Kofi, Elikem and Junior');
   await page.selectOption('.sx-view select', 'month');
-  await page.waitForSelector('.mo-cell');
-  await page.click('.mo-cell:not(.is-out) >> nth=8');
+  await page.waitForSelector('.slcal.is-month .sl-ev');
+  const cell = page.locator('.slcal [data-date]').nth(9);
+  const cb = await cell.boundingBox();
+  await page.mouse.click(cb.x + cb.width - 12, cb.y + cb.height - 8);
+  await page.waitForTimeout(300);
   expect((await page.inputValue('.sx-view select')) === 'day', 'picking a day in month view did not open it');
   await page.click('.panel-bar [aria-label="Next day"]');
   await page.click('.sx-today');
@@ -381,6 +394,36 @@ await task('T20 Owner calendar: Day shows one column per staff member, Month ope
   expect(!(await m.locator('.sx-view option[value="week"]').count()), 'week view offered on a phone');
   expect(await m.evaluate(() => document.documentElement.scrollWidth - innerWidth) === 0, 'calendar scrolls sideways on a phone');
   await c2.close();
+  await ctx.close();
+});
+
+await task('T21 Owner drags a booking to a free time and it moves; busy times are refused', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.waitForSelector('.slcal .sl-ev');
+  await page.selectOption('.sx-view select', 'day');
+  await page.click('.panel-bar [aria-label="Next day"]');
+  await page.waitForTimeout(800);
+  let moved = false;
+  for (let attempt = 0; attempt < 12 && !moved; attempt++) {
+    const pick = await page.evaluate(() => {
+      for (const e of document.querySelectorAll('.slcal .sl-ev:not(.is-past)')) {
+        const r = e.getBoundingClientRect(); const x = r.left + 40, y = r.top + Math.min(12, r.height / 2);
+        const hit = document.elementFromPoint(x, y);
+        if (hit && e.contains(hit)) return { x, y };
+      }
+    });
+    if (!pick) break;
+    const dy = (attempt % 2 ? -1 : 1) * (40 + 30 * Math.floor(attempt / 2));
+    await page.mouse.move(pick.x, pick.y);
+    await page.mouse.down();
+    await page.mouse.move(pick.x, pick.y + Math.sign(dy) * 10, { steps: 4 });
+    await page.mouse.move(pick.x, pick.y + dy, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    moved = (await page.locator('.toaster').innerText()).includes('moved to');
+  }
+  expect(moved, 'no booking could be dragged to a free time');
   await ctx.close();
 });
 

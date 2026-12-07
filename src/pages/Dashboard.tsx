@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { brandVars } from '../lib/color';
 import { BUSINESSES, dayStart, randomName, randomPhone, type Booking, type Business, type Status } from '../data';
-import { useStore, getBusiness, setStatus, addBooking, updateBusiness, resetDemo } from '../lib/store';
+import { useStore, getBusiness, setStatus, addBooking, updateBusiness, resetDemo, moveBooking } from '../lib/store';
 import { addDays, weekStart, dateLong, timeStr, clockStr, durStr, minsOf, prettyPhone, waLink, slotsFor, WEEKDAYS, MONTHS, sameDay, relDay } from '../lib/time';
 import { qrPath } from '../lib/qr';
-import { WeekGrid, MonthGrid } from './Schedule';
+import { WeekGrid } from './Schedule';
+import { FullCal, staffColor } from '../components/FullCal';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekGridSkeleton, RequestsSkeleton, BoardSkeleton, CardsSkeleton } from '../components/Skeleton';
 import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade } from '../components/UI';
@@ -41,7 +42,7 @@ export function Dashboard() {
   const biz = getBusiness(slug, store)!;
   const [view, setView] = useState<View>('schedule');
   // Calendar views, as in Schedule-X: day (one column per staff member), week, month, plus the board.
-  const [mode, setMode] = useState<'day' | 'week' | 'month' | 'board'>(() => (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches ? 'week' : 'day'));
+  const [mode, setMode] = useState<'day' | 'week' | 'month' | 'team' | 'board'>(() => (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches ? 'week' : 'day'));
   const [anchor, setAnchor] = useState(dayStart(Date.now()).getTime());
   const [staffOff, setStaffOff] = useState<string[]>([]);
   const [svcOff, setSvcOff] = useState<string[]>([]);
@@ -84,14 +85,14 @@ export function Dashboard() {
       d.setDate(1);
       d.setMonth(d.getMonth() + dir);
       setAnchor(dayStart(d.getTime()).getTime());
-    } else setAnchor(addDays(anchor, dir * (mode === 'day' ? 1 : 7)));
+    } else setAnchor(addDays(anchor, dir * (mode === 'day' || mode === 'team' ? 1 : 7)));
   };
-  const unit = mode === 'month' ? 'month' : mode === 'day' ? 'day' : 'week';
+  const unit = mode === 'month' ? 'month' : mode === 'day' || mode === 'team' ? 'day' : 'week';
   const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const rangeLabel =
     mode === 'month'
       ? `${FULL_MONTHS[new Date(anchor).getMonth()]} ${new Date(anchor).getFullYear()}`
-      : mode === 'day'
+      : mode === 'day' || mode === 'team'
         ? `${relDay(anchor, now)}, ${dateLong(anchor).split(' ').slice(1).join(' ')}`
         : `${new Date(ws).getDate()} ${MONTHS[new Date(ws).getMonth()]} – ${new Date(addDays(ws, 6)).getDate()} ${MONTHS[new Date(addDays(ws, 6)).getMonth()]}`;
   const mine = store.bookings.filter((b) => b.biz === slug);
@@ -164,7 +165,7 @@ export function Dashboard() {
         {biz.staff.map((s) => (
           <label key={s.id} className="check">
             <input type="checkbox" checked={!staffOff.includes(s.id)} onChange={() => setStaffOff((o) => (o.includes(s.id) ? o.filter((x) => x !== s.id) : [...o, s.id]))} />
-            <span className={`swatch tone-${s.tone}`} />
+            <span className="swatch" style={{ background: staffColor(biz, s.id) }} />
             {s.name}
           </label>
         ))}
@@ -207,7 +208,7 @@ export function Dashboard() {
   );
 
   return (
-    <div className="dash" style={brandVars(biz.brand)}>
+    <div className="dash">
       <nav className="rail" aria-label="Dashboard">
         <a className="rail-logo" href="#home" aria-label="Slotted home">
           Slotted
@@ -289,6 +290,7 @@ export function Dashboard() {
                     <option value="day">Day</option>
                     {wide && <option value="week">Week</option>}
                     <option value="month">Month</option>
+                    <option value="team">Team</option>
                     <option value="board">Board</option>
                   </select>
                 </label>
@@ -302,7 +304,7 @@ export function Dashboard() {
                 </button>
               </div>
 
-              {!wide && mode === 'day' && (
+              {!wide && (mode === 'day' || mode === 'team') && (
                 <div className="mini-week">
                   {Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map((d) => {
                     const n = loading ? 0 : shown.filter((b) => sameDay(b.start, d)).length;
@@ -327,10 +329,24 @@ export function Dashboard() {
                 errorBox
               ) : loading ? (
                 sk(mode === 'board' ? <BoardSkeleton /> : <WeekGridSkeleton days={days.length} />)
-              ) : mode === 'month' ? (
-                <MonthGrid biz={biz} month={anchor} bookings={shown} now={now} onDay={(d) => { setAnchor(d); setMode('day'); }} />
-              ) : mode !== 'board' ? (
-                <WeekGrid biz={biz} days={days} bookings={shown} now={now} fresh={store.fresh} selected={sel?.id} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} staffCols={mode === 'day' ? biz.staff.filter((st) => !staffOff.includes(st.id)) : undefined} />
+              ) : mode === 'day' || mode === 'week' || mode === 'month' ? (
+                <FullCal
+                  biz={biz}
+                  mode={mode}
+                  date={anchor}
+                  bookings={shown}
+                  now={now}
+                  fresh={store.fresh}
+                  selected={sel?.id}
+                  onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })}
+                  onMove={(b, start) => {
+                    moveBooking(b.id, start, b.staffId);
+                    toast(`${b.client} moved to ${relDay(start, now)}, ${timeStr(start)}`);
+                  }}
+                  onDay={(d) => { setAnchor(d); setMode('day'); }}
+                />
+              ) : mode === 'team' ? (
+                <WeekGrid biz={biz} days={[anchor]} bookings={shown} now={now} fresh={store.fresh} selected={sel?.id} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} staffCols={biz.staff.filter((st) => !staffOff.includes(st.id))} />
               ) : (
                 <Board biz={biz} list={shown.filter((b) => b.start >= ws && b.start < addDays(ws, 7))} fresh={store.fresh} now={now} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} act={act} />
               )}

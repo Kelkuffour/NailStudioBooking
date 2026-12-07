@@ -2021,3 +2021,63 @@ button.nav-signin { padding: 0 10px; font-size: 15px; font-weight: 500; }
 .gx-window-body .pd { grid-template-columns: minmax(0, 1fr); }
 .gx-window-body .pd-rail, .gx-window-body .pd-search, .gx-window-body .pd-stat, .gx-window-body .pd-icon { display: none; }
 .gx-snippet { top: auto; bottom: 28%; }
+
+/* ===== Owner dashboard in the Slotted brand: monochrome with emerald ===== */
+.dash {
+  --paper: light-dark(#f4f4f5, #09090b); --card: light-dark(#ffffff, #18181b); --card-2: light-dark(#fafafa, #1f1f23);
+  --ink: light-dark(#09090b, #fafafa); --ink-2: light-dark(#52525b, #a1a1aa); --ink-3: light-dark(#71717a, #8b8b94);
+  --line: light-dark(rgb(9 9 11 / 0.1), rgb(255 255 255 / 0.1)); --line-2: light-dark(rgb(9 9 11 / 0.05), rgb(255 255 255 / 0.06));
+  --brand: #34d399; --on-brand: #022c22; --go: light-dark(#059669, #34d399); --now: light-dark(#059669, #34d399);
+  --brand-soft: light-dark(#ecfdf5, rgb(52 211 153 / 0.14));
+  --ring: 0 0 0 3px rgb(52 211 153 / 0.45);
+  --display: 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.dash .page-h, .dash .range-label, .dash h1, .dash h2 { font-family: 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; }
+
+/* FullCalendar (Breezy theme) in Slotted colours */
+.slcal {
+  --fc-breezy-primary: #09090b; --fc-breezy-primary-over: #27272a; --fc-breezy-primary-foreground: #ffffff;
+  --fc-breezy-secondary: var(--fc-breezy-background); --fc-breezy-secondary-over: var(--fc-breezy-faint); --fc-breezy-secondary-border: var(--fc-breezy-strong-border);
+  --fc-breezy-secondary-foreground: var(--fc-breezy-strong-foreground); --fc-breezy-secondary-icon: var(--fc-breezy-faint-foreground); --fc-breezy-secondary-icon-over: var(--fc-breezy-muted-foreground);
+  --fc-breezy-event: #10b981; --fc-breezy-event-contrast: #ffffff; --fc-breezy-background-event: #34d399;
+  --fc-breezy-highlight: rgb(52 211 153 / 0.12); --fc-breezy-now: #10b981; --fc-breezy-selected: var(--fc-breezy-strong);
+  --fc-breezy-popover: var(--fc-breezy-background); --fc-breezy-popover-border: var(--fc-breezy-strong-border);
+  --fc-breezy-background: #ffffff; --fc-breezy-faint: #09090b05; --fc-breezy-muted: #09090b0d; --fc-breezy-strong: #09090b1a; --fc-breezy-stronger: #09090b24; --fc-breezy-strongest: #09090b2e;
+  --fc-breezy-foreground: #3f3f46; --fc-breezy-faint-foreground: #a1a1aa; --fc-breezy-muted-foreground: #71717a; --fc-breezy-strong-foreground: #09090b;
+  --fc-breezy-border: #e4e4e7; --fc-breezy-muted-border: #f4f4f5; --fc-breezy-strong-border: #d4d4d8;
+  flex: 1; min-height: 520px; height: 100%; font-family: 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .slcal {
+    --fc-breezy-background: #18181b; --fc-breezy-faint: #ffffff08; --fc-breezy-muted: #ffffff12; --fc-breezy-strong: #ffffff1f; --fc-breezy-stronger: #ffffff29; --fc-breezy-strongest: #ffffff33;
+    --fc-breezy-foreground: #d4d4d8; --fc-breezy-muted-foreground: #a1a1aa; --fc-breezy-faint-foreground: #71717a; --fc-breezy-strong-foreground: #ffffff;
+    --fc-breezy-border: #ffffff1a; --fc-breezy-muted-border: #ffffff0d; --fc-breezy-strong-border: #ffffff26; --fc-breezy-popover: #27272a;
+  }
+}
+:root[data-theme='dark'] .slcal {
+  --fc-breezy-background: #18181b; --fc-breezy-faint: #ffffff08; --fc-breezy-muted: #ffffff12; --fc-breezy-strong: #ffffff1f; --fc-breezy-stronger: #ffffff29; --fc-breezy-strongest: #ffffff33;
+  --fc-breezy-foreground: #d4d4d8; --fc-breezy-muted-foreground: #a1a1aa; --fc-breezy-faint-foreground: #71717a; --fc-breezy-strong-foreground: #ffffff;
+  --fc-breezy-border: #ffffff1a; --fc-breezy-muted-border: #ffffff0d; --fc-breezy-strong-border: #ffffff26; --fc-breezy-popover: #27272a;
+}
+/* Booking states */
+.slcal .sl-ev.is-pending { outline: 1.5px dashed #059669; outline-offset: -1.5px; }
+.slcal .sl-ev.is-past, .slcal .sl-ev.is-done { opacity: 0.55; }
+.slcal .sl-ev.is-noshow { opacity: 0.45; text-decoration: line-through; }
+.slcal .sl-ev.is-selected { box-shadow: 0 0 0 2px #09090b; }
+.slcal .sl-ev.is-fresh { animation: sl-fresh 1.6s ease-out 2; }
+@keyframes sl-fresh { 0%, 100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0); } 50% { box-shadow: 0 0 0 4px rgb(52 211 153 / 0.45); } }
+@media (prefers-reduced-motion: reduce) { .slcal .sl-ev.is-fresh { animation: none; box-shadow: 0 0 0 2px #34d399; } }
+
+.dash input[type="checkbox"] { accent-color: #10b981; }
+/* The calendar fills the panel: an absolutely placed box gives FullCalendar a real height */
+.slcal-wrap { position: relative; flex: 1; min-height: 520px; }
+.slcal-wrap > .slcal { position: absolute; inset: 0; min-height: 0; height: auto; }
+
+.slcal-wrap > .slcal { display: flex; flex-direction: column; }
+/* Landing preview of the dashboard: same calendar and brand as the real one */
+.pd .slcal-wrap { min-height: 0; }
+.pd .slcal { font-size: 12px; }
+.pd-add, .pd-req-btn, .pd-count { background: #34d399 !important; color: #022c22 !important; }
+.pd-seg .is-on { background: #09090b; color: #fff; }
+.pd-req { border-color: #059669 !important; }

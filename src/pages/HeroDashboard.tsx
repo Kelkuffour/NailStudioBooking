@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { WeekGrid } from './Schedule';
+import { FullCal } from '../components/FullCal';
 import { dayStart, type Booking, type Business } from '../data';
 import { addDays, sameDay } from '../lib/time';
 import { IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPlus, IconSearch } from '../components/Icons';
@@ -127,7 +127,8 @@ export function HeroDashboard({ biz, dayCount }: { biz: Business; dayCount?: num
               <span className="pd-seg"><span>Day</span><span className="is-on">Week</span><span>Month</span></span>
               <span className="pd-add"><IconPlus size={16} />Add booking</span>
             </div>
-            <WeekGrid biz={biz} days={days} bookings={shown} now={now} fresh={landed ? [NEW_ID] : []} onPick={() => {}} focusMins={9 * 60 + 40} embedded />
+            <FullCal biz={biz} mode={narrow ? 'day' : 'week'} dayCount={narrow ? 3 : dayCount} date={dayCount || narrow ? today : monday}
+              bookings={shown} now={now} fresh={landed ? [NEW_ID] : []} onPick={() => {}} onMove={() => {}} onDay={() => {}} scrollMins={9 * 60} />
           </section>
         </div>
       </div>
