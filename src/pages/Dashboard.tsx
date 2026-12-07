@@ -11,7 +11,7 @@ import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekGridSkeleton, RequestsSkeleton, BoardSkeleton, CardsSkeleton } from '../components/Skeleton';
 import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade, SwapIcon } from '../components/UI';
 import {
-  IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPanel, IconSun, IconMoon, IconPlus, IconSearch, IconWhatsApp, IconFilter,
+  IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPanel, IconMenu, IconSun, IconMoon, IconPlus, IconSearch, IconWhatsApp, IconFilter,
   IconExternal, IconBolt, IconBoard, IconGrid, IconCheck, IconX, IconCopy, IconPhone,
 } from '../components/Icons';
 
@@ -66,11 +66,19 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   });
   const dark = theme ? theme === 'dark' : systemDark;
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    if (theme) root.dataset.theme = theme;
-    else delete root.dataset.theme;
+    // Set the mode on the page and body as well as the attribute, with priority, so a host page
+    // (such as an embedding viewer) can't keep the rest of the dashboard on the device setting.
+    const els = [document.documentElement, document.body];
+    if (theme) {
+      document.documentElement.dataset.theme = theme;
+      els.forEach((el) => el.style.setProperty('color-scheme', theme, 'important'));
+    } else {
+      delete document.documentElement.dataset.theme;
+      els.forEach((el) => el.style.removeProperty('color-scheme'));
+    }
     return () => {
-      delete root.dataset.theme;
+      delete document.documentElement.dataset.theme;
+      els.forEach((el) => el.style.removeProperty('color-scheme'));
     };
   }, [theme]);
   const toggleTheme = () => {
@@ -88,6 +96,21 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
       return true;
     }
   });
+  // Desktop: the left menu can be hidden completely, for the widest calendar.
+  const [railOpen, setRailOpen] = useState(() => {
+    try {
+      return localStorage.getItem('slotted-rail') !== 'closed';
+    } catch {
+      return true;
+    }
+  });
+  const toggleRail = () =>
+    setRailOpen((o) => {
+      try {
+        localStorage.setItem('slotted-rail', o ? 'closed' : 'open');
+      } catch {}
+      return !o;
+    });
   const toggleSide = () =>
     setSideOpen((o) => {
       try {
@@ -253,22 +276,31 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   );
 
   return (
-    <div className="dash">
-      <nav className="rail" aria-label="Dashboard">
-        <a className="rail-logo" href="#home" aria-label="Slotted home">
-          Slotted
+    <div className={`dash${wide && !railOpen ? ' is-rail-off' : ''}`} data-mode={theme || undefined}>
+      <nav className="rail" aria-label="Dashboard" inert={wide && !railOpen}>
+        <a className="rail-logo" href="#home" aria-label="Slotted home" title="Slotted home">
+          S
         </a>
         {nav.map((n) => (
-          <button key={n.id} className={`rail-btn${view === n.id ? ' is-on' : ''}`} onClick={() => setView(n.id)} aria-label={n.label} aria-current={view === n.id ? 'page' : undefined}>
+          <button key={n.id} className={`rail-btn${view === n.id ? ' is-on' : ''}`} onClick={() => setView(n.id)} aria-label={n.label} title={n.label} aria-current={view === n.id ? 'page' : undefined}>
             {n.icon}
             <span className="rail-label">{n.label}</span>
             {!!n.badge && !loading && <span className="badge">{n.badge}</span>}
           </button>
         ))}
+        <button className="rail-btn rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide menu">
+          <IconChevL size={18} />
+        </button>
       </nav>
 
       <LoadingRegion className="dash-main" loading={res.state === 'loading'} label={`Loading ${biz.name} bookings`}>
         <header className="topbar">
+          {wide && !railOpen && (
+            <button className="icon-btn tb-menu" onClick={toggleRail} aria-label="Show menu" title="Show menu">
+              <IconMenu size={18} />
+            </button>
+          )}
+          <span className="tb-av" aria-hidden="true">{biz.name.trim()[0]}</span>
           <div className="tb-biz">
             <label className="sr" htmlFor="biz-pick">Business</label>
             <select id="biz-pick" className="biz-pick" value={slug} onChange={(e) => setSlug(e.target.value)}>

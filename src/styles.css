@@ -39,6 +39,8 @@ LAYOUT: one column on phones with a sticky book bar; two columns on desktop; das
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
+.dash[data-mode='light'] { color-scheme: light !important; }
+.dash[data-mode='dark'] { color-scheme: dark !important; }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--text); overflow-x: clip; -webkit-font-smoothing: antialiased; }
@@ -301,7 +303,18 @@ a { color: inherit; }
 .search input { border: 0; background: none; outline: none; font-size: 15px; width: 100%; color: var(--ink); }
 .search:focus-within { border-color: var(--ink); }
 .tb-actions { display: flex; gap: 8px; }
-.tb-mode { border: 1px solid var(--line); border-radius: 12px; }
+.tb-mode { border: 1px solid var(--line); border-radius: 50%; }
+/* Top bar: compact and soft. A round initial, the name small, pill-shaped controls. */
+.tb-av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--go); font-weight: 700; font-size: 16px; box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--go) 22%, transparent); }
+.tb-menu { width: 36px; height: 36px; border-radius: 50%; }
+.dash .tb-biz { flex: 1 1 140px; line-height: 1.2; }
+.dash .biz-pick { font-size: 17px; padding: 0 20px 0 0; letter-spacing: -0.01em; }
+.dash .tb-sub { font-size: 12.5px; }
+.dash .topbar .btn { min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: 13.5px; gap: 6px; }
+.dash .topbar .btn svg { width: 16px; height: 16px; }
+.dash .topbar .tb-mode { width: 38px; height: 38px; }
+.dash .search { height: 38px; border-radius: 999px; flex: 0 1 260px; padding: 0 14px; }
+.dash .search input { font-size: 14px; }
 .btn-sim span { display: none; }
 .sched { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .panel { background: var(--card); display: flex; flex-direction: column; min-height: 0; }
@@ -454,20 +467,24 @@ a { color: inherit; }
 }
 @media (max-width: 599px) { .hide-xs { display: none; } .hide-sm { display: none; } }
 @media (min-width: 1024px) {
-  .dash { grid-template-columns: 108px minmax(0, 1fr); background: var(--paper); }
-  /* The rail floats: a rounded card inset from the window edges. */
-  .rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; margin: 12px 0 12px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 1px 2px rgb(9 9 11 / 0.04), 0 12px 32px -8px rgb(9 9 11 / 0.14); position: sticky; top: 12px; height: calc(100dvh - 24px); }
-  .rail-logo { display: grid; place-items: center; width: 56px; height: 48px; margin-bottom: 14px; color: var(--ink); font-family: var(--display); font-size: 18px; text-transform: uppercase; text-decoration: none; }
-  .rail-btn { position: relative; width: 72px; min-height: 60px; display: grid; place-items: center; align-content: center; gap: 4px; border-radius: 14px; font-size: 12px; font-weight: 600; color: var(--ink-3); transition: background-color 0.15s, color 0.15s; }
+  .dash { grid-template-columns: 76px minmax(0, 1fr); background: var(--paper); transition: grid-template-columns 0.25s var(--ease); }
+  .dash.is-rail-off { grid-template-columns: 0px minmax(0, 1fr); }
+  /* The rail floats: a slim rounded card inset from the window edges, icons only (names show on hover). */
+  .rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; margin: 12px 0 12px 12px; width: 64px; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 1px 2px rgb(9 9 11 / 0.04), 0 12px 32px -8px rgb(9 9 11 / 0.14); position: sticky; top: 12px; height: calc(100dvh - 24px); transition: transform 0.25s var(--ease), opacity 0.2s; }
+  .dash.is-rail-off .rail { transform: translateX(calc(-100% - 16px)); opacity: 0; }
+  .rail-logo { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 13px; background: var(--ink); color: var(--card); font-size: 20px; line-height: 1; text-decoration: none; }
+  .rail-btn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; color: var(--ink-3); transition: background-color 0.15s, color 0.15s; }
   .rail-btn:hover { color: var(--ink); background: var(--line-2); }
   .rail-btn.is-on { color: var(--ink); background: var(--brand-soft); }
-  .rail-label { line-height: 1.1; text-align: center; }
+  .rail-btn .badge { top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+  .rail-label { display: none; }
+  .rail-hide { margin-top: auto; width: 36px; height: 36px; border-radius: 50%; }
   .tabs { display: none; }
   .dash-main { padding-bottom: 0; height: 100dvh; overflow: hidden; }
   .dash-main > .page-pad { overflow-y: auto; max-width: none; padding: 28px 32px 48px; }
   .dash-main > .page-pad > * { max-width: 1100px; }
   /* The top bar floats like the rail: a frosted, see-through card. */
-  .topbar { padding: 12px 16px 12px 20px; flex-wrap: nowrap; margin: 12px 16px 0; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in oklch, var(--card) 68%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 1px 2px rgb(9 9 11 / 0.04), 0 12px 32px -10px rgb(9 9 11 / 0.14); }
+  .topbar { padding: 7px 8px 7px 8px; gap: 10px; flex-wrap: nowrap; margin: 12px 16px 0; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in oklch, var(--card) 68%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 1px 2px rgb(9 9 11 / 0.04), 0 12px 32px -10px rgb(9 9 11 / 0.14); }
   .rail { background: color-mix(in oklch, var(--card) 68%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); }
   .sched-side { margin-top: 12px; border-top: 1px solid var(--line); border-top-right-radius: 20px; }
   .sched { grid-template-columns: 250px minmax(0, 1fr); background: var(--paper); transition: grid-template-columns 0.25s var(--ease); }
