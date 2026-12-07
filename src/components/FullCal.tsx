@@ -91,6 +91,14 @@ export function FullCal(props: Props) {
     };
     fitRef.current = fit;
     const ro = new ResizeObserver(fit);
+    // FullCalendar's touch dragging follows one finger. Keep the second finger of a pinch
+    // (and the pinch's movement) away from it, so a pinch never starts or bends a drag.
+    const pinchOnly = (e: TouchEvent) => {
+      if (e.touches.length > 1) e.stopPropagation();
+    };
+    const wrapEl = wrap.current!;
+    wrapEl.addEventListener('touchstart', pinchOnly, { capture: true, passive: true });
+    wrapEl.addEventListener('touchmove', pinchOnly, { capture: true, passive: true });
     ro.observe(root);
     const c = new Calendar(el.current, {
       plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin, breezyTheme],
@@ -106,6 +114,10 @@ export function FullCal(props: Props) {
       // 33px per half hour until the owner pinches (the labels no longer set a minimum).
       slotMinHeight: (props.hourPx || 66) / 2,
       snapDuration: '00:15:00',
+      // No slide-back animation when a drag is cancelled: FullCalendar only removes the
+      // floating copy when that animation reports it has ended, and phones can miss that
+      // signal, which left a stuck copy of the booking on screen.
+      dragRevertDuration: 0,
       expandRows: true,
       dayMaxEvents: 3,
       // Bookings at the same time sit side by side, never on top of each other's text.
@@ -147,6 +159,8 @@ export function FullCal(props: Props) {
     c.render();
     cal.current = c;
     return () => {
+      wrapEl.removeEventListener('touchstart', pinchOnly, { capture: true });
+      wrapEl.removeEventListener('touchmove', pinchOnly, { capture: true });
       ro.disconnect();
       cancelAnimationFrame(raf);
       c.destroy();

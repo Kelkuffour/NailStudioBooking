@@ -102,17 +102,18 @@ export function usePinchZoom(ref: React.RefObject<HTMLElement | null>, opts: Opt
     // Safari's own pinch gesture would zoom the whole page.
     const stopGesture = (e: Event) => e.preventDefault();
 
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchmove', onMove, { passive: false });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
+    // Capture, so the pinch sees both fingers even where the grid keeps them from the calendar.
+    el.addEventListener('touchstart', onStart, { passive: true, capture: true });
+    el.addEventListener('touchmove', onMove, { passive: false, capture: true });
+    el.addEventListener('touchend', onEnd, { capture: true });
+    el.addEventListener('touchcancel', onEnd, { capture: true });
     el.addEventListener('gesturestart', stopGesture);
     return () => {
       cancelAnimationFrame(raf);
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMove);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
+      el.removeEventListener('touchstart', onStart, { capture: true });
+      el.removeEventListener('touchmove', onMove, { capture: true });
+      el.removeEventListener('touchend', onEnd, { capture: true });
+      el.removeEventListener('touchcancel', onEnd, { capture: true });
       el.removeEventListener('gesturestart', stopGesture);
     };
   }, []);

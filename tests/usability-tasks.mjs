@@ -571,6 +571,46 @@ await task('T26 Phone: pinch the day and team calendars to fit more bookings, sp
   }
 });
 
+await task('T27 Phone: a long-press drag that is cancelled, or interrupted by a pinch, never leaves a stuck copy of the booking', async () => {
+  for (const withPinch of [false, true]) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, timezoneId: 'Africa/Accra' });
+    await ctx.addInitScript(() => localStorage.setItem('slotted-latency', '0'));
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    // A fake clock stops the slide-back animation from ever reporting it ended, as phones sometimes do.
+    await page.clock.install({ time: NOW });
+    await page.goto(URL + '#dashboard');
+    await page.clock.runFor(1500);
+    await page.locator('select:has(option[value="day"])').first().selectOption('day');
+    await page.clock.runFor(800);
+    const pt = await page.evaluate(() => {
+      const e = [...document.querySelectorAll('.slcal .sl-ev:not(.is-past)')].find((e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + 30, r.top + 12); return hit && e.contains(hit); });
+      const r = e.getBoundingClientRect();
+      return { x: r.left + 30, y: r.top + 12 };
+    });
+    const cdp = await ctx.newCDPSession(page);
+    const t = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    await t('touchStart', [{ x: pt.x, y: pt.y, id: 1 }]);
+    await page.clock.runFor(1200); // long press picks the booking up
+    for (let i = 1; i <= 8; i++) { await t('touchMove', [{ x: pt.x, y: pt.y - i * 30, id: 1 }]); await page.clock.runFor(40); } // drag it up past opening time
+    if (withPinch) {
+      await t('touchStart', [{ x: pt.x, y: pt.y - 240, id: 1 }, { x: pt.x, y: pt.y, id: 2 }]);
+      for (let i = 1; i <= 6; i++) { await t('touchMove', [{ x: pt.x, y: pt.y - 240 - i * 5, id: 1 }, { x: pt.x, y: pt.y + i * 10, id: 2 }]); await page.clock.runFor(40); }
+      await t('touchEnd', [{ x: pt.x, y: pt.y - 270, id: 1 }]);
+      await page.clock.runFor(100);
+    }
+    await t('touchEnd', []);
+    await page.clock.runFor(2500);
+    const left = await page.evaluate(() => ({
+      copies: [...document.body.children].filter((c) => c.id !== 'root' && (c.querySelector?.('.sl-ev') || c.classList?.contains('sl-ev'))).length,
+      hidden: [...document.querySelectorAll('.slcal .sl-ev')].filter((e) => getComputedStyle(e).visibility === 'hidden').length,
+    }));
+    expect(left.copies === 0, `${withPinch ? 'pinch' : 'cancelled drag'}: a copy of the booking was left floating`);
+    expect(left.hidden === 0, `${withPinch ? 'pinch' : 'cancelled drag'}: the booking stayed hidden after the drag`);
+    await ctx.close();
+  }
+});
+
 await browser.close();
 server.close();
 const w = Math.max(...results.map((r) => r[1].length));

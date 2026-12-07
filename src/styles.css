@@ -2180,3 +2180,5 @@ button.nav-signin { padding: 0 10px; font-size: 15px; font-weight: 500; }
 /* FullCalendar won't make a row shorter than its time label. Let the label hang out of
    its row instead, so zooming out can fit the whole day. */
 .slcal [data-time] > div { height: 1px; overflow: visible; }
+/* Booking lengths can't be dragged to change, so hide FullCalendar's resize grip. */
+.slcal [class*='internalEventResizer'] { display: none !important; }
