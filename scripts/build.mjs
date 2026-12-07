@@ -21,7 +21,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slotted booking</title>
-<meta name="description" content="A booking page and owner dashboard for barbers, hairdressers, plumbers and other small businesses.">
+<meta name="description" content="A booking page and owner dashboard for any small business that runs on appointments.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">

@@ -106,7 +106,7 @@ export function Landing() {
         <span className="gx-bigword" aria-hidden="true">BOOKED</span>
         <div className="gx-hero-in">
           <div className="gx-hero-copy gx-rise">
-            <p className="gx-label is-emerald">Online booking for barbers, braiders and nail techs</p>
+            <p className="gx-label is-emerald">Online booking for small businesses</p>
             <h1 id="hero-h" className="gx-h1">
               <span>Share one link on social media.</span>{' '}<span>Run your bookings on Slotted.</span>
             </h1>
@@ -127,8 +127,8 @@ export function Landing() {
       <section id="features" className="gx-sec gx-features" aria-labelledby="s-features">
         <div className="gx-feat-head">
           <p className="gx-label">Features</p>
-          <h2 id="s-features" className="gx-h2">Everything to run the chair</h2>
-          <p className="gx-body">The dashboard is built for a busy shop floor: quick to read, one tap to act.</p>
+          <h2 id="s-features" className="gx-h2">Everything to run your day</h2>
+          <p className="gx-body">The dashboard is built for busy days: quick to read, one tap to act.</p>
           <ul className="gx-feat-grid">
             {FEATURES.map(({ Icon, t }) => (
               <li key={t}><span className="gx-feat-ic"><Icon size={18} /></span>{t}</li>
@@ -182,7 +182,7 @@ export function Landing() {
       <section id="examples" className="gx-sec" aria-labelledby="s-examples">
         <div className="gx-sec-head">
           <p className="gx-label">Examples</p>
-          <h2 id="s-examples" className="gx-h2">Built for barbers to lash techs</h2>
+          <h2 id="s-examples" className="gx-h2">Built for any business that runs on appointments</h2>
         </div>
         <ul className="gx-bento">
           {BUSINESSES.map((b0) => {
@@ -244,7 +244,7 @@ export function Landing() {
         <div className="gx-foot-top">
           <div>
             <span className="gx-logo is-dark">Slotted</span>
-            <p>Online booking for barbers, braiders, and nail and lash techs.</p>
+            <p>Online booking for businesses that run on appointments.</p>
           </div>
           <nav className="gx-foot-cols" aria-label="Footer">
             <div>
