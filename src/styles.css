@@ -301,6 +301,7 @@ a { color: inherit; }
 .search input { border: 0; background: none; outline: none; font-size: 15px; width: 100%; color: var(--ink); }
 .search:focus-within { border-color: var(--ink); }
 .tb-actions { display: flex; gap: 8px; }
+.tb-mode { border: 1px solid var(--line); border-radius: 12px; }
 .btn-sim span { display: none; }
 .sched { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .panel { background: var(--card); display: flex; flex-direction: column; min-height: 0; }
@@ -1027,8 +1028,9 @@ a { color: inherit; }
 .sq:not(.is-light) .sq-ch { background: #1c1c1c; }
 .sq:not(.is-light) .sq-demos .sq-demo { background: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 22px rgb(255 255 255 / 0.04); }
 @media (prefers-color-scheme: dark) {
-  :root { --shadow: 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.06); }
+  :root:not([data-theme='light']) { --shadow: 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.06); }
 }
+:root[data-theme='dark'] { --shadow: 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.06); }
 
 /* ---------- Landing: checklist sections (CTAs, trust, problem, works-with, setup, quotes, FAQ, footer) ---------- */
 .sq-ctas { display: flex; flex-wrap: wrap; gap: 12px; }

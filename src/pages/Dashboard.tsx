@@ -9,9 +9,9 @@ import { readZoom } from '../lib/pinch';
 import { FullCal, staffColor } from '../components/FullCal';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekGridSkeleton, RequestsSkeleton, BoardSkeleton, CardsSkeleton } from '../components/Skeleton';
-import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade } from '../components/UI';
+import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade, SwapIcon } from '../components/UI';
 import {
-  IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPanel, IconPlus, IconSearch, IconWhatsApp, IconFilter,
+  IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPanel, IconSun, IconMoon, IconPlus, IconSearch, IconWhatsApp, IconFilter,
   IconExternal, IconBolt, IconBoard, IconGrid, IconCheck, IconX, IconCopy, IconPhone,
 } from '../components/Icons';
 
@@ -54,6 +54,32 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   const [sel, setSel] = useState<{ id: string; rect: DOMRect } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // White or dark mode for the dashboard. Follows the device until the owner picks one.
+  const systemDark = useMedia('(prefers-color-scheme: dark)');
+  const [theme, setTheme] = useState<'light' | 'dark' | null>(() => {
+    try {
+      const t = localStorage.getItem('slotted-dash-theme');
+      return t === 'light' || t === 'dark' ? t : null;
+    } catch {
+      return null;
+    }
+  });
+  const dark = theme ? theme === 'dark' : systemDark;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (theme) root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    return () => {
+      delete root.dataset.theme;
+    };
+  }, [theme]);
+  const toggleTheme = () => {
+    const next = dark ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('slotted-dash-theme', next);
+    } catch {}
+  };
   // Desktop: the filters column can be folded away to give the calendar the full width.
   const [sideOpen, setSideOpen] = useState(() => {
     try {
@@ -258,6 +284,9 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
             <input type="search" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <div className="tb-actions">
+            <button className="icon-btn tb-mode" onClick={toggleTheme} aria-pressed={!dark} aria-label={dark ? 'Switch to white mode' : 'Switch to dark mode'} title={dark ? 'White mode' : 'Dark mode'}>
+              <SwapIcon on={!dark} a={<IconMoon size={18} />} b={<IconSun size={18} />} />
+            </button>
             <button className="btn btn-sim" onClick={simulate} title="Demo: pretend a client just booked">
               <IconBolt size={18} /> <span>Simulate a booking</span>
             </button>
