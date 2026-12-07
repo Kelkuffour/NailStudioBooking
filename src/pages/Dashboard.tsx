@@ -11,7 +11,7 @@ import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekGridSkeleton, RequestsSkeleton, BoardSkeleton, CardsSkeleton } from '../components/Skeleton';
 import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade } from '../components/UI';
 import {
-  IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPlus, IconSearch, IconWhatsApp, IconFilter,
+  IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPanel, IconPlus, IconSearch, IconWhatsApp, IconFilter,
   IconExternal, IconBolt, IconBoard, IconGrid, IconCheck, IconX, IconCopy, IconPhone,
 } from '../components/Icons';
 
@@ -54,6 +54,21 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   const [sel, setSel] = useState<{ id: string; rect: DOMRect } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Desktop: the filters column can be folded away to give the calendar the full width.
+  const [sideOpen, setSideOpen] = useState(() => {
+    try {
+      return localStorage.getItem('slotted-side') !== 'closed';
+    } catch {
+      return true;
+    }
+  });
+  const toggleSide = () =>
+    setSideOpen((o) => {
+      try {
+        localStorage.setItem('slotted-side', o ? 'closed' : 'open');
+      } catch {}
+      return !o;
+    });
   const [tips, setTips] = useState(() => {
     try {
       return localStorage.getItem('slotted-tips') !== 'seen';
@@ -262,11 +277,20 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
           </div>
         )}
         {view === 'schedule' && (
-          <div className="sched">
-            {wide && <aside className="sched-side">{loading ? sk(<FiltersSkeleton />) : filters}</aside>}
+          <div className={`sched${wide && !sideOpen ? ' is-side-off' : ''}`}>
+            {wide && (
+              <aside className="sched-side" id="sched-side" aria-label="Filters" inert={!sideOpen}>
+                <div className="sched-side-in">{loading ? sk(<FiltersSkeleton />) : filters}</div>
+              </aside>
+            )}
             <section className="panel">
               <div className="panel-bar">
                 <div className="range">
+                  {wide && (
+                    <button className="icon-btn side-toggle" onClick={toggleSide} aria-expanded={sideOpen} aria-controls="sched-side" aria-label={sideOpen ? 'Hide filters' : 'Show filters'} title={sideOpen ? 'Hide filters' : 'Show filters'}>
+                      <IconPanel />
+                    </button>
+                  )}
                   <button className="btn btn-soft btn-sm sx-today" onClick={() => setAnchor(dayStart(now).getTime())} disabled={mode !== 'month' ? days.some((d) => sameDay(d, now)) : new Date(anchor).getMonth() === new Date(now).getMonth()}>
                     Today
                   </button>
