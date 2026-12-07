@@ -478,7 +478,9 @@ a { color: inherit; }
   .rail-btn.is-on { color: var(--ink); background: var(--brand-soft); }
   .rail-btn .badge { top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
   .rail-label { display: none; }
-  .rail-hide { margin-top: auto; width: 36px; height: 36px; border-radius: 50%; }
+  /* Labelled, with an outline, so it reads as a control and not as decoration. */
+  .rail-hide { margin-top: auto; width: 48px; display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font-size: 11px; font-weight: 600; transition: background-color 0.15s, color 0.15s, border-color 0.15s; }
+  .rail-hide:hover { color: var(--ink); border-color: var(--ink-3); }
   .tabs { display: none; }
   .dash-main { padding-bottom: 0; height: 100dvh; overflow: hidden; }
   .dash-main > .page-pad { overflow-y: auto; max-width: none; padding: 28px 32px 48px; }

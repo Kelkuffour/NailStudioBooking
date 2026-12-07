@@ -288,8 +288,9 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
             {!!n.badge && !loading && <span className="badge">{n.badge}</span>}
           </button>
         ))}
-        <button className="rail-btn rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide menu">
-          <IconChevL size={18} />
+        <button className="rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide this menu for a wider calendar">
+          <IconChevL size={16} />
+          <span>Hide</span>
         </button>
       </nav>
 
