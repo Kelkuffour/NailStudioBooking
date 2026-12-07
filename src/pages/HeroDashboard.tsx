@@ -43,7 +43,7 @@ function useLanded() {
   return landed;
 }
 
-export function HeroDashboard({ biz }: { biz: Business }) {
+export function HeroDashboard({ biz, dayCount }: { biz: Business; dayCount?: number }) {
   const narrow = useNarrow();
   const landed = useLanded();
   const now = Date.now();
@@ -51,7 +51,7 @@ export function HeroDashboard({ biz }: { biz: Business }) {
   const monday = addDays(today, -((new Date(today).getDay() + 6) % 7));
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   // On a phone, three days from today read better than seven squeezed columns.
-  const days = narrow ? [0, 1, 2].map((i) => addDays(today, i)) : week;
+  const days = narrow ? [0, 1, 2].map((i) => addDays(today, i)) : dayCount ? Array.from({ length: dayCount }, (_, i) => addDays(today, i)) : week;
   // The new booking lands tomorrow, or today if tomorrow is Sunday.
   const newDay = new Date(addDays(today, 1)).getDay() === 0 ? today : addDays(today, 1);
 
@@ -122,7 +122,7 @@ export function HeroDashboard({ biz }: { biz: Business }) {
               <span className="pd-btn">Today</span>
               <span className="pd-icon"><IconChevL size={16} /></span>
               <span className="pd-icon"><IconChevR size={16} /></span>
-              <b className="pd-range">{narrow ? fmt(today, { weekday: 'short', day: 'numeric', month: 'short' }) : range}</b>
+              <b className="pd-range">{narrow ? fmt(today, { weekday: 'short', day: 'numeric', month: 'short' }) : dayCount ? `${fmt(days[0], { day: 'numeric', month: 'short' })} – ${fmt(days[days.length - 1], { day: 'numeric', month: 'short' })}` : range}</b>
               <span className="pd-stat">{inWeek.length} this week</span>
               <span className="pd-seg"><span>Day</span><span className="is-on">Week</span><span>Month</span></span>
               <span className="pd-add"><IconPlus size={16} />Add booking</span>

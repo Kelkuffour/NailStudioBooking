@@ -211,14 +211,14 @@ await task('T10 Keyboard: dialog keeps focus inside, Escape closes and returns f
   await ctx.close();
 });
 
-await task('T11 Landing demo can be paused by tapping the phone', async () => {
+await task('T11 Clients block: the dashboard window shows the week, then the new booking lands', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  await page.click('.phone-btn');
-  expect((await page.getAttribute('.phone-btn', 'aria-pressed')) === 'true', 'pause not reflected');
-  const phase = await page.locator('.ph-slots .slot.is-on').count();
-  await page.waitForTimeout(2500);
-  expect((await page.locator('.ph-slots .slot.is-on').count()) === phase, 'demo kept playing while paused');
+  await page.locator('#clients').scrollIntoViewIfNeeded();
+  await page.waitForSelector('.gx-window .wk .blk');
+  await page.waitForSelector('.gx-window .blk.is-fresh', { timeout: 5000 });
+  expect(await page.locator('.gx-steps li').count() === 3, 'client steps missing');
+  expect(await page.evaluate(() => document.querySelector('.gx-window [inert]') !== null), 'preview can be clicked into');
   await ctx.close();
 });
 
@@ -248,50 +248,46 @@ await task('T12b Nav Log in and the main button open the right tab and focus the
   await page.waitForTimeout(300);
   await page.evaluate(() => scrollTo(0, 2800));
   await page.waitForTimeout(500);
-  await page.click('.nav-signin');
+  await page.click('.gx-login');
   await page.waitForTimeout(600);
   expect(await page.getAttribute('.auth-tabs [role=tab] >> nth=1', 'aria-selected') === 'true', 'Log in tab not selected');
   expect(await page.evaluate(() => document.activeElement?.getAttribute('type') === 'email'), 'email field not focused');
-  await page.click('.nav-cta');
+  await page.click('.gx-nav-cta');
   await page.waitForTimeout(600);
   expect(await page.getAttribute('.auth-tabs [role=tab] >> nth=0', 'aria-selected') === 'true', 'Create account tab not selected');
   await ctx.close();
 });
 
-await task('T13 Nav: section links jump to the section and highlight it; phone menu opens and closes', async () => {
+await task('T13 Nav: section links jump to the section; phone menu opens and closes with Escape', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  await page.click('.nav-links button:has-text("Pricing")');
+  await page.click('.gx-links button:has-text("Pricing")');
   await page.waitForTimeout(1200);
   const top = await page.evaluate(() => document.getElementById('pricing').getBoundingClientRect().top);
-  expect(top > 0 && top < 200, `pricing section not brought into view (top ${Math.round(top)})`);
-  expect((await page.getAttribute('.nav-links button:has-text("Pricing")', 'aria-current')) === 'true', 'active section not marked');
+  expect(top > -10 && top < 200, `pricing section not brought into view (top ${Math.round(top)})`);
   expect(await page.evaluate(() => location.hash) === '#home', 'section link changed the route');
   const { ctx: c2, page: m } = await fresh();
   await m.goto(URL + '#home');
-  await m.click('.nav-burger');
-  await m.waitForSelector('.nav-menu.is-open');
+  await m.click('.gx-burger');
+  await m.waitForSelector('#gx-menu:not([hidden])');
   await m.keyboard.press('Escape');
-  await m.waitForSelector('.nav-menu:not(.is-open)');
-  expect((await m.getAttribute('.nav-burger', 'aria-expanded')) === 'false', 'menu state not reset');
+  await m.waitForSelector('#gx-menu[hidden]', { state: 'attached' });
+  expect((await m.getAttribute('.gx-burger', 'aria-expanded')) === 'false', 'menu state not reset');
   await c2.close();
   await ctx.close();
 });
 
-await task('T14 White mode is the default; dark mode switches on, stays on after reload, and switches back', async () => {
+await task('T14 Design: dark glass hero, light sections, emerald highlight, rounded section frames', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
-  // (on phones the same switch lives in the menu)
   await page.goto(URL + '#home');
-  expect(await page.locator('.sq.is-light').count() === 1, 'white mode is not the default');
-  const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.sq')).backgroundColor);
-  expect(bg === 'rgb(255, 255, 255)', `background is ${bg}`);
-  await page.click('.nav-mode');
-  expect(await page.locator('.sq.is-light').count() === 0, 'dark mode not applied');
-  await page.reload();
-  await page.waitForSelector('.sq');
-  expect(await page.locator('.sq.is-light').count() === 0, 'dark mode not remembered');
-  await page.click('.nav-mode');
-  expect(await page.locator('.sq.is-light').count() === 1, 'could not switch back to white');
+  const s = await page.evaluate(() => {
+    const cs = (q) => getComputedStyle(document.querySelector(q));
+    return { page: cs('.gx').backgroundColor, radius: cs('.gx-hero').borderTopLeftRadius, blur: cs('.gx-hero .auth').backdropFilter, btn: cs('.gx-hero .auth-btn').backgroundColor };
+  });
+  expect(s.page === 'rgb(244, 244, 245)', `page background is ${s.page}`);
+  expect(s.radius === '40px', `hero radius is ${s.radius}`);
+  expect(s.blur.includes('blur'), 'sign-up card is not glass');
+  expect(s.btn === 'rgb(52, 211, 153)', `submit is ${s.btn}, not emerald`);
   await ctx.close();
 });
 
@@ -329,11 +325,11 @@ await task('T16 Loading fails offline: clear error with retry, then recovers', a
   await ctx.close();
 });
 
-await task('T17 Calm page: no scroll-linked motion; the hero demo is the only animation', async () => {
+await task('T17 No scroll-linked motion: content stays put while scrolling', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
   expect(await page.locator('[data-px], .px-word, .rv').count() === 0, 'scroll effects still on the page');
-  const top = async () => page.evaluate(() => Math.round(document.querySelector('.sq-feats').getBoundingClientRect().top + scrollY));
+  const top = async () => page.evaluate(() => Math.round(document.querySelector('.gx-bento').getBoundingClientRect().top + scrollY));
   await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(200); const a = await top();
   await page.evaluate(() => scrollTo(0, 1600)); await page.waitForTimeout(200); const b = await top();
   expect(a === b, `content moved with scroll (${a} vs ${b})`);
@@ -352,10 +348,10 @@ await task('T18 Sections: no How it works steps; clients and features follow the
 await task('T19 One main action everywhere; it leads to setup; no FAQ', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await page.goto(URL + '#home');
-  const labels = await page.$$eval('.nav-cta, .sq-final .sq-ctas > :first-child, .auth-h', (els) => els.map((e) => e.textContent.trim()));
+  const labels = await page.$$eval('.gx-nav-cta, .gx-final .gx-action > span, .auth-h', (els) => els.map((e) => e.textContent.trim()));
   expect(labels.length >= 3 && labels.every((l) => l === 'Get your booking link'), `main action named differently: ${labels.join(' | ')}`);
   await page.evaluate(() => scrollTo(0, 4000));
-  await page.click('.sq-final .sq-btn');
+  await page.click('.gx-final .gx-action');
   await page.waitForTimeout(900);
   const top = await page.evaluate(() => document.querySelector('.auth').getBoundingClientRect().top);
   expect(top > -10 && top < 700, `main button did not lead to the sign-up form (top ${Math.round(top)})`);

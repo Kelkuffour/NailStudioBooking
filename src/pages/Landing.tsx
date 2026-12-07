@@ -1,243 +1,265 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PHOTOS } from '../photos';
-import { brandVars } from '../lib/color';
-import { BUSINESSES, dayStart } from '../data';
+import { BUSINESSES } from '../data';
 import { useStore, getBusiness } from '../lib/store';
-import { addDays, openState } from '../lib/time';
+import { openState } from '../lib/time';
 import { TradeMark, IconCalendar, IconCheck, IconWhatsApp, IconQr, IconClock, IconGrid } from '../components/Icons';
-import { SALES_WHATSAPP, SALES_INSTAGRAM, TESTIMONIALS, SHOW_PLACEHOLDERS } from '../config';
-import { ClientPhoneDemo } from './HeroStory';
+import { SALES_WHATSAPP, SALES_INSTAGRAM } from '../config';
 import { AuthCard, openAuth } from './AuthCard';
-import { LandingNav, goTo } from '../components/LandingNav';
-import { useResource } from '../lib/load';
-import { LoadingRegion, SkeletonFrame, LoadError, BizCardSkeleton } from '../components/Skeleton';
+import { HeroDashboard } from './HeroDashboard';
+import { goTo } from '../components/LandingNav';
+
+// Landing page: dark glass hero with sign-up, light feature grid, dark "for your clients"
+// block with the live dashboard, example shops as a photo bento, pricing and a closing panel.
 
 const CTA_LABEL = 'Get your booking link';
 const WA_HREF = SALES_WHATSAPP ? `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent('Hi, I want a booking link for my business.')}` : undefined;
 
-// The one main action: open the sign-up form in the hero.
-function MainCta({ className = 'sq-btn sq-btn-white sq-btn-lg' }: { className?: string }) {
-  return <button className={className} onClick={() => openAuth('signup')}>{CTA_LABEL}</button>;
+const FEATURES = [
+  { Icon: IconCalendar, t: 'Day, week and month views' },
+  { Icon: IconCheck, t: 'No double bookings' },
+  { Icon: IconWhatsApp, t: 'One-tap WhatsApp' },
+  { Icon: IconGrid, t: 'Your whole team' },
+  { Icon: IconClock, t: 'Walk-ins and no-shows' },
+  { Icon: IconQr, t: 'Link and QR sticker' },
+];
+
+const CLIENT_STEPS = [
+  { t: 'Open your link', d: 'From your Instagram bio, a WhatsApp reply or the QR sticker on your door.' },
+  { t: 'Pick a free time', d: 'Only real free times show: your hours and services, minus anything already booked.' },
+  { t: 'Keep the ticket', d: 'Every booking gets a code. Clients add it to their calendar or cancel from it.' },
+];
+
+const SETUP_INCLUDES = [
+  'Your booking page with services, prices and staff',
+  'Owner dashboard with your week on one screen',
+  'QR sticker for your door or mirror',
+  'Help adding the link to Instagram and WhatsApp',
+];
+
+const NAV = [
+  { id: 'features', label: 'Features' },
+  { id: 'clients', label: 'For clients' },
+  { id: 'examples', label: 'Examples' },
+  { id: 'pricing', label: 'Pricing' },
+];
+
+const Arrow = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+// The interactive action button: a pill with a round icon well.
+function ActionButton({ children, onClick, href, tone = 'light', wide = false }: {
+  children: React.ReactNode; onClick?: () => void; href?: string; tone?: 'light' | 'dark'; wide?: boolean;
+}) {
+  const cls = `gx-action is-${tone}${wide ? ' is-wide' : ''}`;
+  const inner = (<><span>{children}</span><i aria-hidden="true"><Arrow /></i></>);
+  return href ? <a className={cls} href={href}>{inner}</a> : <button type="button" className={cls} onClick={onClick}>{inner}</button>;
 }
 
-const SETUP_STEPS = [
-  { t: 'Send us your price list and opening hours', d: 'A photo of your price board on WhatsApp is enough.' },
-  { t: 'We build your booking page', d: 'Your services, prices, staff and hours, in your colours.' },
-  { t: 'Share your link', d: 'We help you add it to your Instagram bio, WhatsApp auto-replies and a QR sticker.' },
-];
-
-const CLIENT_POINTS = [
-  { t: 'Only real free times', d: 'Your hours and services, minus anything already booked.' },
-  { t: 'No app, no account', d: 'A name and a WhatsApp number is all it takes.' },
-  { t: 'A ticket they keep', d: 'Every booking gets a code. Clients can add it to Google Calendar or cancel from it.' },
-];
-
-const FEATURES = [
-  { Icon: IconCalendar, t: 'Day, week and month views', d: 'See the whole week at a glance, or one column per barber for today.' },
-  { Icon: IconCheck, t: 'No double bookings', d: 'Every time is checked again just before it is saved, so two clients never get the same chair.' },
-  { Icon: IconWhatsApp, t: 'One-tap WhatsApp', d: 'Confirm a booking or send a reminder with the message already written.' },
-  { Icon: IconGrid, t: 'Your whole team', d: 'Each staff member gets their own colour. Show or hide anyone in one tap.' },
-  { Icon: IconClock, t: 'Walk-ins and no-shows', d: 'Add walk-ins to the calendar and mark no-shows, so you see your real week.' },
-  { Icon: IconQr, t: 'Your link and QR sticker', d: 'A share kit with your link, a QR code to print and ready-made captions.' },
-];
-
+function Nav() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [open]);
+  const go = (id: string) => { setOpen(false); setTimeout(() => goTo(id), open ? 200 : 0); };
+  const auth = (m: 'signup' | 'login') => { setOpen(false); setTimeout(() => openAuth(m), open ? 200 : 0); };
+  return (
+    <header className="gx-nav-wrap">
+      <nav className="gx-nav" aria-label="Main">
+        <a href="#home" className="gx-logo" onClick={(e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); }}>Slotted</a>
+        <ul className="gx-links">
+          {NAV.map((n) => <li key={n.id}><button type="button" onClick={() => go(n.id)}>{n.label}</button></li>)}
+        </ul>
+        <button type="button" className="gx-login" onClick={() => auth('login')}>Log in</button>
+        <button type="button" className="gx-nav-cta" onClick={() => auth('signup')}>{CTA_LABEL}</button>
+        <button type="button" className="gx-burger" aria-expanded={open} aria-controls="gx-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
+          <span /><span />
+        </button>
+      </nav>
+      <div id="gx-menu" className={`gx-menu${open ? ' is-open' : ''}`} hidden={!open}>
+        {NAV.map((n) => <button key={n.id} type="button" onClick={() => go(n.id)}>{n.label}</button>)}
+        <button type="button" onClick={() => auth('login')}>Log in</button>
+        <button type="button" className="gx-menu-cta" onClick={() => auth('signup')}>{CTA_LABEL}</button>
+      </div>
+    </header>
+  );
+}
 
 export function Landing() {
   const store = useStore();
-  // Black by default; white mode is remembered on this device.
-  const [light, setLight] = useState(() => {
-    try {
-      return localStorage.getItem('slotted-landing-mode') !== 'dark';
-    } catch {
-      return true;
-    }
-  });
-  const toggleMode = () => setLight((l) => !l);
-  useEffect(() => {
-    try {
-      localStorage.setItem('slotted-landing-mode', light ? 'light' : 'dark');
-    } catch {}
-  }, [light]);
   const kofi = getBusiness('kofi-cuts', store)!;
-  const dir = useResource('directory');
-  const pageRef = useRef<HTMLDivElement>(null);
-  const today = dayStart(Date.now()).getTime();
+  const braids = PHOTOS['adjoa-braids'];
+  const barber = PHOTOS['kofi-cuts'];
 
   return (
-    <div className={`sq${light ? ' is-light' : ''}`} ref={pageRef}>
-      <LandingNav light={light} onToggle={toggleMode} cta={{ label: CTA_LABEL }} />
+    <div className="gx">
+      <Nav />
 
-      <section className="sq-hero" aria-labelledby="hero-h">
-        <div className="sq-hero-copy">
-          <h1 id="hero-h" className="sq-h1">
-            <span>Share one link on social media.</span>
-            <span>Run your bookings on Slotted.</span>
-          </h1>
-          <p className="sq-lede">Clients pick a free time in under a minute, and it lands straight in your calendar.</p>
-          <a href="#kofi-cuts" className="sq-textlink sq-hero-try">Try a sample booking</a>
-          <p className="sq-fine"><b>Built in Accra</b><b>No app for your clients</b><b>We set it up for you</b></p>
+      <section className="gx-hero gx-dark" aria-labelledby="hero-h">
+        {barber && <img className="gx-hero-img" src={barber.src} alt="" aria-hidden="true" />}
+        <span className="gx-bigword" aria-hidden="true">BOOKED</span>
+        <div className="gx-hero-in">
+          <div className="gx-hero-copy gx-rise">
+            <p className="gx-label is-emerald">Online booking for barbers, braiders and nail techs</p>
+            <h1 id="hero-h" className="gx-h1">
+              <span>Share one link on social media.</span>{' '}<span>Run your bookings on Slotted.</span>
+            </h1>
+            <p className="gx-lede">Clients pick a free time in under a minute, and it lands straight in your calendar.</p>
+            <div className="gx-hero-actions">
+              <ActionButton href="#kofi-cuts">Try a sample booking</ActionButton>
+            </div>
+            <ul className="gx-facts">
+              <li>Built in Accra</li>
+              <li>No app for your clients</li>
+              <li>We set it up for you</li>
+            </ul>
+          </div>
+          <div className="gx-rise is-late"><AuthCard /></div>
         </div>
-        <AuthCard />
       </section>
 
-      <section id="clients" className="sq-sec sq-split" aria-labelledby="s-clients">
-        <div className="sq-split-art">
-          <ClientPhoneDemo />
-        </div>
-        <div className="sq-split-copy">
-          <h2 id="s-clients" className="sq-h2">What your clients see</h2>
-          <p className="sq-lede">Your own booking page at slotted.app/your-shop, in your colours. It opens from Instagram, WhatsApp or a QR code on your door.</p>
-          <ul className="sq-points">
-            {CLIENT_POINTS.map((pt) => (
-              <li key={pt.t}><b>{pt.t}</b><span>{pt.d}</span></li>
+      <section id="features" className="gx-sec gx-features" aria-labelledby="s-features">
+        <div className="gx-feat-head">
+          <p className="gx-label">Features</p>
+          <h2 id="s-features" className="gx-h2">Everything to run the chair</h2>
+          <p className="gx-body">The dashboard is built for a busy shop floor: quick to read, one tap to act.</p>
+          <ul className="gx-feat-grid">
+            {FEATURES.map(({ Icon, t }) => (
+              <li key={t}><span className="gx-feat-ic"><Icon size={18} /></span>{t}</li>
             ))}
           </ul>
         </div>
+        <figure className="gx-display">
+          {braids && <img src={braids.src} alt={braids.alt} loading="lazy" decoding="async" />}
+          <figcaption className="gx-glass gx-today">
+            <div className="gx-today-top">
+              <b>Today at Kofi Cuts</b>
+              <span className="gx-live"><i />Booking page live</span>
+            </div>
+            {[['Kofi', 6, 8], ['Elikem', 5, 8], ['Junior', 3, 8]].map(([n, a, b]) => (
+              <div key={n as string} className="gx-bar">
+                <span>{n}</span>
+                <span className="gx-track"><i style={{ width: `${((a as number) / (b as number)) * 100}%` }} /></span>
+                <span className="gx-num">{a} of {b}</span>
+              </div>
+            ))}
+            <p className="gx-today-foot"><span className="gx-dot" />1 new request waiting</p>
+          </figcaption>
+        </figure>
       </section>
 
-      <section id="features" className="sq-sec" aria-labelledby="s-features">
-        <div className="sq-sec-head">
-          <h2 id="s-features" className="sq-h2">Everything to run the chair</h2>
-          <p className="sq-lede">The dashboard is built for a busy shop floor: quick to read, one tap to act.</p>
-        </div>
-        <ul className="sq-feats">
-          {FEATURES.map(({ Icon, t, d }) => (
-            <li key={t} className="sq-feat">
-              <Icon size={20} />
-              <h3>{t}</h3>
-              <p>{d}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section id="examples" className="sq-sec" aria-labelledby="s-demos">
-        <div className="sq-sec-head">
-          <h2 id="s-demos" className="sq-h2">Built for barbers to lash techs</h2>
-        </div>
-        <LoadingRegion loading={dir.state === 'loading'} label="Loading sample businesses">
-        {dir.state === 'error' ? (
-          <LoadError title="Couldn't load the sample businesses" message="Check your internet connection and try again." onRetry={dir.retry} />
-        ) : dir.state === 'loading' ? (
-          <div className="sq-demos">
-            <SkeletonFrame visible={dir.showSkeleton}>
-              {BUSINESSES.map((b) => <BizCardSkeleton key={b.slug} />)}
-            </SkeletonFrame>
-          </div>
-        ) : BUSINESSES.length === 0 ? (
-          <p className="sq-empty">No sample businesses to show yet.</p>
-        ) : (
-        <div className="sq-demos">
-          {BUSINESSES.map((b0) => {
-            const b = getBusiness(b0.slug, store)!;
-            const o = openState(b);
-            return (
-              <a key={b.slug} className="sq-demo" href={`#${b.slug}`} style={brandVars(b.brand)}>
-                {PHOTOS[b.slug] ? (
-                  <span className="sq-demo-art has-photo">
-                    <img src={PHOTOS[b.slug].src} alt={PHOTOS[b.slug].alt} loading="lazy" decoding="async" />
-                  </span>
-                ) : (
-                  <span className="sq-demo-art">
-                    <TradeMark trade={b.trade} size={64} />
-                  </span>
-                )}
-                <b>{b.name}</b>
-                <span>{b.tradeLabel}, {b.area}</span>
-                <small className={o.open ? 'is-open' : ''}>{o.text}</small>
-              </a>
-            );
-          })}
-        </div>
-        )}
-        </LoadingRegion>
-      </section>
-
-      <section id="pricing" className="sq-sec sq-setup" aria-labelledby="s-pricing">
-        <div className="sq-sec-head">
-          <h2 id="s-pricing" className="sq-h2">Simple pricing, set up for you</h2>
-          <p className="sq-lede">We are onboarding shops one at a time. Tell us about your business on WhatsApp and we will quote a simple monthly price before anything is set up.</p>
-        </div>
-        <div className="sq-setup-body">
-          <ol className="sq-setup-steps">
-            {SETUP_STEPS.map((st) => (
-              <li key={st.t}>
-                <h3>{st.t}</h3>
-                <p>{st.d}</p>
+      <section id="clients" className="gx-sec gx-block gx-dark" aria-labelledby="s-clients">
+        <div className="gx-block-copy">
+          <p className="gx-label is-emerald">For your clients</p>
+          <h2 id="s-clients" className="gx-h2">Booked in under a minute</h2>
+          <p className="gx-lede">Your own page at slotted.app/your-shop, in your colours. No app and no account for your clients.</p>
+          <ol className="gx-steps">
+            {CLIENT_STEPS.map((s, i) => (
+              <li key={s.t} className="gx-glass">
+                <span className="gx-step-n">{String(i + 1).padStart(2, '0')}</span>
+                <div><b>{s.t}</b><p>{s.d}</p></div>
               </li>
             ))}
           </ol>
-          <div className="sq-setup-card">
+        </div>
+        <figure className="gx-window-stage">
+          <div className="gx-window">
+            <div className="gx-window-bar"><i /><i /><i /><span>slotted.app/dashboard</span></div>
+            <div className="gx-window-body"><HeroDashboard biz={kofi} dayCount={4} /></div>
+          </div>
+          <p className="gx-glass gx-snippet">Ama Mensah booked a skin fade, 10:45 am</p>
+          <p className="gx-bounce"><span className="gx-dot" />New booking</p>
+          <figcaption className="sr-only">The owner dashboard showing Kofi Cuts' week, with a new online booking arriving.</figcaption>
+        </figure>
+      </section>
+
+      <section id="examples" className="gx-sec" aria-labelledby="s-examples">
+        <div className="gx-sec-head">
+          <p className="gx-label">Examples</p>
+          <h2 id="s-examples" className="gx-h2">Built for barbers to lash techs</h2>
+        </div>
+        <ul className="gx-bento">
+          {BUSINESSES.map((b0) => {
+            const b = getBusiness(b0.slug, store)!;
+            const o = openState(b);
+            const ph = PHOTOS[b.slug];
+            return (
+              <li key={b.slug} className="gx-card">
+                <div className="gx-card-img">
+                  {ph ? <img src={ph.src} alt={ph.alt} loading="lazy" decoding="async" /> : <span className="gx-card-mark"><TradeMark trade={b.trade} size={64} /></span>}
+                  <h3>{b.name}</h3>
+                </div>
+                <div className="gx-card-body">
+                  <p>{b.tradeLabel}, {b.area}</p>
+                  <p className={`gx-open${o.open ? ' is-open' : ''}`}>{o.text}</p>
+                  <ActionButton href={`#${b.slug}`} tone="dark" wide>Try a sample booking</ActionButton>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section id="pricing" className="gx-sec gx-pricing" aria-labelledby="s-pricing">
+        <div className="gx-sec-head">
+          <p className="gx-label">Pricing</p>
+          <h2 id="s-pricing" className="gx-h2">Simple pricing, set up for you</h2>
+          <p className="gx-body">We are onboarding shops one at a time. We quote a simple monthly price on WhatsApp before anything is set up.</p>
+        </div>
+        <div className="gx-card gx-price">
+          <div className="gx-card-img is-short">
+            {barber && <img src={barber.src} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
             <h3>Done-for-you setup</h3>
-            <ul>
-              <li>Your booking page with services, prices and staff</li>
-              <li>Owner dashboard with your week on one screen</li>
-              <li>QR sticker for your door or mirror</li>
-              <li>Help adding the link to Instagram and WhatsApp</li>
+          </div>
+          <div className="gx-card-body">
+            <ul className="gx-checks">
+              {SETUP_INCLUDES.map((t) => <li key={t}><IconCheck size={16} />{t}</li>)}
             </ul>
-            <p className="sq-setup-price">Price on WhatsApp, before setup</p>
-            {WA_HREF ? (
-              <a href={WA_HREF} target="_blank" rel="noreferrer" className="sq-btn sq-btn-white sq-btn-lg">Message us on WhatsApp</a>
-            ) : SHOW_PLACEHOLDERS ? (
-              <span className="sq-placeholder sq-placeholder-btn">Your WhatsApp button goes here (set SALES_WHATSAPP)</span>
-            ) : null}
+            <p className="gx-price-note">Price on WhatsApp, before setup</p>
+            {WA_HREF
+              ? <ActionButton href={WA_HREF} tone="dark" wide>Message us on WhatsApp</ActionButton>
+              : <ActionButton onClick={() => openAuth('signup')} tone="dark" wide>{CTA_LABEL}</ActionButton>}
           </div>
         </div>
       </section>
 
-      {TESTIMONIALS.length > 0 && (
-        <section id="stories" className="sq-sec" aria-labelledby="s-stories">
-          <div className="sq-sec-head">
-            <h2 id="s-stories" className="sq-h2">What shop owners say</h2>
-          </div>
-          <ul className="sq-quotes">
-            {TESTIMONIALS.length > 0
-              ? TESTIMONIALS.map((t) => (
-                  <li key={t.name} className="sq-quote">
-                    <blockquote>{t.quote}</blockquote>
-                    {t.result && <p className="sq-quote-result">{t.result}</p>}
-                    <p className="sq-quote-by"><b>{t.name}</b>, {t.shop}</p>
-                  </li>
-                ))
-              : [1].map((n) => (
-                  <li key={n} className="sq-quote sq-placeholder">
-                    <p>Real quotes from shop owners go here: their name, their shop and one result, such as fewer no-shows or less time on WhatsApp.</p>
-                  </li>
-                ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="sq-final">
-        <h2 className="sq-h2">Let clients book themselves</h2>
-        <p className="sq-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
-        <div className="sq-ctas">
-          <MainCta />
-          <button className="sq-textlink" onClick={() => openAuth('login')}>Log in</button>
+      <section className="gx-sec gx-final gx-dark" aria-labelledby="s-final">
+        <span className="gx-bigword is-final" aria-hidden="true">SLOTTED</span>
+        <p className="gx-label is-emerald">Get started</p>
+        <h2 id="s-final" className="gx-h2">Let clients book themselves</h2>
+        <p className="gx-lede">Send us your price list and opening hours. Clients start booking themselves, and you get your evenings back.</p>
+        <div className="gx-final-actions">
+          <ActionButton onClick={() => openAuth('signup')}>{CTA_LABEL}</ActionButton>
+          <button type="button" className="gx-textlink" onClick={() => openAuth('login')}>Log in</button>
         </div>
       </section>
 
-
-      <footer className="sq-foot">
-        <div className="sq-foot-top">
-          <div className="sq-foot-brand">
-            <span className="sq-logo">Slotted</span>
+      <footer className="gx-foot">
+        <div className="gx-foot-top">
+          <div>
+            <span className="gx-logo is-dark">Slotted</span>
             <p>Online booking for barbers, braiders, and nail and lash techs.</p>
           </div>
-          <nav className="sq-foot-cols" aria-label="Footer">
+          <nav className="gx-foot-cols" aria-label="Footer">
             <div>
               <h3>Product</h3>
               <ul>
-                <li><button onClick={() => goTo('features')}>Features</button></li>
-                <li><button onClick={() => goTo('pricing')}>Pricing</button></li>
+                <li><button type="button" onClick={() => goTo('features')}>Features</button></li>
+                <li><button type="button" onClick={() => goTo('pricing')}>Pricing</button></li>
               </ul>
             </div>
             <div>
               <h3>For shops</h3>
               <ul>
-                <li><button onClick={() => openAuth('login')}>Log in</button></li>
+                <li><button type="button" onClick={() => openAuth('login')}>Log in</button></li>
                 <li><a href="#kofi-cuts">Try a sample booking</a></li>
-                <li><button onClick={() => goTo('examples')}>Examples</button></li>
+                <li><button type="button" onClick={() => goTo('examples')}>Examples</button></li>
               </ul>
             </div>
             {(WA_HREF || SALES_INSTAGRAM) && (
@@ -251,7 +273,7 @@ export function Landing() {
             )}
           </nav>
         </div>
-        <div className="sq-foot-bottom">
+        <div className="gx-foot-bottom">
           <p>© {new Date().getFullYear()} Slotted. Made in Accra.</p>
           <p>Shops and bookings shown on this page are examples.</p>
         </div>
