@@ -2069,6 +2069,24 @@ button.nav-signin { padding: 0 10px; font-size: 15px; font-weight: 500; }
 @keyframes sl-fresh { 0%, 100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0); } 50% { box-shadow: 0 0 0 4px rgb(52 211 153 / 0.45); } }
 @media (prefers-reduced-motion: reduce) { .slcal .sl-ev.is-fresh { animation: none; box-shadow: 0 0 0 2px #34d399; } }
 
+/* Day and week: a booking block wraps its name and service to the block's height
+   instead of cutting them off on one line. */
+.slcal:not(.is-month) .sl-ev { overflow: hidden; }
+.slcal:not(.is-month) .sl-ev .flex-col > [class*='whitespace-nowrap'] + [class*='whitespace-nowrap'] { white-space: normal; overflow-wrap: break-word; line-height: 1.3; }
+.slcal .sl-ev .is-clamped { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0 !important; }
+/* Short bookings put time and name side by side: keep them on one line, ending in an ellipsis. */
+.slcal .sl-ev [class*='whitespace-nowrap'] { text-overflow: ellipsis; }
+.slcal:not(.is-month) .sl-ev .flex-row { min-width: 0; }
+.slcal:not(.is-month) .sl-ev .flex-row > [class*='whitespace-nowrap'] { flex-shrink: 1; min-width: 0; }
+.slcal:not(.is-month) .sl-ev .flex-row > [class*='whitespace-nowrap'] + [class*='whitespace-nowrap'] { flex-shrink: 100; }
+/* Month on a phone: a day is too narrow for names, so each booking is a short bar in
+   its colour (pending stays dashed). Tapping the day opens it. */
+@media (max-width: 600px) {
+  .slcal.is-month .sl-ev { height: 5px; margin: 3px 4px 0; padding: 0; border-radius: 3px; background: var(--fc-event-color) !important; overflow: hidden; }
+  .slcal.is-month .sl-ev > * { display: none; }
+  .slcal.is-month .sl-ev.is-pending { background: transparent !important; outline-offset: -1px; outline-width: 1px; }
+}
+
 .dash input[type="checkbox"] { accent-color: #10b981; }
 /* The calendar fills the panel: an absolutely placed box gives FullCalendar a real height */
 .slcal-wrap { position: relative; flex: 1; min-height: 520px; }

@@ -182,7 +182,18 @@ export function BookingPage({ slug }: { slug: string }) {
   }, [slots]);
 
   useEffect(() => {
-    stripRef.current?.querySelector<HTMLElement>('.day.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Keep the chosen day clear of the faded edges. Scroll only the strip, never the page
+    // (scrollIntoView also nudged the strip a few pixels, which faded the first day).
+    const strip = stripRef.current;
+    const chip = strip?.querySelector<HTMLElement>('.day.is-on');
+    if (!strip || !chip) return;
+    const EDGE = 52; // the width of the fade at each end
+    const x = chip.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
+    let to = strip.scrollLeft;
+    if (x - EDGE < strip.scrollLeft) to = x - EDGE;
+    else if (x + chip.offsetWidth + EDGE > strip.scrollLeft + strip.clientWidth) to = x + chip.offsetWidth + EDGE - strip.clientWidth;
+    to = Math.max(0, Math.min(to, strip.scrollWidth - strip.clientWidth));
+    if (Math.abs(to - strip.scrollLeft) > 1) strip.scrollTo({ left: to, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [day]);
 
   const pickDay = (d: number) => {

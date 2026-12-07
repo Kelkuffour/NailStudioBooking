@@ -474,6 +474,68 @@ await task('T23 Client demo stays off the Slotted landing page', async () => {
   await ctx.close();
 });
 
+await task('T24 Booking day strip: the chosen day is never under the faded edge, and picking a day does not scroll the page', async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 860 }]) {
+    const { ctx, page } = await fresh(viewport);
+    await page.goto(URL + '#haizel-luxe-studio');
+    await page.click('.svc-btn >> nth=2');
+    await page.waitForSelector('.slot');
+    const faded = () => page.evaluate(() => {
+      const s = document.querySelector('.day-strip'); const d = s.querySelector('.day.is-on');
+      const sr = s.getBoundingClientRect(), dr = d.getBoundingClientRect();
+      return (s.classList.contains('fade-l') && dr.left < sr.left + 48) || (s.classList.contains('fade-r') && dr.right > sr.right - 48);
+    });
+    expect(!(await faded()), `first day is faded at ${viewport.width}px`);
+    await page.click('.day-strip-wrap .icon-btn >> nth=1');
+    await page.waitForTimeout(500);
+    const y = await page.evaluate(() => scrollY);
+    for (const i of [5, 0]) {
+      await page.click(`.day:not([disabled]) >> nth=${i}`);
+      await page.waitForTimeout(600);
+      expect(!(await faded()), `chosen day ${i} is faded at ${viewport.width}px`);
+    }
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y) < 2, 'picking a day scrolled the page');
+    await ctx.close();
+  }
+});
+
+await task('T25 Owner calendar: bookings never overlap or spill text; phone month shows bars, not cut names', async () => {
+  const { ctx, page } = await fresh({ width: 1366, height: 900 });
+  await page.goto(URL + '#dashboard');
+  await page.waitForSelector('.slcal .sl-ev');
+  await page.locator('select:has(option[value="week"])').first().selectOption('week');
+  await page.waitForTimeout(800);
+  const check = () => page.evaluate(() => {
+    const evs = [...document.querySelectorAll('.slcal .sl-ev')];
+    const r = evs.map((e) => e.getBoundingClientRect());
+    let overlap = 0;
+    for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right - 2 && r[j].left < r[i].right - 2 && r[i].top < r[j].bottom - 2 && r[j].top < r[i].bottom - 2) overlap++;
+    let spill = 0;
+    for (const e of evs) {
+      const er = e.getBoundingClientRect();
+      for (const t of e.querySelectorAll('[class*="whitespace-nowrap"]')) {
+        const s = getComputedStyle(t); if (s.display === 'none') continue;
+        const tr = t.getBoundingClientRect();
+        if (tr.right > er.right + 1 || tr.bottom - parseFloat(s.paddingBottom) > er.bottom + 1) spill++;
+      }
+    }
+    return { overlap, spill, n: evs.length };
+  });
+  const w = await check();
+  expect(w.n > 10, 'week has no bookings to check');
+  expect(w.overlap === 0, `${w.overlap} bookings drawn on top of each other`);
+  expect(w.spill === 0, `${w.spill} booking labels spill out of their block`);
+  await ctx.close();
+  const m = await fresh({ width: 390, height: 844 });
+  await m.page.goto(URL + '#dashboard');
+  await m.page.waitForSelector('.slcal .sl-ev');
+  await m.page.locator('select:has(option[value="month"])').first().selectOption('month');
+  await m.page.waitForTimeout(800);
+  const bars = await m.page.evaluate(() => [...document.querySelectorAll('.slcal .sl-ev')].every((e) => e.getBoundingClientRect().height <= 6 && !e.innerText.trim().length || getComputedStyle(e.firstElementChild).display === 'none'));
+  expect(bars, 'phone month view still prints names in day cells');
+  await m.ctx.close();
+});
+
 await browser.close();
 server.close();
 const w = Math.max(...results.map((r) => r[1].length));

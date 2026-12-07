@@ -32,6 +32,29 @@ type Props = {
   scrollMins?: number;
 };
 
+// In day and week views a booking's name wraps inside its block. Show only the whole lines
+// that fit, ending in an ellipsis, so no line is cut in half at the bottom of a short block.
+function fitEvents(root: HTMLElement) {
+  for (const ev of root.querySelectorAll<HTMLElement>('.sl-ev')) {
+    const col = ev.querySelector<HTMLElement>('.flex-col');
+    const title = col?.children[1] as HTMLElement | undefined;
+    if (!col || !title) continue;
+    title.style.removeProperty('-webkit-line-clamp');
+    title.classList.remove('is-clamped');
+    const cs = getComputedStyle(title);
+    const lh = parseFloat(cs.lineHeight) || 16;
+    const room = ev.getBoundingClientRect().bottom - title.getBoundingClientRect().top - parseFloat(cs.paddingTop) - 2;
+    const lines = Math.floor(room / lh + 0.05);
+    if (title.scrollHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) <= lines * lh + 1) continue;
+    title.classList.add('is-clamped');
+    if (lines < 1) title.style.setProperty('display', 'none');
+    else {
+      title.style.removeProperty('display');
+      title.style.setProperty('-webkit-line-clamp', String(lines));
+    }
+  }
+}
+
 export function FullCal(props: Props) {
   const el = useRef<HTMLDivElement>(null);
   const cal = useRef<any>(null);
@@ -45,6 +68,14 @@ export function FullCal(props: Props) {
 
   useEffect(() => {
     if (!el.current) return;
+    const root = el.current;
+    let raf = 0;
+    const fit = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => fitEvents(root));
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(root);
     const c = new Calendar(el.current, {
       plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin, breezyTheme],
       views: { timeGridN: { type: 'timeGrid', duration: { days: props.dayCount || 3 } } },
@@ -59,11 +90,14 @@ export function FullCal(props: Props) {
       snapDuration: '00:15:00',
       expandRows: true,
       dayMaxEvents: 3,
+      // Bookings at the same time sit side by side, never on top of each other's text.
+      slotEventOverlap: false,
       editable: true,
       eventDurationEditable: false,
       eventTimeFormat: { hour: 'numeric', minute: '2-digit', meridiem: 'short' },
       slotHeaderFormat: { hour: 'numeric', meridiem: 'short' },
       scrollTime: hhmm(props.scrollMins ?? Math.max(minOpen, Math.min(new Date().getHours() * 60 - 60, maxClose - 240))),
+      eventDidMount: fit,
       eventClick: (info: any) => {
         info.jsEvent?.preventDefault();
         const b = latest.current.bookings.find((x) => x.id === info.event.id);
@@ -95,6 +129,8 @@ export function FullCal(props: Props) {
     c.render();
     cal.current = c;
     return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
       c.destroy();
       cal.current = null;
     };

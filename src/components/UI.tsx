@@ -215,8 +215,9 @@ export function useEdgeFade(ref: React.RefObject<HTMLElement | null>, deps: unkn
     if (!el) return;
     const update = () => {
       const max = el.scrollWidth - el.clientWidth;
-      el.classList.toggle('fade-l', el.scrollLeft > 2);
-      el.classList.toggle('fade-r', el.scrollLeft < max - 2);
+      // A few pixels of scroll is not "more to see": only fade once a real step is hidden.
+      el.classList.toggle('fade-l', el.scrollLeft > 8);
+      el.classList.toggle('fade-r', el.scrollLeft < max - 8);
     };
     update();
     el.addEventListener('scroll', update, { passive: true });
