@@ -26,12 +26,12 @@ function App() {
   const hash = useHash();
   useEffect(() => {
     window.scrollTo(0, 0);
-    const b = BUSINESSES.find((x) => x.slug === hash);
+    const b = BUSINESSES.find((x) => x.slug === (hash || HOME_ROUTE));
     document.title = hash.startsWith('dashboard') ? 'Slotted dashboard' : b ? `Book ${b.name}` : 'Slotted booking';
   }, [hash]);
   let page: React.ReactNode;
-  // #dashboard/<slug> opens the dashboard on that business (used for client demos).
-  if (hash === 'dashboard' || hash.startsWith('dashboard/')) page = <Dashboard initialSlug={BUSINESSES.find((b) => `dashboard/${b.slug}` === hash)?.slug} />;
+  // #dashboard-<slug> opens the dashboard on that business (used for client demos).
+  if (hash === 'dashboard' || hash.startsWith('dashboard-')) page = <Dashboard initialSlug={BUSINESSES.find((b) => `dashboard-${b.slug}` === hash)?.slug} />;
   else if (hash.startsWith('t-')) page = <TicketPage code={hash.slice(2)} />;
   else if (BUSINESSES.some((b) => b.slug === hash)) page = <BookingPage key={hash} slug={hash} />;
   else if (!hash && HOME_ROUTE) page = <BookingPage key={HOME_ROUTE} slug={HOME_ROUTE} />;

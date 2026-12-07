@@ -22,7 +22,7 @@ See `HCI-REVIEW.md` for the usability review, the open issues and the real-user 
 
 ## Client demo: Haizel Luxe Studio (branch `client/haizel-luxe-studio`)
 A pitch demo for a nail studio in Ghana. It runs on sample data only: no accounts, no payments, no real WhatsApp number.
-- Booking page `#haizel-luxe-studio`, her dashboard `#dashboard/haizel-luxe-studio`. It's not listed on the Slotted landing page.
+- Booking page `#haizel-luxe-studio`, her dashboard `#dashboard-haizel-luxe-studio`. It's not listed on the Slotted landing page.
 - `SLOTTED_HOME=haizel-luxe-studio npm run build` makes the page open straight on her booking page (for the link you send her).
 - Main service prices come from her price list. **Durations, opening hours, area, shapes and add-on prices are sample values** (see `src/data.ts`). She can change hours and services in the dashboard Settings.
 - Clients add a shape and design add-ons. The running total and the extra time feed into the free times. The six booking policies and the deposit note show before confirming, with a required "I've read the policies" tick box.

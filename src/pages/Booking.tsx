@@ -235,7 +235,7 @@ export function BookingPage({ slug }: { slug: string }) {
       <OfflineBar text="You're offline. You can look around, but booking needs a connection." />
       {biz.sample && (
         <p className="demo-bar">
-          Demo with sample times and prices. Nothing is booked or paid. <a href={`#dashboard/${biz.slug}`}>See {biz.owner}'s dashboard</a>
+          Demo with sample times and prices. Nothing is booked or paid. <a href={`#dashboard-${biz.slug}`}>See {biz.owner}'s dashboard</a>
         </p>
       )}
       <div className="bk-grid">
