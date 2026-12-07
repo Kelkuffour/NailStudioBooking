@@ -464,7 +464,10 @@ a { color: inherit; }
   .dash-main { padding-bottom: 0; height: 100dvh; overflow: hidden; }
   .dash-main > .page-pad { overflow-y: auto; max-width: none; padding: 28px 32px 48px; }
   .dash-main > .page-pad > * { max-width: 1100px; }
-  .topbar { padding: 14px 24px; flex-wrap: nowrap; }
+  /* The top bar floats like the rail: a frosted, see-through card. */
+  .topbar { padding: 12px 16px 12px 20px; flex-wrap: nowrap; margin: 12px 16px 0; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in oklch, var(--card) 68%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 1px 2px rgb(9 9 11 / 0.04), 0 12px 32px -10px rgb(9 9 11 / 0.14); }
+  .rail { background: color-mix(in oklch, var(--card) 68%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); }
+  .sched-side { margin-top: 12px; border-top: 1px solid var(--line); border-top-right-radius: 20px; }
   .sched { grid-template-columns: 250px minmax(0, 1fr); background: var(--paper); transition: grid-template-columns 0.25s var(--ease); }
   .sched.is-side-off { grid-template-columns: 0px minmax(0, 1fr); }
   .sched-side { overflow-x: hidden; overflow-y: auto; border-right: 1px solid var(--line); background: var(--card); transition: border-color 0.25s; }
