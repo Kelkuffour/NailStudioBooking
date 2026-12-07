@@ -2,8 +2,10 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Booking, Business, Staff } from '../data';
 import { dayStart } from '../data';
 import { minsOf, timeStr, clock, WEEKDAYS, sameDay } from '../lib/time';
+import { usePinchZoom } from '../lib/pinch';
 
-export const HOUR = 76;
+export const HOUR_DEFAULT = 76;
+export const HOUR = HOUR_DEFAULT;
 
 function range(biz: Business) {
   const hs = Object.values(biz.hours).filter(Boolean) as [number, number][];
@@ -51,6 +53,8 @@ export function WeekGrid({
   focusMins,
   embedded,
   staffCols,
+  hourPx,
+  onHourPx,
 }: {
   biz: Business;
   days: number[];
@@ -62,7 +66,10 @@ export function WeekGrid({
   focusMins?: number; // scroll so this time of day is in view
   embedded?: boolean; // inside a marketing picture: never scroll the page
   staffCols?: Staff[]; // day view: one column per staff member instead of one per day
+  hourPx?: number | null; // height of one hour (pinch to zoom); defaults to HOUR
+  onHourPx?: (px: number) => void;
 }) {
+  const HOUR = hourPx || HOUR_DEFAULT;
   // Columns: one per day (week view), or one per staff member on a single day (day view).
   const cols = staffCols
     ? staffCols.map((st) => ({ key: st.id, day: days[0], staff: st as Staff | undefined }))
@@ -70,6 +77,19 @@ export function WeekGrid({
   const [h0, h1] = range(biz);
   const hours = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
   const scroller = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  usePinchZoom(root, {
+    value: hourPx ?? null,
+    onChange: (v) => onHourPx?.(v),
+    content: () => scroller.current?.querySelector<HTMLElement>('.wk-inner') || null,
+    hours: onHourPx ? h1 - h0 : 0,
+    // Whole day in the grid's own scroll box where it has one, else about a phone screen's worth.
+    min: () => {
+      const sc = scroller.current;
+      const box = sc && getComputedStyle(sc).overflowY !== 'visible' && sc.clientHeight < sc.scrollHeight ? sc.clientHeight : innerHeight - 160;
+      return Math.max(20, box / (h1 - h0));
+    },
+  });
   const nowMins = minsOf(now);
   const showNow = days.some((d) => sameDay(d, now)) && nowMins >= h0 * 60 && nowMins <= h1 * 60;
   const nowTop = ((nowMins - h0 * 60) / 60) * HOUR;
@@ -99,7 +119,7 @@ export function WeekGrid({
   const svcOf = (id: string) => biz.services.find((s) => s.id === id);
 
   return (
-    <div className={`wk${cols.length === 1 ? ' is-day' : ''}${staffCols ? ' is-staff' : ''}`} style={{ ['--cols' as any]: cols.length }}>
+    <div ref={root} className={`wk${cols.length === 1 ? ' is-day' : ''}${staffCols ? ' is-staff' : ''}`} style={{ ['--cols' as any]: cols.length }}>
       <div className="wk-head">
         <div className="wk-tz">{tz}</div>
         {cols.map(({ key, day: d, staff }) => {

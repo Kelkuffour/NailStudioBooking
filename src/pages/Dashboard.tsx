@@ -5,6 +5,7 @@ import { useStore, getBusiness, setStatus, addBooking, updateBusiness, resetDemo
 import { addDays, weekStart, dateLong, timeStr, clockStr, durStr, minsOf, prettyPhone, waLink, slotsFor, WEEKDAYS, MONTHS, sameDay, relDay } from '../lib/time';
 import { qrPath } from '../lib/qr';
 import { WeekGrid } from './Schedule';
+import { readZoom } from '../lib/pinch';
 import { FullCal, staffColor } from '../components/FullCal';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekGridSkeleton, RequestsSkeleton, BoardSkeleton, CardsSkeleton } from '../components/Skeleton';
@@ -42,6 +43,8 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   });
   const biz = getBusiness(slug, store)!;
   const [view, setView] = useState<View>('schedule');
+  // Pinch zoom of the day, week and team grids (height of one hour), kept between visits.
+  const [hourPx, setHourPx] = useState<number | null>(readZoom);
   // Calendar views, as in Schedule-X: day (one column per staff member), week, month, plus the board.
   const [mode, setMode] = useState<'day' | 'week' | 'month' | 'team' | 'board'>(() => (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches ? 'week' : 'day'));
   const [anchor, setAnchor] = useState(dayStart(Date.now()).getTime());
@@ -345,9 +348,11 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
                     toast(`${b.client} moved to ${relDay(start, now)}, ${timeStr(start)}`);
                   }}
                   onDay={(d) => { setAnchor(d); setMode('day'); }}
+                  hourPx={hourPx}
+                  onHourPx={setHourPx}
                 />
               ) : mode === 'team' ? (
-                <WeekGrid biz={biz} days={[anchor]} bookings={shown} now={now} fresh={store.fresh} selected={sel?.id} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} staffCols={biz.staff.filter((st) => !staffOff.includes(st.id))} />
+                <WeekGrid biz={biz} days={[anchor]} bookings={shown} now={now} fresh={store.fresh} selected={sel?.id} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} staffCols={biz.staff.filter((st) => !staffOff.includes(st.id))} hourPx={hourPx} onHourPx={setHourPx} />
               ) : (
                 <Board biz={biz} list={shown.filter((b) => b.start >= ws && b.start < addDays(ws, 7))} fresh={store.fresh} now={now} onPick={(b, el) => setSel({ id: b.id, rect: el.getBoundingClientRect() })} act={act} />
               )}

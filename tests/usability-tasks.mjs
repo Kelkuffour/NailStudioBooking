@@ -536,6 +536,41 @@ await task('T25 Owner calendar: bookings never overlap or spill text; phone mont
   await m.ctx.close();
 });
 
+await task('T26 Phone: pinch the day and team calendars to fit more bookings, spread to zoom in; the page itself never zooms', async () => {
+  for (const mode of ['day', 'team']) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'Africa/Accra' });
+    await ctx.addInitScript(() => localStorage.setItem('slotted-latency', '0'));
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(NOW);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(URL + '#dashboard');
+    await page.waitForSelector('.cal-mode, select');
+    await page.locator(`select:has(option[value="${mode}"])`).first().selectOption(mode);
+    await page.waitForTimeout(800);
+    await page.evaluate(() => scrollTo(0, 330));
+    const cdp = await ctx.newCDPSession(page);
+    const pinch = async (from, to) => {
+      const pts = (d) => [{ x: 200, y: 380 - d / 2, id: 1 }, { x: 200, y: 380 + d / 2, id: 2 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(from) });
+      for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(from + ((to - from) * i) / 12) }); await page.waitForTimeout(30); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(500);
+    };
+    const sel = mode === 'team' ? '.wk .blk' : '.slcal .sl-ev';
+    const onScreen = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight - 80; }).length, sel);
+    const height = () => page.evaluate((m) => (m === 'team' ? document.querySelector('.wk-inner') : [...document.querySelectorAll('.slcal *')].filter((n) => ['auto', 'scroll'].includes(getComputedStyle(n).overflowY) && n.querySelector('[data-time]'))[0]?.firstElementChild).getBoundingClientRect().height, mode);
+    const n0 = await onScreen(), h0 = await height();
+    await pinch(200, 50);
+    const n1 = await onScreen(), h1 = await height();
+    expect(h1 < h0 * 0.8 && n1 > n0, `${mode}: pinching in did not fit more bookings (${n0}→${n1}, ${Math.round(h0)}→${Math.round(h1)}px)`);
+    await pinch(50, 260);
+    expect((await height()) > h0 * 1.5, `${mode}: spreading did not zoom in`);
+    expect((await page.evaluate(() => visualViewport.scale)) === 1, `${mode}: the page zoomed instead of the calendar`);
+    expect(Number(await page.evaluate(() => localStorage.getItem('slotted-zoom'))) > 0, 'zoom is not remembered');
+    await ctx.close();
+  }
+});
+
 await browser.close();
 server.close();
 const w = Math.max(...results.map((r) => r[1].length));

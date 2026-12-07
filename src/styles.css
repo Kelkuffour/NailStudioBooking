@@ -2172,3 +2172,11 @@ button.nav-signin { padding: 0 10px; font-size: 15px; font-weight: 500; }
 @media (min-width: 900px) {
   .theme-haizel-luxe-studio .bk-side { border-color: var(--line); }
 }
+
+/* Pinch to zoom the day, week and team grids on a phone: the browser keeps one-finger
+   scrolling, and two fingers zoom the hours instead of the page. */
+.slcal-wrap:not(.is-month), .dash .wk { touch-action: pan-x pan-y; }
+.is-pinching { user-select: none; -webkit-user-select: none; }
+/* FullCalendar won't make a row shorter than its time label. Let the label hang out of
+   its row instead, so zooming out can fit the whole day. */
+.slcal [data-time] > div { height: 1px; overflow: visible; }

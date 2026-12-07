@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 // FullCalendar v7, built from source by scripts/build-fullcalendar.mjs (see vendor/fullcalendar/LICENSES.md)
 import { Calendar, dayGridPlugin, timeGridPlugin, interactionPlugin, breezyTheme } from '../../vendor/fullcalendar/fullcalendar.js';
 import type { Booking, Business } from '../data';
+import { usePinchZoom } from '../lib/pinch';
 
 // The owner's calendar. Our own toolbar drives it (view, date); FullCalendar draws the grid,
 // handles clicks and lets the owner drag a booking to a new time.
@@ -30,7 +31,21 @@ type Props = {
   dayCount?: number;
   /** Minutes after midnight to scroll to first; defaults to about an hour before now. */
   scrollMins?: number;
+  /** Height of one hour in day and week views (pinch to zoom); null fits the grid to the panel. */
+  hourPx?: number | null;
+  onHourPx?: (px: number) => void;
 };
+
+// The element that scrolls the hours inside FullCalendar's time grid.
+function timeScroller(root: HTMLElement) {
+  let best: HTMLElement | null = null;
+  for (const n of root.querySelectorAll<HTMLElement>('*')) {
+    const oy = getComputedStyle(n).overflowY;
+    // The box that holds the time rows, whether or not the day currently overflows it.
+    if ((oy === 'auto' || oy === 'scroll') && n.querySelector('[data-time]') && (!best || n.scrollHeight > best.scrollHeight)) best = n;
+  }
+  return best;
+}
 
 // In day and week views a booking's name wraps inside its block. Show only the whole lines
 // that fit, ending in an ellipsis, so no line is cut in half at the bottom of a short block.
@@ -40,6 +55,7 @@ function fitEvents(root: HTMLElement) {
     const title = col?.children[1] as HTMLElement | undefined;
     if (!col || !title) continue;
     title.style.removeProperty('-webkit-line-clamp');
+    title.style.removeProperty('display'); // it may have been hidden at a smaller zoom
     title.classList.remove('is-clamped');
     const cs = getComputedStyle(title);
     const lh = parseFloat(cs.lineHeight) || 16;
@@ -48,10 +64,7 @@ function fitEvents(root: HTMLElement) {
     if (title.scrollHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) <= lines * lh + 1) continue;
     title.classList.add('is-clamped');
     if (lines < 1) title.style.setProperty('display', 'none');
-    else {
-      title.style.removeProperty('display');
-      title.style.setProperty('-webkit-line-clamp', String(lines));
-    }
+    else title.style.setProperty('-webkit-line-clamp', String(lines));
   }
 }
 
@@ -60,6 +73,8 @@ export function FullCal(props: Props) {
   const cal = useRef<any>(null);
   const latest = useRef(props);
   latest.current = props;
+  const wrap = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<() => void>(() => {});
 
   const { biz } = props;
   const open = Object.values(biz.hours).filter(Boolean) as [number, number][];
@@ -74,6 +89,7 @@ export function FullCal(props: Props) {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => fitEvents(root));
     };
+    fitRef.current = fit;
     const ro = new ResizeObserver(fit);
     ro.observe(root);
     const c = new Calendar(el.current, {
@@ -87,6 +103,8 @@ export function FullCal(props: Props) {
       allDaySlot: false,
       nowIndicator: true,
       slotDuration: '00:30:00',
+      // 33px per half hour until the owner pinches (the labels no longer set a minimum).
+      slotMinHeight: (props.hourPx || 66) / 2,
       snapDuration: '00:15:00',
       expandRows: true,
       dayMaxEvents: 3,
@@ -145,6 +163,27 @@ export function FullCal(props: Props) {
     else c.gotoDate(new Date(props.date));
   }, [props.mode, props.date]);
 
+  // Pinch on a phone: fingers apart for bigger hours, together to fit more bookings on screen.
+  const timed = !props.dayCount && props.mode !== 'month';
+  usePinchZoom(wrap, {
+    value: props.hourPx ?? null,
+    onChange: (v) => latest.current.onHourPx?.(v),
+    content: () => (el.current && latest.current.mode !== 'month' ? (timeScroller(el.current)?.firstElementChild as HTMLElement) || null : null),
+    scroller: () => (el.current ? timeScroller(el.current) : null),
+    hours: timed && props.onHourPx ? (maxClose - minOpen) / 60 : 0,
+    // Smallest zoom fits the whole day in the panel (FullCalendar stretches rows to fill it).
+    min: () => (el.current ? (timeScroller(el.current)?.clientHeight || 0) / ((maxClose - minOpen) / 60) : 0),
+  });
+  useEffect(() => {
+    const c = cal.current;
+    if (!c || !props.hourPx) return;
+    c.setOption('slotMinHeight', props.hourPx / 2); // slots are 30 minutes
+    // Refit the names once FullCalendar has redrawn at the new height.
+    fitRef.current();
+    const t = [setTimeout(() => fitRef.current(), 80), setTimeout(() => fitRef.current(), 300)];
+    return () => t.forEach(clearTimeout);
+  }, [props.hourPx]);
+
   // Opening hours shape the grid.
   useEffect(() => {
     const c = cal.current;
@@ -192,7 +231,7 @@ export function FullCal(props: Props) {
   }, [sig, biz.slug]);
 
   return (
-    <div className={`slcal-wrap is-${props.mode}`}>
+    <div className={`slcal-wrap is-${props.mode}`} ref={wrap}>
       <div className={`slcal is-${props.mode}`} ref={el} />
     </div>
   );
