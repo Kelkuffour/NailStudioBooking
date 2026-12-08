@@ -94,9 +94,9 @@ await task('C2 Customise: shape and add-ons add up, and the booking keeps them',
   await page.click('dialog.sheet .chip:has-text("Stiletto")');
   await page.check('label.addon:has-text("Chrome") input');
   await page.check('label.addon:has-text("French tips") input');
-  expect((await total()) === 'GH₵240', `total should be 170 + 10 + 30 + 30, got ${await total()}`);
+  expect((await total()) === 'GH₵190', `total should be 170 + 10 + 5 + 5, got ${await total()}`);
   await page.uncheck('label.addon:has-text("French tips") input');
-  expect((await total()) === 'GH₵210', 'removing an add-on should take its price off');
+  expect((await total()) === 'GH₵185', 'removing an add-on should take its price off');
   await page.click('dialog.sheet .dialog-foot .btn.primary');
   await page.waitForSelector('.time-period .chip');
   expect(await page.locator('.dock .btn.primary').isDisabled(), 'could continue without a time');
@@ -105,7 +105,7 @@ await task('C2 Customise: shape and add-ons add up, and the booking keeps them',
   await send(page, 'Elikem Testa', '0241234567');
   await page.waitForSelector('h1:has-text("Request sent")');
   const b = await saved(page, 'Elikem Testa');
-  expect(b.total === 210 && b.extras === 'Stiletto shape, Chrome', `booking did not keep the extras: ${b.total} ${b.extras}`);
+  expect(b.total === 185 && b.extras === 'Stiletto shape, Chrome', `booking did not keep the extras: ${b.total} ${b.extras}`);
   await ctx.close();
 });
 
@@ -173,13 +173,13 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   await page.waitForSelector('.looks .look-card');
   expect(await page.locator('nav.tabbar').count() === 0, 'there should be no bottom bar');
   expect(await page.locator('.looks .look-card').count() === 6, 'the carousel should hold six looks');
-  expect((await page.textContent('.looks .look-card >> nth=0')).includes('GH₵190'), 'Soft French should show its price');
+  expect((await page.textContent('.looks .look-card >> nth=0')).includes('GH₵165'), 'Soft French should show its price');
   await page.click('.looks .look-card >> nth=0');
   await page.waitForSelector('dialog.sheet');
   expect((await page.textContent('dialog.sheet')).includes('Soft French look'), 'the sheet should name the look');
   expect((await page.getAttribute('dialog.sheet button.chip:has-text("Almond")', 'aria-pressed')) === 'true', 'Almond should be picked');
   expect(await page.isChecked('dialog.sheet label.addon:has-text("French tips") input'), 'French tips should be ticked');
-  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵190'), 'running total should be GH₵190');
+  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵165'), 'running total should be GH₵165');
   await page.click('dialog.sheet .dialog-foot .btn.primary');
   await page.waitForSelector('.dock');
   // From the gallery's viewer too, and a stick-on look switches the service tab.
@@ -195,7 +195,7 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   await page.click('dialog .lightbox button:has-text("Book this look")');
   await page.waitForSelector('dialog.sheet');
   expect((await page.textContent('dialog.sheet .option-service')).includes('Stick-ons'), 'Glazed tips is a stick-on set');
-  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵140'), 'Glazed tips should total GH₵140');
+  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵115'), 'Glazed tips should total GH₵115');
   await ctx.close();
 });
 
