@@ -148,6 +148,7 @@ export default function App({start=''}:{start?:string}) {
   const [group,setGroup]=useState(groups[0])
   const [customized,setCustomized]=useState(false)
   const [draftLook,setDraftLook]=useState<number|null>(null)
+  const [howOpen,setHowOpen]=useState(false) // phones: Before you book starts as one line
   const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras]})}
   const [draft,setDraft]=useState<Selection|null>(null)
   const [selection,setSelection]=useState<Selection>({service:0,shape:0,extras:[]})
@@ -248,14 +249,17 @@ export default function App({start=''}:{start?:string}) {
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
         {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
         {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
-        <section className="before-book" aria-labelledby="before-h">
-          <h2 id="before-h">Before you book</h2>
+        <section className={`before-book${howOpen?' open':''}`} aria-label="Before you book">
+          <div className="before-compact"><p><strong>GH₵50 deposit</strong> · Haizel confirms on WhatsApp · Cancel 24 hrs ahead</p><button className="quiet" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(true)}>How booking works <Icon name="arrow" size={15}/></button></div>
+          <div id="before-full" className="before-full">
+          <h2>Before you book</h2>
           <ol className="before-steps">
             <li><strong>Send a request</strong><span>Choose a service and a free time. Nothing to pay yet.</span></li>
             <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
             <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
           </ol>
-          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li></ul><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></div>
+          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li></ul><span className="before-actions"><button className="quiet before-less" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(false)}>Show less</button><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></span></div>
+          </div>
         </section>
         <section className="looks" aria-labelledby="looks-title">
           <div className="looks-head"><h2 id="looks-title">Book a look</h2><button className="quiet" onClick={()=>go('gallery')}>See all <Icon name="arrow" size={15}/></button></div>

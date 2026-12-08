@@ -183,6 +183,12 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   const order = await page.evaluate(() => ['.before-book', '.looks', '.booking-service-list'].map((q) => document.querySelector(q).getBoundingClientRect().top));
   expect(order[0] < order[1] && order[1] < order[2], 'Before you book should come first');
   expect((await page.textContent('.before-book')).includes('GH₵50 deposit'), 'the deposit step should be there');
+  // On a phone it starts as one line; "How booking works" opens the full steps.
+  if (await page.locator('.before-compact').isVisible()) {
+    expect(!(await page.locator('.before-steps').isVisible()), 'phone: steps should start folded');
+    await page.click('.before-compact button');
+    await page.waitForSelector('.before-steps', { state: 'visible' });
+  }
   await page.click('.before-book button:has-text("All policies")');
   await page.waitForSelector('dialog .policy-list');
   expect(await page.locator('dialog .policy-list dt').count() === 7, 'all seven policies should show');

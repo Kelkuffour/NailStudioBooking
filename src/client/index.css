@@ -319,3 +319,16 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .policy-list { display:grid; gap:14px; }
 .policy-list dt { font-weight:600; }
 .policy-list dd { color:var(--muted); margin-top:2px; }
+
+/* Phones: Before you book starts as one line, so the services come sooner; the full steps open on tap */
+.before-compact,.before-less { display:none !important; }
+.before-actions { display:flex; align-items:center; gap:16px; }
+@media(max-width:759px) {
+  .before-book:not(.open) { padding:12px 14px; }
+  .before-book:not(.open) .before-full { display:none; }
+  .before-book:not(.open) .before-compact { display:block !important; }
+  .before-compact p { font-size:14px; color:var(--ink); }
+  .before-compact strong { color:var(--accent); }
+  .before-compact .quiet { font-size:14px; gap:4px; min-height:40px; }
+  .before-book.open .before-less { display:inline-flex !important; }
+}
