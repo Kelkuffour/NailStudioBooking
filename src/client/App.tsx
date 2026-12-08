@@ -121,6 +121,7 @@ export default function App({start=''}:{start?:string}) {
   const days=Array.from({length:14},(_,i)=>today+i*86400000)
   const [page,setPage]=useState<Page>(()=>start.startsWith('t-')?'sent':start==='book'?'studio':window.location.hash==='#gallery'?'gallery':'welcome')
   const [photo,setPhoto]=useState<number|null>(null)
+  const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
   const [group,setGroup]=useState(groups[0])
   const [customized,setCustomized]=useState(false)
   const [draft,setDraft]=useState<Selection|null>(null)
@@ -164,10 +165,10 @@ export default function App({start=''}:{start?:string}) {
   const intro=(title:ReactNode,sub?:string)=><header className="intro"><h1 tabIndex={-1} ref={heading}>{title}</h1>{sub&&<p>{sub}</p>}</header>
   const fields=<div className="fields"><label>Name<input placeholder="Full name" required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" pattern=".*\S.*"/></label><label>Phone<input placeholder="e.g. 024 000 0000" required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" pattern={phonePattern}/></label></div>
   return <>
-    {page==='welcome'?<main className="welcome">
+    {page==='welcome'?<main className={`welcome${leaving?' leaving':''}`}>
       <h1 className="sr-only" ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
       <div className="hero"><Photo/></div>
-      <button className="absolute bottom-[19%] left-1/2 flex min-h-12 min-w-32 -translate-x-1/2 items-center justify-center rounded-none border border-white bg-transparent px-6 text-sm font-semibold text-white focus-visible:outline-white min-[701px]:bottom-[25%] min-[701px]:left-[66%]" onClick={()=>go('studio')}>Book now</button>
+      <button className="absolute bottom-[19%] left-1/2 flex min-h-12 min-w-32 -translate-x-1/2 items-center justify-center rounded-none border border-white bg-transparent px-6 text-sm font-semibold text-white focus-visible:outline-white min-[701px]:bottom-[25%] min-[701px]:left-[66%]" disabled={leaving} onClick={()=>{setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book now</button>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''}`}>
       {page==='studio'&&<>
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>

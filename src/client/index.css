@@ -207,3 +207,16 @@
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms !important; scroll-behavior:auto !important; }
 }
+
+/* Book now: the photo zooms in slowly and fades into the page's background, then the service page appears. */
+.welcome .hero img { transition:transform .75s cubic-bezier(.2,.7,.2,1); }
+.welcome .hero { transition:opacity .55s ease .15s; }
+.welcome.leaving .hero { opacity:0; }
+.welcome.leaving .hero img { transform:scale(1.12); }
+.welcome > button { transition:opacity .25s ease; }
+.welcome.leaving > button { opacity:0; }
+@media(prefers-reduced-motion:reduce) {
+  .welcome .hero img { transition:none; }
+  .welcome.leaving .hero img { transform:none; }
+  .welcome .hero { transition:opacity .15s linear; }
+}
