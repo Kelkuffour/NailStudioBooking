@@ -55,66 +55,69 @@ export function LoadError({ title, message, onRetry }: { title: string; message:
   );
 }
 
-/* ---------- Client booking page ---------- */
+/* ---------- Client booking flow ---------- */
 
-export function BookingPageSkeleton({ services = 5 }: { services?: number }) {
+// The studio page (first screen of the booking flow), shape for shape: name, tagline,
+// open state and area, the WhatsApp pill, then service cards with their Book pills.
+export function FlowHomeSkeleton({ groups = [3, 2] }: { groups?: number[] }) {
   return (
-    <div className="bk-grid">
-      <aside className="bk-side">
-        <header className="biz-head">
-          <div className="cover sk-cover" />
-          <div className="biz-id">
-            <Bone className="logo-chip sk-chip" />
-            <h1 className="biz-name"><SkText w="62%" /></h1>
-            <p className="biz-sub"><SkText w="70%" /></p>
-            <p className="open-state"><SkText w="56%" /></p>
-            <div className="biz-actions">
-              <Bone w={164} h={44} r={12} />
-              <span className="phone-text sk-wrap"><SkText w={150} /></span>
-            </div>
-          </div>
+    <>
+      <main className="fl-page fl-home">
+        <header className="fl-hero">
+          <h1 className="fl-name"><SkText w="78%" /></h1>
+          <p className="fl-tag"><SkText w={230} /></p>
+          <p className="fl-meta"><SkText w={260} /></p>
+          <Bone className="fl-pill" w={190} h={44} r={999} />
         </header>
-        <div className="side-extra">
-          <h2 className="mini-h"><SkText w="40%" /></h2>
-          <dl className="hours">
-            {Array.from({ length: 7 }, (_, i) => (
-              <div key={i}>
-                <dt><SkText w={44} /></dt>
-                <dd><SkText w={140} /></dd>
-              </div>
-            ))}
-          </dl>
-          <p className="fine"><SkText w="92%" /><SkText w="60%" /></p>
-        </div>
-      </aside>
-      <main className="bk-main">
-        <section className="bk-sec">
-          <h2 className="sec-h step-h">
-            <Bone className="step-n sk-round" />
-            <SkText w={150} />
-          </h2>
-          <ul className="svc-list">
-            {Array.from({ length: services }, (_, i) => (
-              <li key={i} className="svc">
-                <div className="svc-btn">
-                  <Bone className="svc-radio sk-round" />
-                  <span className="svc-name"><SkText w={`${[70, 45, 80, 55, 60][i % 5]}%`} /></span>
-                  <span className="svc-dur"><SkText w={48} /></span>
-                  <span className="svc-price"><SkText w={56} /></span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="bk-sec when">
-          <h2 className="sec-h step-h">
-            <Bone className="step-n sk-round" />
-            <SkText w={200} />
-          </h2>
-          <p className="hint"><SkText w="75%" /></p>
+        <section className="fl-sec">
+          <h2 className="fl-h2"><SkText w={120} /></h2>
+          {groups.map((n, g) => (
+            <div key={g} className="fl-group">
+              <h3 className="fl-h3"><SkText w={96} /></h3>
+              <ul className="fl-cards">
+                {Array.from({ length: n }, (_, i) => (
+                  <li key={i} className="fl-card">
+                    <span className="fl-card-txt">
+                      <span className="fl-card-name"><SkText w={`${[62, 48, 70][i % 3]}%`} /></span>
+                      <span className="fl-card-dur"><SkText w={70} /></span>
+                      <span className="fl-card-price"><SkText w={64} /></span>
+                    </span>
+                    <Bone w={66} h={40} r={999} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       </main>
-    </div>
+      <div className="fl-bar">
+        <div className="fl-bar-in">
+          <span className="fl-bar-sum">
+            <span><SkText w={110} /></span>
+            <small><SkText w={80} /></small>
+          </span>
+          <Bone w={132} h={52} r={999} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Free times for a day: rounded time pills under Morning and Afternoon.
+export function SlotsSkeleton() {
+  return (
+    <>
+      {[6, 3].map((n, g) => (
+        <div key={g} className="slot-group">
+          <h3><SkText w={80} /></h3>
+          <div className="slot-row">
+            {Array.from({ length: n }, (_, i) => (
+              <Bone key={i} className="sk-slot" r={999} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -288,19 +291,6 @@ export function CardsSkeleton({ cards = 2 }: { cards?: number }) {
           <Bone h={48} r={10} />
         </section>
       ))}
-    </div>
-  );
-}
-
-/* ---------- Landing: business listing grid ---------- */
-
-export function BizCardSkeleton() {
-  return (
-    <div className="sq-demo sk-demo" aria-hidden="true">
-      <span className="sq-demo-art sk" />
-      <b><SkText w="60%" /></b>
-      <span><SkText w="80%" /></span>
-      <small><SkText w="55%" /></small>
     </div>
   );
 }

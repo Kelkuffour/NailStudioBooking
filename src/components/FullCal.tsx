@@ -27,7 +27,7 @@ type Props = {
   onPick: (b: Booking, el: HTMLElement) => void;
   onMove: (b: Booking, start: number, end: number) => void;
   onDay: (day: number) => void;
-  /** Show this many days from `date` instead of a calendar week (used by the landing preview). */
+  /** Show this many days from `date` instead of a calendar week (a fixed run of days). */
   dayCount?: number;
   /** Minutes after midnight to scroll to first; defaults to about an hour before now. */
   scrollMins?: number;

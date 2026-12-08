@@ -1,4 +1,5 @@
-// Demo data. In the real app these come from Supabase tables:
+// Demo data for Haizel Luxe Studio's booking page and dashboard (sample times and prices).
+// In the real app these come from Supabase tables:
 // businesses, staff, services, bookings, blocks.
 
 export type Tone = 'sky' | 'lilac' | 'mint' | 'peach' | 'rose' | 'sand';
@@ -23,7 +24,7 @@ export type Business = {
   staff: Staff[];
   services: Service[];
   // Client demos (a pitch for one business) use these extras.
-  sample?: boolean; // runs on sample data: no real WhatsApp number, shown as a demo, hidden from the landing page
+  sample?: boolean; // runs on sample data: no real WhatsApp number, shown with a demo notice
   shapes?: Extra[]; // pick one; the first is the default
   addons?: Extra[]; // pick any
   deposit?: number; // non-refundable deposit, taken off the total
@@ -53,79 +54,6 @@ export type Booking = {
 const H = (h: number, m = 0) => h * 60 + m;
 
 export const BUSINESSES: Business[] = [
-  {
-    slug: 'kofi-cuts',
-    name: 'Kofi Cuts',
-    owner: 'Kofi',
-    trade: 'barber',
-    tradeLabel: 'Barbershop',
-    area: 'Osu, Accra',
-    phone: '233241234567',
-    brand: '#FFB81C',
-    autoConfirm: true,
-    hours: { 0: null, 1: [H(9), H(20)], 2: [H(9), H(20)], 3: [H(9), H(20)], 4: [H(9), H(20)], 5: [H(9), H(21)], 6: [H(8), H(21)] },
-    staff: [
-      { id: 'k1', name: 'Kofi', tone: 'sky' },
-      { id: 'k2', name: 'Elikem', tone: 'lilac' },
-      { id: 'k3', name: 'Junior', tone: 'mint' },
-    ],
-    services: [
-      { id: 'ks1', name: 'Skin fade', mins: 45, price: 80 },
-      { id: 'ks2', name: 'Low cut', mins: 30, price: 50 },
-      { id: 'ks3', name: 'Beard trim and line-up', mins: 20, price: 40 },
-      { id: 'ks4', name: 'Fade and beard', mins: 60, price: 110 },
-      { id: 'ks5', name: 'Kids cut', mins: 30, price: 40, note: 'Under 12' },
-    ],
-  },
-  {
-    slug: 'adjoa-braids',
-    name: "Adjoa's Braid Studio",
-    owner: 'Adjoa',
-    trade: 'braids',
-    tradeLabel: 'Hair and braids',
-    area: 'East Legon, Accra',
-    phone: '233201234567',
-    brand: '#D94F8A',
-    autoConfirm: false,
-    hours: { 0: null, 1: null, 2: [H(8), H(19)], 3: [H(8), H(19)], 4: [H(8), H(19)], 5: [H(8), H(19)], 6: [H(7), H(19)] },
-    staff: [
-      { id: 'a1', name: 'Adjoa', tone: 'rose' },
-      { id: 'a2', name: 'Selasi', tone: 'peach' },
-    ],
-    services: [
-      { id: 'as1', name: 'Knotless braids, medium', mins: 240, price: 450 },
-      { id: 'as2', name: 'Cornrows', mins: 90, price: 150 },
-      { id: 'as3', name: 'Wash and silk press', mins: 120, price: 250 },
-      { id: 'as4', name: 'Wig install', mins: 90, price: 200 },
-      { id: 'as5', name: 'Takedown', mins: 60, price: 80 },
-    ],
-  },
-  {
-    slug: 'akua-nails',
-    name: "Akua's Nails and Lashes",
-    owner: 'Akua',
-    trade: 'nails',
-    tradeLabel: 'Nails and lashes',
-    area: 'Spintex, Accra',
-    phone: '233551234567',
-    brand: '#2BA39A',
-    autoConfirm: false,
-    hours: { 0: null, 1: [H(9), H(19)], 2: [H(9), H(19)], 3: [H(9), H(19)], 4: [H(9), H(19)], 5: [H(9), H(20)], 6: [H(8), H(18)] },
-    staff: [
-      { id: 'n1', name: 'Akua', tone: 'mint' },
-      { id: 'n2', name: 'Dzifa', tone: 'lilac' },
-    ],
-    services: [
-      { id: 'ns1', name: 'Gel manicure', mins: 60, price: 120 },
-      { id: 'ns2', name: 'Acrylic full set', mins: 120, price: 250 },
-      { id: 'ns3', name: 'Gel pedicure', mins: 75, price: 150 },
-      { id: 'ns4', name: 'Classic lash extensions', mins: 120, price: 300 },
-      { id: 'ns5', name: 'Lash refill', mins: 60, price: 150, note: 'Within 3 weeks' },
-    ],
-  },
-  // Client demo for Haizel Luxe Studio. Prices for the main services come from her
-  // price list. Times, opening hours, area and add-on prices are SAMPLE values until
-  // she confirms them; she can change hours and services in the dashboard.
   {
     slug: 'haizel-luxe-studio',
     name: 'Haizel Luxe Studio',

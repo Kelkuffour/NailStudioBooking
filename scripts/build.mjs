@@ -10,7 +10,7 @@ const r = await build({
   target: 'es2020',
   write: false,
   jsx: 'automatic',
-  define: { 'process.env.NODE_ENV': '"production"', __HOME__: JSON.stringify(process.env.SLOTTED_HOME || '') },
+  define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
@@ -20,8 +20,8 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Slotted booking</title>
-<meta name="description" content="A booking page and owner dashboard for any small business that runs on appointments.">
+<title>Haizel Luxe Studio booking demo</title>
+<meta name="description" content="Sample booking page and owner dashboard for Haizel Luxe Studio, nails in Accra. Demo data only.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">

@@ -7,8 +7,8 @@ import { useStore, getBusiness, addBooking, freshState } from '../lib/store';
 import { slotsFor, clock, clockStr, minsOf, dateLong, durStr, openState, addDays, WEEKDAYS, MONTHS, type Slot } from '../lib/time';
 import { dayStart, type Booking } from '../data';
 import { LOGOS } from '../logos';
-import { useResource } from '../lib/load';
-import { LoadingRegion, SkeletonFrame, LoadError, BookingPageSkeleton } from '../components/Skeleton';
+import { useResource, type LoadState } from '../lib/load';
+import { LoadingRegion, SkeletonFrame, LoadError, FlowHomeSkeleton, SlotsSkeleton } from '../components/Skeleton';
 import { Sheet, useOnline, OfflineBar, useEdgeFade } from '../components/UI';
 import { IconChevL, IconChevR, IconX, IconPlus, IconCheck, IconPin, IconWhatsApp, IconClock } from '../components/Icons';
 import { money, readMe, writeMe, WaButton, HoursList, groupsOf, priceUp, PrintedTicket, DetailsForm } from './Booking';
@@ -33,6 +33,10 @@ export function BookingFlow({ slug }: { slug: string }) {
   const [made, setMade] = useState<Booking | null>(null);
   // The options sheet works on a draft, so closing it without "Add" changes nothing.
   const [opt, setOpt] = useState<{ id: string; shape: string | null; addons: string[] } | null>(null);
+
+  // Free times come from the server per day (here a simulated fetch): the time step shows
+  // a skeleton for a day not loaded yet, and a day already loaded opens instantly.
+  const dayRes = useResource(`day:${slug}:${day}`);
 
   const base = biz.services.find((s) => s.id === serviceId) || null;
   const price = priceUp(biz, base, shape, addons);
@@ -67,9 +71,11 @@ export function BookingFlow({ slug }: { slug: string }) {
     const i = counts.findIndex((n) => n > 0);
     if (i >= 0 && !counts[days.indexOf(day)]) setDay(days[i]);
   }, [serviceId, price.mins, staff]);
+  // On the time step only: on the review step the send re-checks and explains instead,
+  // so the form never vanishes under the client.
   useEffect(() => {
-    if (slot && !slots.some((s) => s.start === slot.start)) setSlot(null);
-  }, [slots]);
+    if (step === 'time' && slot && !slots.some((s) => s.start === slot.start)) setSlot(null);
+  }, [slots, step]);
 
   const openOptions = (id: string) => {
     const has = !!(biz.shapes?.length || biz.addons?.length);
@@ -97,15 +103,21 @@ export function BookingFlow({ slug }: { slug: string }) {
 
   if (res.state !== 'ready')
     return (
-      <div className="bk">
+      <div className={`bk fl theme-${biz.slug}`} style={brandVars(biz.brand)}>
+        <OfflineBar text="You're offline. You can look around, but booking needs a connection." />
+        {biz.sample && (
+          <p className="demo-bar">
+            Demo with sample times and prices. Nothing is booked or paid. <a href={`#dashboard-${biz.slug}`}>See {biz.owner}'s dashboard</a>
+          </p>
+        )}
         <LoadingRegion loading={res.state === 'loading'} label="Loading booking page">
           {res.state === 'error' ? (
-            <div className="bk-error">
+            <div className="fl-page fl-home">
               <LoadError title="We couldn't load this booking page" message="Check your internet connection and try again." onRetry={res.retry} />
             </div>
           ) : (
             <SkeletonFrame visible={res.showSkeleton}>
-              <BookingPageSkeleton services={biz.services.length} />
+              <FlowHomeSkeleton groups={groupsOf(biz).map(([, l]) => Math.min(l.length, 3))} />
             </SkeletonFrame>
           )}
         </LoadingRegion>
@@ -298,14 +310,14 @@ export function BookingFlow({ slug }: { slug: string }) {
                 ))}
               </div>
             )}
-            <TimePicker biz={biz} days={days} counts={counts} day={day} setDay={(d) => (setDay(d), setSlot(null))} slots={slots} slot={slot} setSlot={setSlot} />
+            <TimePicker biz={biz} days={days} counts={counts} day={day} setDay={(d) => (setDay(d), setSlot(null))} slots={slots} slot={slot} setSlot={setSlot} load={dayRes} />
           </main>
           <Bar
             show
             title={slot ? `${dateLong(slot.start)}, ${clockStr(minsOf(slot.start))}` : `${money(price.total)}${price.onTheDay ? ' + charms' : ''}`}
             sub={slot ? `${base!.name}, ${money(price.total)}` : `${base!.name}, ${durStr(price.mins)}`}
             label="Continue"
-            disabled={!slot}
+            disabled={!slot || dayRes.state !== 'ready'}
             onGo={() => go('review')}
           />
         </>
@@ -502,7 +514,7 @@ function OptionsSheet({ biz, draft, setDraft, isUpdate, onClose, onAdd }: { biz:
   );
 }
 
-function TimePicker({ biz, days, counts, day, setDay, slots, slot, setSlot }: { biz: ReturnType<typeof getBusiness> & {}; days: number[]; counts: number[]; day: number; setDay: (d: number) => void; slots: Slot[]; slot: Slot | null; setSlot: (s: Slot) => void }) {
+function TimePicker({ biz, days, counts, day, setDay, slots, slot, setSlot, load }: { biz: ReturnType<typeof getBusiness> & {}; days: number[]; counts: number[]; day: number; setDay: (d: number) => void; slots: Slot[]; slot: Slot | null; setSlot: (s: Slot) => void; load: { state: LoadState; showSkeleton: boolean; retry: () => void } }) {
   const stripRef = useRef<HTMLDivElement>(null);
   useEdgeFade(stripRef, []);
   // Keep the chosen day clear of the faded ends, scrolling only the strip.
@@ -563,10 +575,16 @@ function TimePicker({ biz, days, counts, day, setDay, slots, slot, setSlot }: { 
         </button>
       </div>
       <p className="sr" aria-live="polite">
-        {slots.length} free {slots.length === 1 ? 'time' : 'times'} on {dateLong(day)}
+        {load.state === 'ready' ? `${slots.length} free ${slots.length === 1 ? 'time' : 'times'} on ${dateLong(day)}` : ''}
       </p>
-      <div className="fl-slots">
-        {groups.length === 0 ? (
+      <LoadingRegion className="fl-slots" loading={load.state === 'loading'} label={`Loading free times for ${dateLong(day)}`}>
+        {load.state === 'error' ? (
+          <LoadError title="We couldn't load the free times" message="Check your internet connection and try again." onRetry={load.retry} />
+        ) : load.state === 'loading' ? (
+          <SkeletonFrame visible={load.showSkeleton}>
+            <SlotsSkeleton />
+          </SkeletonFrame>
+        ) : groups.length === 0 ? (
           <div className="empty">
             <p>No free times left on {dateLong(day)}.</p>
             {nextIdx >= 0 && (
@@ -594,7 +612,7 @@ function TimePicker({ biz, days, counts, day, setDay, slots, slot, setSlot }: { 
             </div>
           ))
         )}
-      </div>
+      </LoadingRegion>
     </>
   );
 }

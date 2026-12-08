@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { BUSINESSES, seedBookings, makeCode, type Booking, type Business } from '../data';
 
-const KEY = 'slotted-demo-v3';
+const KEY = 'slotted-demo-v4'; // v4: Haizel Luxe Studio only
 type State = { bookings: Booking[]; biz: Record<string, Partial<Business>>; fresh: string[] };
 
 function load(): State {

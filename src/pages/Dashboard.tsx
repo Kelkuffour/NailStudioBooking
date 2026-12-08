@@ -16,7 +16,6 @@ import {
 } from '../components/Icons';
 
 type View = 'schedule' | 'requests' | 'share' | 'settings';
-const OWNER_KEY = 'slotted-owner';
 const initials = (n: string) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
 const STATUS_LABEL: Record<Status, string> = { pending: 'New request', confirmed: 'Confirmed', done: 'Done', noshow: 'No-show', cancelled: 'Cancelled' };
 
@@ -29,18 +28,11 @@ function ago(ts: number) {
   return `${Math.round(h / 24)} days ago`;
 }
 
-export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
+export function Dashboard() {
   const store = useStore();
   const now = useNow(30000);
   const wide = useMedia('(min-width: 1024px)');
-  const [slug, setSlug] = useState(() => {
-    if (initialSlug) return initialSlug;
-    try {
-      return localStorage.getItem(OWNER_KEY) || 'kofi-cuts';
-    } catch {
-      return 'kofi-cuts';
-    }
-  });
+  const slug = BUSINESSES[0].slug; // this branch carries only Haizel Luxe Studio
   const biz = getBusiness(slug, store)!;
   const [view, setView] = useState<View>('schedule');
   // Pinch zoom of the day, week and team grids (height of one hour), kept between visits.
@@ -133,9 +125,6 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   };
 
   useEffect(() => {
-    try {
-      localStorage.setItem(OWNER_KEY, slug);
-    } catch {}
     setStaffOff([]);
     setSvcOff([]);
     setSel(null);
@@ -278,7 +267,7 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
   return (
     <div className={`dash${wide && !railOpen ? ' is-rail-off' : ''}`} data-mode={theme || undefined}>
       <nav className="rail" aria-label="Dashboard" inert={wide && !railOpen}>
-        <a className="rail-logo" href="#home" aria-label="Slotted home" title="Slotted home">
+        <a className="rail-logo" href={`#${slug}`} aria-label={`${biz.name} booking page`} title={`${biz.name} booking page`}>
           S
         </a>
         {nav.map((n) => (
@@ -303,12 +292,7 @@ export function Dashboard({ initialSlug }: { initialSlug?: string } = {}) {
           )}
           <span className="tb-av" aria-hidden="true">{biz.name.trim()[0]}</span>
           <div className="tb-biz">
-            <label className="sr" htmlFor="biz-pick">Business</label>
-            <select id="biz-pick" className="biz-pick" value={slug} onChange={(e) => setSlug(e.target.value)}>
-              {BUSINESSES.map((b) => (
-                <option key={b.slug} value={b.slug}>{getBusiness(b.slug, store)!.name}</option>
-              ))}
-            </select>
+            <h1 className="biz-pick biz-fixed">{biz.name}</h1>
             <span className="tb-sub">{loading ? `Hi ${biz.owner}.` : `Hi ${biz.owner}. ${stats.today} booked today.`}</span>
           </div>
           <label className="search">
@@ -852,7 +836,7 @@ function Settings({ biz }: { biz: Business }) {
               <div key={s.id} className="svc-edit-row">
                 <input aria-label="Service name" value={s.name} onChange={(e) => set({ services: biz.services.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
                 <select aria-label="Length" value={s.mins} onChange={(e) => set({ services: biz.services.map((x, j) => (j === i ? { ...x, mins: +e.target.value } : x)) })}>
-                  {[15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map((m) => (
+                  {[...new Set([15, 20, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 240, 300, s.mins])].sort((a, b) => a - b).map((m) => (
                     <option key={m} value={m}>{durStr(m)}</option>
                   ))}
                 </select>
