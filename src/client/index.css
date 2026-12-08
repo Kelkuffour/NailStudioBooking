@@ -224,12 +224,13 @@
 /* Service, time and review pages, first visit: each part fades in from a soft blur while rising a little, one after another. */
 @keyframes rise-in { from { opacity:0; filter:blur(8px); transform:translateY(14px); } to { opacity:1; filter:blur(0); transform:none; } }
 /* The header and steps come in on the service page only; on the time and review pages they stay put. */
-.enter-studio .booking-header,.enter-studio .booking-progress,.enter .intro h1,.enter .intro p,.enter .looks,.enter .booking-columns>*,.enter .booking-footer,
+.enter-studio .booking-header,.enter-studio .booking-progress,.enter .intro h1,.enter .intro p,.enter .before-book,.enter .looks,.enter .booking-columns>*,.enter .booking-footer,
 .enter .time-panel,.enter .dock,.enter .review-columns>* { animation:rise-in .7s cubic-bezier(.2,.7,.2,1) both; }
 .enter .booking-progress { animation-delay:.06s; }
 .enter .intro h1 { animation-delay:.14s; }
 .enter .intro p { animation-delay:.22s; }
-.enter .looks { animation-delay:.28s; }
+.enter .before-book { animation-delay:.26s; }
+.enter .looks { animation-delay:.3s; }
 .enter .booking-columns>:first-child,.enter .time-panel,.enter .review-columns>:first-child { animation-delay:.32s; }
 .enter .booking-columns>:nth-child(2),.enter .dock,.enter .review-columns>:nth-child(2) { animation-delay:.42s; }
 .enter .booking-footer { animation-delay:.5s; }
@@ -298,3 +299,23 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .next-steps h2 { font-size:18px; font-weight:600; margin-bottom:10px; }
 .next-steps ol { list-style:decimal; padding-left:20px; display:grid; gap:8px; }
 .next-steps li { padding-left:4px; }
+
+/* Before you book: how booking works and the rules that matter, near the top of the services page */
+.booking-columns { grid-template-columns:minmax(0,1fr) !important; }
+.before-book { margin:0 0 26px; padding:clamp(16px,3vw,24px); background:#fff; border:1px solid var(--line); border-radius:16px; }
+.before-book h2 { font:400 clamp(24px,3vw,30px)/1.1 var(--serif); }
+.before-steps { counter-reset:step; display:grid; gap:14px; margin-top:14px; }
+.before-steps li { counter-increment:step; display:grid; grid-template-columns:28px minmax(0,1fr); column-gap:12px; row-gap:2px; }
+.before-steps li::before { content:counter(step); grid-row:span 2; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--wash); color:var(--accent); font-size:13px; font-weight:700; }
+.before-steps li:last-child::before { background:var(--accent); color:#fff; }
+.before-steps strong { font-size:15px; }
+.before-steps span { color:var(--muted); font-size:14px; }
+.before-rules { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+.before-rules ul { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px; color:var(--ink); }
+.before-rules li { display:flex; align-items:center; gap:7px; }
+.before-rules li::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--accent); }
+.before-rules .quiet { font-size:14px; gap:4px; }
+@media(min-width:760px) { .before-steps { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; } }
+.policy-list { display:grid; gap:14px; }
+.policy-list dt { font-weight:600; }
+.policy-list dd { color:var(--muted); margin-top:2px; }

@@ -160,7 +160,7 @@ export default function App({start=''}:{start?:string}) {
   const [agreed,setAgreed]=useState(false)
   const [errors,setErrors]=useState<Partial<Record<Field,string>>>({})
   const [myCodes,setMyCodes]=useState<string[]>(()=>readJSON<string[]>(MINE,[]))
-  const [modal,setModal]=useState<'wait'|'cancel'|'chat'|null>(null)
+  const [modal,setModal]=useState<'wait'|'cancel'|'chat'|'policies'|null>(null)
   const [notice,setNotice]=useState('')
   const store=useStore()
   const biz=getBusiness(SLUG,store)!
@@ -248,6 +248,15 @@ export default function App({start=''}:{start?:string}) {
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
         {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
         {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
+        <section className="before-book" aria-labelledby="before-h">
+          <h2 id="before-h">Before you book</h2>
+          <ol className="before-steps">
+            <li><strong>Send a request</strong><span>Choose a service and a free time. Nothing to pay yet.</span></li>
+            <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
+            <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
+          </ol>
+          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li></ul><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></div>
+        </section>
         <section className="looks" aria-labelledby="looks-title">
           <div className="looks-head"><h2 id="looks-title">Book a look</h2><button className="quiet" onClick={()=>go('gallery')}>See all <Icon name="arrow" size={15}/></button></div>
           <ul className="looks-track">{work.map((title,i)=><li key={title}><button className="look-card" aria-label={`Book this look: ${title}, ${money(total(looks[i]))}`} onClick={()=>bookLook(i)}>
@@ -272,11 +281,6 @@ export default function App({start=''}:{start?:string}) {
               </li>)}
             </ul>
           </section>
-          <aside className="booking-aside booking-panel" aria-label="Before you book">
-            <h2>Before you book</h2>
-            <p>Choose an available time and send a request. Haizel will confirm your appointment.</p>
-            <div className="booking-deposit"><strong>GH₵50 deposit</strong><p>The deposit secures your appointment and comes off your total.</p></div>
-          </aside>
         </div>
         <footer className="booking-footer"><button className="quiet" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></footer>
       </>}
@@ -356,6 +360,7 @@ export default function App({start=''}:{start?:string}) {
       setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
     {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released. The studio’s non-refundable deposit policy applies.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
+    {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
     {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body"><p>No studio number is connected to this prototype. Open a draft in WhatsApp and choose a recipient there.</p><a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(page==='sent'&&sent?`Hi Haizel, I’m checking on appointment ${sent.code}.`:'Hi Haizel, I have a question about booking at Haizel Luxe Studio.')}`}>Open WhatsApp draft <Icon name="up"/></a></div></Dialog>}
   </>
 }

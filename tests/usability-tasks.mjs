@@ -179,6 +179,14 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   await page.goto(URL + '#book');
   await page.waitForSelector('.looks .look-card');
   expect(await page.locator('nav.tabbar').count() === 0, 'there should be no bottom bar');
+  // Before you book: above the looks and services, with the deposit step and the full policies one tap away.
+  const order = await page.evaluate(() => ['.before-book', '.looks', '.booking-service-list'].map((q) => document.querySelector(q).getBoundingClientRect().top));
+  expect(order[0] < order[1] && order[1] < order[2], 'Before you book should come first');
+  expect((await page.textContent('.before-book')).includes('GH₵50 deposit'), 'the deposit step should be there');
+  await page.click('.before-book button:has-text("All policies")');
+  await page.waitForSelector('dialog .policy-list');
+  expect(await page.locator('dialog .policy-list dt').count() === 7, 'all seven policies should show');
+  await page.click('dialog button[aria-label="Close dialog"]');
   expect(await page.locator('.looks .look-card').count() === 6, 'the carousel should hold six looks');
   expect((await page.textContent('.looks .look-card >> nth=0')).includes('GH₵165'), 'Soft French should show its price');
   await page.click('.looks .look-card >> nth=0');
