@@ -12,7 +12,7 @@ import { LoadingRegion, SkeletonFrame, LoadError, SkText, FiltersSkeleton, WeekG
 import { Sheet, Toggle, toast, copyText, useMedia, useNow, useFocusTrap, OfflineBar, formatPhone, nationalDigits, useEdgeFade, SwapIcon } from '../components/UI';
 import {
   IconCalendar, IconInbox, IconShare, IconSettings, IconChevL, IconChevR, IconPanel, IconMenu, IconSun, IconMoon, IconPlus, IconSearch, IconWhatsApp, IconFilter,
-  IconExternal, IconBolt, IconBoard, IconGrid, IconCheck, IconX, IconCopy, IconPhone,
+  IconExternal, IconBolt, IconBoard, IconGrid, IconCheck, IconX, IconCopy, IconPhone, IconMore,
 } from '../components/Icons';
 
 type View = 'schedule' | 'requests' | 'share' | 'settings';
@@ -46,6 +46,7 @@ export function Dashboard() {
   const [sel, setSel] = useState<{ id: string; rect: DOMRect } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false); // phones: name, mode, booking page and demo button
   // White or dark mode for the dashboard. Follows the device until the owner picks one.
   const systemDark = useMedia('(prefers-color-scheme: dark)');
   const [theme, setTheme] = useState<'light' | 'dark' | null>(() => {
@@ -266,10 +267,16 @@ export function Dashboard() {
 
   return (
     <div className={`dash${wide && !railOpen ? ' is-rail-off' : ''}`} data-mode={theme || undefined}>
+      {/* No top bar: her name, the mode switch and the demo buttons live in the side menu
+          (on phones, under More), and search sits in the calendar toolbar. */}
       <nav className="rail" aria-label="Dashboard" inert={wide && !railOpen}>
-        <a className="rail-logo" href={`#${slug}`} aria-label={`${biz.name} booking page`} title={`${biz.name} booking page`}>
-          S
-        </a>
+        <div className="rail-me">
+          <span className="tb-av" aria-hidden="true">{biz.name.trim()[0]}</span>
+          <span className="rail-me-txt">
+            <b className="rail-name biz-fixed">{biz.name}</b>
+            <span className="tb-sub">{loading ? `Hi ${biz.owner}.` : `Hi ${biz.owner}. ${stats.today} booked today.`}</span>
+          </span>
+        </div>
         {nav.map((n) => (
           <button key={n.id} className={`rail-btn${view === n.id ? ' is-on' : ''}`} onClick={() => setView(n.id)} aria-label={n.label} title={n.label} aria-current={view === n.id ? 'page' : undefined}>
             {n.icon}
@@ -277,42 +284,33 @@ export function Dashboard() {
             {!!n.badge && !loading && <span className="badge">{n.badge}</span>}
           </button>
         ))}
-        <button className="rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide this menu for a wider calendar">
-          <IconChevL size={16} />
-          <span>Hide</span>
-        </button>
+        <div className="rail-foot">
+          <button className="rail-btn rail-sim" onClick={simulate} title="Demo: pretend a client just booked">
+            <IconBolt size={18} />
+            <span className="rail-label">Simulate a booking</span>
+          </button>
+          <a className="rail-btn rail-book" href={`#${slug}`}>
+            <IconExternal size={18} />
+            <span className="rail-label">Booking page</span>
+          </a>
+          <button className="rail-btn tb-mode" onClick={toggleTheme} aria-pressed={!dark} aria-label={dark ? 'Switch to white mode' : 'Switch to dark mode'}>
+            <SwapIcon on={!dark} a={<IconMoon size={18} />} b={<IconSun size={18} />} />
+            <span className="rail-label">{dark ? 'White mode' : 'Dark mode'}</span>
+          </button>
+          <button className="rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide this menu for a wider calendar">
+            <IconChevL size={16} />
+            <span>Hide menu</span>
+          </button>
+        </div>
       </nav>
 
       <LoadingRegion className="dash-main" loading={res.state === 'loading'} label={`Loading ${biz.name} bookings`}>
-        <header className="topbar">
-          {wide && !railOpen && (
-            <button className="icon-btn tb-menu" onClick={toggleRail} aria-label="Show menu" title="Show menu">
-              <IconMenu size={18} />
-            </button>
-          )}
-          <span className="tb-av" aria-hidden="true">{biz.name.trim()[0]}</span>
-          <div className="tb-biz">
-            <h1 className="biz-pick biz-fixed">{biz.name}</h1>
-            <span className="tb-sub">{loading ? `Hi ${biz.owner}.` : `Hi ${biz.owner}. ${stats.today} booked today.`}</span>
-          </div>
-          <label className="search">
-            <IconSearch size={18} />
-            <span className="sr">Search clients</span>
-            <input type="search" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-          <div className="tb-actions">
-            <button className="icon-btn tb-mode" onClick={toggleTheme} aria-pressed={!dark} aria-label={dark ? 'Switch to white mode' : 'Switch to dark mode'} title={dark ? 'White mode' : 'Dark mode'}>
-              <SwapIcon on={!dark} a={<IconMoon size={18} />} b={<IconSun size={18} />} />
-            </button>
-            <button className="btn btn-sim" onClick={simulate} title="Demo: pretend a client just booked">
-              <IconBolt size={18} /> <span>Simulate a booking</span>
-            </button>
-            <a className="btn btn-soft hide-sm" href={`#${slug}`}>
-              <IconExternal size={18} /> Booking page
-            </a>
-          </div>
-        </header>
-
+        <h1 className="sr">{biz.name} dashboard</h1>
+        {wide && !railOpen && view !== 'schedule' && (
+          <button className="icon-btn tb-menu tb-menu-float" onClick={toggleRail} aria-label="Show menu" title="Show menu">
+            <IconMenu size={18} />
+          </button>
+        )}
         <OfflineBar text="You're offline. Changes will sync when you're back online." />
         {tips && view === 'schedule' && (
           <div className="tips" role="note">
@@ -332,6 +330,11 @@ export function Dashboard() {
             <section className="panel">
               <div className="panel-bar">
                 <div className="range">
+                  {wide && !railOpen && (
+                    <button className="icon-btn tb-menu" onClick={toggleRail} aria-label="Show menu" title="Show menu">
+                      <IconMenu size={18} />
+                    </button>
+                  )}
                   {wide && (
                     <button className="icon-btn side-toggle" onClick={toggleSide} aria-expanded={sideOpen} aria-controls="sched-side" aria-label={sideOpen ? 'Hide filters' : 'Show filters'} title={sideOpen ? 'Hide filters' : 'Show filters'}>
                       <IconPanel />
@@ -348,6 +351,11 @@ export function Dashboard() {
                   </button>
                   <h2 className="range-label">{rangeLabel}</h2>
                 </div>
+                <label className="search">
+                  <IconSearch size={18} />
+                  <span className="sr">Search clients</span>
+                  <input type="search" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} />
+                </label>
                 <div className="stats" aria-label="This week">
                   {loading ? (
                     <SkText w={190} />
@@ -454,7 +462,25 @@ export function Dashboard() {
             {!!n.badge && !loading && <span className="badge">{n.badge}</span>}
           </button>
         ))}
+        <button className={moreOpen ? 'is-on' : ''} onClick={() => setMoreOpen(true)} aria-haspopup="dialog">
+          <IconMore />
+          <span>More</span>
+        </button>
       </nav>
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={biz.name}>
+        <div className="more">
+          <p className="more-hi">{loading ? `Hi ${biz.owner}.` : `Hi ${biz.owner}. ${stats.today} booked today.`}</p>
+          <a className="more-row" href={`#${slug}`}>
+            <IconExternal size={18} /> Booking page
+          </a>
+          <button className="more-row" onClick={() => { setMoreOpen(false); simulate(); }}>
+            <IconBolt size={18} /> Simulate a booking
+          </button>
+          <button className="more-row tb-mode" onClick={toggleTheme} aria-pressed={!dark}>
+            <SwapIcon on={!dark} a={<IconMoon size={18} />} b={<IconSun size={18} />} /> {dark ? 'Switch to white mode' : 'Switch to dark mode'}
+          </button>
+        </div>
+      </Sheet>
 
       {selected && sel && <Popover b={selected} biz={biz} rect={sel.rect} onClose={() => setSel(null)} act={act} />}
       <AddBooking open={addOpen} onClose={() => setAddOpen(false)} biz={biz} day={anchor} onAdded={(b) => setAnchor(dayStart(b.start).getTime())} />

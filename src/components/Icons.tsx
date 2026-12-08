@@ -33,6 +33,7 @@ export const IconSun = (p: P) => (<S {...p}><circle cx="12" cy="12" r="4" /><pat
 export const IconMoon = (p: P) => (<S {...p}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></S>);
 export const IconPanel = (p: P) => (<S {...p}><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9.5 4.5v15" /></S>);
 export const IconMenu = (p: P) => (<S {...p}><path d="M4 7h16M4 12h16M4 17h16" /></S>);
+export const IconMore = (p: P) => (<S {...p}><circle cx="5.5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18.5" cy="12" r="1.2" /></S>);
 export const IconGrid = (p: P) => (<S {...p}><rect x="3.5" y="4" width="17" height="16" rx="2" /><path d="M3.5 9.5h17M9.5 4v16M15 4v16" /></S>);
 
 export const IconWhatsApp = ({ size = 20, className }: P) => (

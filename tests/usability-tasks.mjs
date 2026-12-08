@@ -226,7 +226,9 @@ await task('T11 Only Haizel Luxe Studio: other addresses open her page; her dash
   await page.waitForSelector('.slcal .sl-ev');
   expect(await page.locator('#biz-pick, select.biz-pick').count() === 0, 'dashboard still offers other businesses');
   expect((await page.textContent('.biz-fixed')) === 'Haizel Luxe Studio', 'dashboard is not hers');
-  expect((await page.getAttribute('.rail-logo', 'href')) === '#haizel-luxe-studio', 'menu logo should lead to her booking page');
+  expect((await page.getAttribute('.rail-book', 'href')) === '#haizel-luxe-studio', 'menu should lead to her booking page');
+  expect(await page.locator('.topbar').count() === 0, 'the dashboard should have no top bar');
+  expect(await page.locator('.rail .tb-mode').count() === 1 && await page.locator('.rail .rail-sim').count() === 1, 'mode switch and demo button should be in the side menu');
   expect(await page.evaluate(() => !/Kofi|Adjoa|Akua|Slotted home/.test(document.body.innerText)), 'another business shows on her dashboard');
   await ctx.close();
 });
@@ -249,6 +251,21 @@ await task('T11b Welcome page: her link opens a photo page with Book now, which 
     expect(await page.locator('.wl').count() === 0, 'ticket links should skip the welcome page');
     await ctx.close();
   }
+});
+
+await task('T11c Phone dashboard: no top bar; More holds her name, booking page, demo button and mode switch', async () => {
+  const { ctx, page } = await fresh({ width: 390, height: 844 });
+  await page.goto(URL + '#dashboard');
+  await page.waitForSelector('.tabs');
+  expect(await page.locator('.topbar').count() === 0, 'phone dashboard should have no top bar');
+  expect(await page.locator('.panel-bar .search').isVisible(), 'search should be in the calendar toolbar');
+  await page.click('.tabs button:has-text("More")');
+  await page.waitForSelector('.more');
+  expect((await page.textContent('.sheet h2, .sheet [id]')).includes('Haizel Luxe Studio'), 'More should show her name');
+  expect(await page.locator('.more a[href="#haizel-luxe-studio"]').count() === 1, 'More should link to her booking page');
+  await page.click('.more .tb-mode');
+  expect(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.theme === 'light'), 'mode switch did nothing');
+  await ctx.close();
 });
 
 await task('T15 Loading: skeleton waits 300 ms, is announced, matches layout, then never shows again for cached data', async () => {

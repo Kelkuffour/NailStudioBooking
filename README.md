@@ -30,7 +30,7 @@ Any other address opens her welcome page.
 - Loading: skeletons shaped like the studio page and the time pills. They appear only after 300 ms, and a failed load shows an error with a retry. Free times load per day.
 
 ## Her dashboard
-Calendar (day, week, month, team), requests, share link and settings. It includes a white or dark mode switch, a collapsible menu and filters, and pinch to zoom on phones.
+Calendar (day, week, month, team), requests, share link and settings. There is no top bar: her name, the demo button, her booking page and the white or dark mode switch sit in the side menu (on phones, under More), and search sits in the calendar toolbar. The menu and filters fold away for a wider calendar, and phones can pinch to zoom.
 
 ## Sample values
 Main service prices come from her price list. **Durations, opening hours, area, shapes and add-on prices are sample values** (see `src/data.ts`). She can change hours and services in the dashboard Settings.
