@@ -186,6 +186,10 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   await page.click('button:has-text("Services")');
   await page.click('.looks button:has-text("See all")');
   await page.waitForSelector('.gallery-grid figure');
+  await page.click('.top button:has-text("Services")');
+  await page.waitForSelector('.looks .look-card');
+  await page.click('.looks button:has-text("See all")');
+  await page.waitForSelector('.gallery-grid figure');
   expect((await page.textContent('.gallery-grid figure >> nth=4')).includes('Stick-ons, medium'), 'gallery photos should carry their details');
   await page.click('.gallery-grid figure >> nth=4 >> button >> nth=0');
   await page.click('dialog .lightbox button:has-text("Book this look")');

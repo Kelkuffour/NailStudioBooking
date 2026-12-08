@@ -152,7 +152,8 @@ export default function App({start=''}:{start?:string}) {
   const [filter,setFilter]=useState('All bookings')
   const heading=useRef<HTMLHeadingElement>(null)
   const sent=entries.find(e=>e.code===code)
-  const go=(next:Page)=>{if(page==='gallery'&&window.location.hash==='#gallery')window.history.replaceState(null,'',window.location.pathname+window.location.search);setPage(next);setNotice('');window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})}
+  const [galleryFrom,setGalleryFrom]=useState<Page>('welcome') // the gallery's back button returns here
+  const go=(next:Page)=>{if(next==='gallery'&&page!=='gallery')setGalleryFrom(page==='time'||page==='review'?page:page==='studio'?'studio':'welcome');if(page==='gallery'&&window.location.hash==='#gallery')window.history.replaceState(null,'',window.location.pathname+window.location.search);setPage(next);setNotice('');window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})}
   const available=(d:number,t:number,service=selection.service)=>{
     const start=stamp(days[d],t), end=stamp(days[d],t+services[service].min)
     const hours=biz.hours[new Date(days[d]).getUTCDay()]
@@ -219,7 +220,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
         <footer className="booking-footer"><button className="quiet" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></footer>
       </>}
-      {page==='gallery'&&<>{back('Home','welcome')}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>}
+      {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>}
       {page==='time'&&<>
         <BookingHeader step={1} backLabel="Services" onBack={()=>go('studio')}/>
         {intro(<>Pick a <em>time</em></>,'Choose a date and time that work for you. All times are local to Accra.')}
