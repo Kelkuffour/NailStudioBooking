@@ -235,7 +235,7 @@
 .page.enter { animation:none; }
 @media(prefers-reduced-motion:reduce) { .enter * { animation-delay:0s !important; filter:none; } }
 
-/* Bottom bar: a clean, translucent glass pill (Home, Book, Luxe work). Hidden on the time and review steps. */
+/* Bottom bar: a clean, translucent glass pill (Home, Book, Luxe work). On the time step it sits just above the booking bar. */
 .tabbar { position:fixed; z-index:20; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:999px; background:rgb(255 255 255 / .55); -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); border:1px solid rgb(255 255 255 / .7); box-shadow:0 1px 1px rgb(0 0 0 / .03),0 10px 30px -10px rgb(32 33 31 / .22); }
 .tabbar button { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 17px; border-radius:999px; font-size:14px; font-weight:600; color:var(--muted); white-space:nowrap; transition:background-color .2s,color .2s; }
 .tabbar button:hover { color:var(--ink); background:rgb(255 255 255 / .6); }
@@ -246,3 +246,5 @@
 .welcome.leaving ~ .tabbar { opacity:0; transition:opacity .25s; }
 .page:has(~ .tabbar) { padding-bottom:110px; }
 @media(max-width:420px) { .tabbar button { padding:0 13px; gap:6px; font-size:13px; } }
+.with-dock ~ .tabbar { bottom:calc(var(--dock-h,72px) + 12px); }
+.page.with-dock:has(~ .tabbar) { padding-bottom:calc(var(--dock-h,72px) + 110px); }

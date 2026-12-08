@@ -121,6 +121,8 @@ export default function App({start=''}:{start?:string}) {
   const days=Array.from({length:14},(_,i)=>today+i*86400000)
   const [page,setPage]=useState<Page>(()=>start.startsWith('t-')?'sent':start==='book'?'studio':window.location.hash==='#gallery'?'gallery':'welcome')
   const [photo,setPhoto]=useState<number|null>(null)
+  // Time step: keep the glass bar just above the booking bar, whatever its height on this screen.
+  useEffect(()=>{if(page!=='time')return;const dock=document.querySelector<HTMLElement>('.dock');if(!dock)return;const set=()=>document.documentElement.style.setProperty('--dock-h',`${dock.offsetHeight}px`);set();const ro=new ResizeObserver(set);ro.observe(dock);return()=>ro.disconnect()},[page])
   const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
   // The service, time and review pages' contents come in once each, the first time each opens
   // (not again when coming back to it).
@@ -258,8 +260,8 @@ export default function App({start=''}:{start?:string}) {
       </>}
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
-    {['welcome','studio','gallery','sent'].includes(page)&&<nav className={`tabbar${page==='welcome'?' on-photo':''}`} aria-label="Main">
-      {([['welcome','Home','home'],['studio','Book','book'],['gallery','Luxe work','gallery']] as const).map(([to,text,icon])=><button key={to} type="button" aria-current={page===to?'page':undefined} disabled={leaving} onClick={()=>{if(page!==to)go(to)}}><Icon name={icon} size={18}/><span>{text}</span></button>)}
+    {['welcome','studio','gallery','time','review','sent'].includes(page)&&<nav className={`tabbar${page==='welcome'?' on-photo':''}`} aria-label="Main">
+      {([['welcome','Home','home'],['studio','Book','book'],['gallery','Luxe work','gallery']] as const).map(([to,text,icon])=><button key={to} type="button" aria-current={page===to||(to==='studio'&&(page==='time'||page==='review'))?'page':undefined} disabled={leaving} onClick={()=>{if(page!==to)go(to)}}><Icon name={icon} size={18}/><span>{text}</span></button>)}
     </nav>}
     {draft&&<Dialog title="Customize your set" sheet close={()=>setDraft(null)}>
       <div className="dialog-body"><p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div>

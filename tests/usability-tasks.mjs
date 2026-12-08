@@ -167,7 +167,7 @@ await task('C6 Gallery: six photos load, and the viewer steps through them', asy
   await ctx.close();
 });
 
-await task('C6b Glass bottom bar: Home, Book and Luxe work on every page but the time and review steps', async () => {
+await task('C6b Glass bottom bar: Home, Book and Luxe work on every client page; above the booking bar on the time step', async () => {
   const { ctx, page } = await fresh();
   await page.goto(URL);
   await page.waitForSelector('nav.tabbar');
@@ -181,7 +181,9 @@ await task('C6b Glass bottom bar: Home, Book and Luxe work on every page but the
   await page.click('.booking-service >> nth=0');
   await page.click('dialog.sheet .dialog-foot .btn.primary');
   await page.waitForSelector('.dock');
-  expect(await page.locator('nav.tabbar').count() === 0, 'bar should step aside on the time step');
+  const bar = await page.locator('nav.tabbar').boundingBox(), dock = await page.locator('.dock').boundingBox();
+  expect(bar && dock && bar.y + bar.height <= dock.y, 'bar should sit above the booking bar on the time step');
+  expect((await page.getAttribute('nav.tabbar button:has-text("Book")', 'aria-current')) === 'page', 'Book should show as current while booking');
   await ctx.close();
 });
 
