@@ -277,6 +277,11 @@ export function Dashboard() {
             <span className="tb-sub">{loading ? `Hi ${biz.owner}.` : `Hi ${biz.owner}. ${stats.today} booked today.`}</span>
           </span>
         </div>
+        {/* At the top, where most apps put it, so it is easy to find. */}
+        <button className="rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide this menu for a wider calendar">
+          <IconChevL size={16} />
+          <span>Hide menu</span>
+        </button>
         {nav.map((n) => (
           <button key={n.id} className={`rail-btn${view === n.id ? ' is-on' : ''}`} onClick={() => setView(n.id)} aria-label={n.label} title={n.label} aria-current={view === n.id ? 'page' : undefined}>
             {n.icon}
@@ -296,10 +301,6 @@ export function Dashboard() {
           <button className="rail-btn tb-mode" onClick={toggleTheme} aria-pressed={!dark} aria-label={dark ? 'Switch to white mode' : 'Switch to dark mode'}>
             <SwapIcon on={!dark} a={<IconMoon size={18} />} b={<IconSun size={18} />} />
             <span className="rail-label">{dark ? 'White mode' : 'Dark mode'}</span>
-          </button>
-          <button className="rail-hide" onClick={toggleRail} aria-label="Hide menu" title="Hide this menu for a wider calendar">
-            <IconChevL size={16} />
-            <span>Hide menu</span>
           </button>
         </div>
       </nav>
