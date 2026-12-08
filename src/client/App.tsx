@@ -122,6 +122,9 @@ export default function App({start=''}:{start?:string}) {
   const [page,setPage]=useState<Page>(()=>start.startsWith('t-')?'sent':start==='book'?'studio':window.location.hash==='#gallery'?'gallery':'welcome')
   const [photo,setPhoto]=useState<number|null>(null)
   const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
+  // The service page's contents come in once, the first time it opens (not again when coming back to it).
+  const [entered,setEntered]=useState(false)
+  useEffect(()=>{if(page==='studio'&&!entered){const t=setTimeout(()=>setEntered(true),1400);return()=>clearTimeout(t)}},[page,entered])
   const [group,setGroup]=useState(groups[0])
   const [customized,setCustomized]=useState(false)
   const [draft,setDraft]=useState<Selection|null>(null)
@@ -169,7 +172,7 @@ export default function App({start=''}:{start?:string}) {
       <h1 className="sr-only" ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
       <div className="hero"><Photo/></div>
       <button className="absolute bottom-[19%] left-1/2 flex min-h-12 min-w-32 -translate-x-1/2 items-center justify-center rounded-none border border-white bg-transparent px-6 text-sm font-semibold text-white focus-visible:outline-white min-[701px]:bottom-[25%] min-[701px]:left-[66%]" disabled={leaving} onClick={()=>{setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book now</button>
-    </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''}`}>
+    </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${page==='studio'&&!entered?'enter':''}`}>
       {page==='studio'&&<>
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
         {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
