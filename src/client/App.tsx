@@ -124,6 +124,7 @@ export default function App({start=''}:{start?:string}) {
   const days=Array.from({length:14},(_,i)=>today+i*86400000)
   const [page,setPage]=useState<Page>(()=>start.startsWith('t-')?'sent':start==='book'?'studio':window.location.hash==='#gallery'?'gallery':'welcome')
   const [photo,setPhoto]=useState<number|null>(null)
+  const [intro0,setIntro0]=useState(()=>page==='welcome') // first load only: the photo settles in, then the words rise
   const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
   // The service, time and review pages' contents come in once each, the first time each opens
   // (not again when coming back to it).
@@ -175,12 +176,12 @@ export default function App({start=''}:{start?:string}) {
   const intro=(title:ReactNode,sub?:string)=><header className="intro"><h1 tabIndex={-1} ref={heading}>{title}</h1>{sub&&<p>{sub}</p>}</header>
   const fields=<div className="fields"><label>Name<input placeholder="Full name" required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" pattern=".*\S.*"/></label><label>Phone<input placeholder="e.g. 024 000 0000" required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" pattern={phonePattern}/></label></div>
   return <>
-    {page==='welcome'?<main className={`welcome${leaving?' leaving':''}`}>
+    {page==='welcome'?<main className={`welcome${leaving?' leaving':''}${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-book'))setIntro0(false)}}>
       <div className="hero"><Photo/></div>
       <div className="welcome-copy">
       <h1 ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
       <p>Luxury nails in Accra</p>
-      <button className="welcome-book" disabled={leaving} onClick={()=>{setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
+      <button className="welcome-book" disabled={leaving} onClick={()=>{setIntro0(false);setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
       </div>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
       {page==='studio'&&<>

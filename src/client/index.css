@@ -268,3 +268,13 @@
 .welcome-book { margin-top:clamp(36px,6vh,56px); min-height:58px; padding:0 36px; border:1px solid #fff; border-radius:0; background:transparent; color:#fff; font-size:clamp(17px,1.6vw,20px); font-weight:400; letter-spacing:.01em; transition:background-color .25s,color .25s; }
 .welcome-book:hover { background:#fff; color:var(--ink); }
 .welcome-book:focus-visible { outline:2px solid #fff; outline-offset:4px; }
+
+/* First load: the photo comes out of dark and settles from a slow zoom, then the name, line and button rise in */
+@keyframes hero-settle { from { transform:scale(1.14); filter:brightness(.35) blur(6px); } to { transform:none; filter:none; } }
+@keyframes copy-rise { from { opacity:0; transform:translateY(22px); filter:blur(10px); letter-spacing:.04em; } to { opacity:1; transform:none; filter:blur(0); } }
+@keyframes fade-up { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+.welcome.arriving .hero img { animation:hero-settle 2.2s cubic-bezier(.16,.8,.2,1) both; }
+.welcome.arriving .welcome-copy h1 { animation:copy-rise 1.3s cubic-bezier(.2,.7,.2,1) .45s both; }
+.welcome.arriving .welcome-copy p { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) .95s both; }
+.welcome.arriving .welcome-book { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.25s both; }
+@media(prefers-reduced-motion:reduce) { .welcome.arriving .hero img { animation:none; } .welcome.arriving .welcome-copy>* { animation-duration:.3s; animation-delay:0s; filter:none; transform:none; } }
