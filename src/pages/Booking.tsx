@@ -8,22 +8,23 @@ import { Ticket } from '../components/Ticket';
 import { useResource } from '../lib/load';
 import { LoadingRegion, SkeletonFrame, LoadError, BookingPageSkeleton, TicketSkeleton } from '../components/Skeleton';
 import { Sheet, copyText, toast, useFocusTrap, useOnline, OfflineBar, nationalDigits, formatPhone, useEdgeFade } from '../components/UI';
+import { BookingFlow } from './BookingFlow';
 import { IconChevL, IconChevR, IconPin, IconPhone, IconWhatsApp, IconCalendar, IconCopy, TradeMark } from '../components/Icons';
 
-const money = (n: number) => `GH₵${n}`;
+export const money = (n: number) => `GH₵${n}`;
 
 // Details a client chose to keep on this phone, plus their booking codes,
 // so a repeat booking takes seconds and their next appointment is easy to find.
 const ME_KEY = 'slotted-me';
 type Me = { name?: string; phone?: string; codes?: string[] };
-function readMe(): Me {
+export function readMe(): Me {
   try {
     return JSON.parse(localStorage.getItem(ME_KEY) || '{}');
   } catch {
     return {};
   }
 }
-function writeMe(me: Me) {
+export function writeMe(me: Me) {
   try {
     localStorage.setItem(ME_KEY, JSON.stringify(me));
   } catch {}
@@ -31,7 +32,7 @@ function writeMe(me: Me) {
 
 // Opens a WhatsApp chat with the business. A sample (demo) business has no real
 // number yet, so the button says what would happen instead of opening a stranger's chat.
-function WaButton({ biz, text, className, children }: { biz: Business; text: string; className: string; children: React.ReactNode }) {
+export function WaButton({ biz, text, className, children }: { biz: Business; text: string; className: string; children: React.ReactNode }) {
   if (biz.phone)
     return (
       <a className={className} href={waLink(biz.phone, text)} target="_blank" rel="noreferrer">
@@ -98,7 +99,7 @@ export function BizHeader({ biz }: { biz: Business }) {
   );
 }
 
-function HoursList({ biz }: { biz: Business }) {
+export function HoursList({ biz }: { biz: Business }) {
   const order = [1, 2, 3, 4, 5, 6, 0];
   const today = new Date().getDay();
   return (
@@ -128,7 +129,14 @@ function StepHead({ n, id, children, done }: { n: number; id: string; children: 
   );
 }
 
+// A sample client demo uses the step-by-step flow; the others keep the one-page booking.
 export function BookingPage({ slug }: { slug: string }) {
+  const store = useStore();
+  const biz = getBusiness(slug, store)!;
+  return biz.sample ? <BookingFlow slug={slug} /> : <OnePageBooking slug={slug} />;
+}
+
+function OnePageBooking({ slug }: { slug: string }) {
   const store = useStore();
   const biz = getBusiness(slug, store)!;
   const online = useOnline();
@@ -494,25 +502,28 @@ export function BookingPage({ slug }: { slug: string }) {
   );
 }
 
-function DetailsSheet({
-  open,
-  onClose,
-  onSubmit,
-  onTaken,
-  summary,
-  biz,
-  total,
-  onTheDay,
-}: {
+type DetailsProps = {
   total?: number;
   onTheDay?: boolean;
   open: boolean;
-  onClose: () => void;
   onSubmit: (n: string, p: string, note?: string) => 'ok' | 'taken' | undefined;
   onTaken: () => void;
-  summary: string;
+  summary?: string;
   biz: Business;
-}) {
+};
+
+function DetailsSheet({ onClose, ...p }: DetailsProps & { onClose: () => void }) {
+  const initial = useMemo(() => (readMe().name ? '#f-note' : '#f-name'), [p.open]);
+  return (
+    <Sheet open={p.open} onClose={onClose} title="Step 3: Your details" initial={initial}>
+      <DetailsForm {...p} />
+    </Sheet>
+  );
+}
+
+// Name, WhatsApp number, note, policies and the send button. Used in the one-page sheet and
+// as the last step of the booking flow (which shows its own summary, so summary is optional).
+export function DetailsForm({ open, onSubmit, onTaken, summary, biz, total, onTheDay }: DetailsProps) {
   const saved = useMemo(readMe, [open]);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -563,7 +574,8 @@ function DetailsSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Step 3: Your details" initial={saved.name ? '#f-note' : '#f-name'}>
+    <>
+      {summary !== undefined && (
       <div className="sheet-sum">
         <p>{summary}</p>
         {total !== undefined && (
@@ -573,6 +585,7 @@ function DetailsSheet({
           </p>
         )}
       </div>
+      )}
       {taken ? (
         <div className="alert" role="alert">
           <p><b>Sorry, that time was just taken.</b> Someone else booked it while you were filling this in.</p>
@@ -654,7 +667,7 @@ function DetailsSheet({
           </button>
         </form>
       )}
-    </Sheet>
+    </>
   );
 }
 
@@ -664,7 +677,7 @@ export function serviceText(name: string | undefined, b: Pick<Booking, 'extras'>
 }
 
 // Services under their headings (Application, Stick-ons), in the order the owner listed them.
-function groupsOf(biz: Business): [string, Business['services']][] {
+export function groupsOf(biz: Business): [string, Business['services']][] {
   const out: [string, Business['services']][] = [];
   for (const s of biz.services) {
     const g = s.group || '';
@@ -679,7 +692,7 @@ function ticketUrl(code: string) {
   return `${location.href.split('#')[0]}#t-${code}`;
 }
 
-function PrintedTicket({ booking, biz, onDone }: { booking: Booking; biz: Business; onDone: () => void }) {
+export function PrintedTicket({ booking, biz, onDone }: { booking: Booking; biz: Business; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, true, onDone, '.print-lead');
   const svc = biz.services.find((s) => s.id === booking.serviceId);

@@ -427,42 +427,56 @@ await task('T21 Owner drags a booking to a free time and it moves; busy times ar
   await ctx.close();
 });
 
-await task('T22 Client demo (Haizel Luxe Studio): add a shape and designs, see the total, must tick the policies, booking keeps the extras', async () => {
+await task('T22 Client demo (Haizel Luxe Studio): a step-by-step flow; shape and designs add up; must tick the policies; booking keeps the extras', async () => {
   const { ctx, page } = await fresh();
   await page.goto(URL + '#haizel-luxe-studio');
   expect(await page.locator('.demo-bar').isVisible(), 'demo notice is missing');
-  expect((await page.locator('.svc-group-h').allInnerTexts()).join('|') === 'Application|Stick-ons', 'services are not grouped as on her price list');
-  await page.click('.svc-btn:has-text("Long") >> nth=0');
-  await page.waitForTimeout(450);
-  const on = page.locator('.svc.is-on');
-  const total = async () => (await on.locator('.run-total b').innerText()).trim();
+  expect((await page.locator('.fl-home .fl-h3').allInnerTexts()).map((t) => t.toLowerCase()).join('|') === 'application|stick-ons', 'services are not grouped as on her price list');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fl')).backgroundColor) === 'rgb(255, 255, 255)', 'page should be white');
+  await page.click('.fl-bar .fl-cta');
+  await page.waitForSelector('.fl-title:has-text("Select a service")');
+  await page.click('.fl-card-btn:has-text("Long") >> nth=0');
+  await page.waitForSelector('.opt-foot');
+  const total = async () => (await page.locator('.opt-total b').innerText()).trim();
   expect((await total()) === 'GH₵170', 'base total should be the service price');
-  await on.locator('.chip:has-text("Stiletto")').click();
-  await on.locator('.chip:has-text("Chrome")').click();
-  await on.locator('.chip:has-text("French tips")').click();
+  await page.click('.opt-row:has-text("Stiletto")');
+  await page.click('.opt-row:has-text("Chrome")');
+  await page.click('.opt-row:has-text("French tips")');
   expect((await total()) === 'GH₵240', `total should be 170 + 10 + 30 + 30, got ${await total()}`);
-  await on.locator('.chip:has-text("French tips")').click();
+  await page.click('.opt-row:has-text("French tips")');
   expect((await total()) === 'GH₵210', 'removing an add-on should take its price off');
-  expect((await page.locator('.bar-sum').innerText()).includes('GH₵210'), 'running total is not in the booking bar');
+  await page.click('.opt-foot .fl-cta');
+  await page.waitForTimeout(400);
+  expect((await page.locator('.fl-bar.is-up').innerText()).includes('GH₵210'), 'running total is not in the bottom bar');
+  await page.click('.fl-bar.is-up .fl-cta');
   await page.waitForSelector('.slot');
+  expect(await page.locator('.fl-bar.is-up .fl-cta').isDisabled(), 'could continue without a time');
   await page.click('.slot >> nth=0');
-  await page.click('.book-bar .btn');
+  await page.goBack();
+  await page.waitForSelector('.fl-title:has-text("Select a service")');
+  await page.goForward();
+  await page.waitForSelector('.fl-title:has-text("Select a time")');
+  await page.click('.slot >> nth=0');
+  await page.click('.fl-bar.is-up .fl-cta');
+  await page.waitForSelector('#f-name');
+  const sum = await page.locator('.fl-sum').innerText();
+  expect(sum.includes('GH₵50') && sum.includes('GH₵160'), 'deposit split is missing');
   await page.fill('#f-name', 'Esi Ofori');
   await page.fill('#f-phone', '0241234567');
   expect((await page.locator('.policies li').count()) === 6, 'all six policies should show before confirming');
-  expect((await page.locator('.sheet-sum').innerText()).includes('GH₵50 deposit now, GH₵160 at your appointment'), 'deposit split is missing');
-  await page.click('.sheet button[type=submit]');
+  await page.click('.fl-form button[type=submit]');
   await page.waitForTimeout(200);
   expect(await page.locator('#e-agree').isVisible(), 'booking went ahead without the policies tick');
   expect(await page.evaluate(() => document.activeElement?.id) === 'f-agree', 'focus did not move to the tick box');
   await page.check('#f-agree');
-  await page.click('.sheet button[type=submit]');
+  await page.click('.fl-form button[type=submit]');
   await page.waitForSelector('.print-lead');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('slotted-demo-v3')).bookings.find((b) => b.client === 'Esi Ofori'));
   expect(saved && saved.total === 210 && saved.extras === 'stiletto shape, chrome', `booking did not keep the extras: ${JSON.stringify(saved && { t: saved.total, e: saved.extras })}`);
   expect(saved.end - saved.start === (120 + 10) * 60000, 'designs should add their time to the appointment');
-  // No real number on a demo: WhatsApp explains instead of opening a stranger's chat.
   expect((await page.locator('.print-actions a[href*="wa.me"]').count()) === 0, 'demo opened a real WhatsApp link');
+  await page.click('.print-actions .btn-ghost');
+  await page.waitForSelector('.fl-hero');
   await ctx.close();
 });
 
@@ -478,7 +492,11 @@ await task('T24 Booking day strip: the chosen day is never under the faded edge,
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 860 }]) {
     const { ctx, page } = await fresh(viewport);
     await page.goto(URL + '#haizel-luxe-studio');
-    await page.click('.svc-btn >> nth=2');
+    await page.click('.fl-bar .fl-cta');
+    await page.click('.fl-card-btn >> nth=2');
+    await page.click('.opt-foot .fl-cta');
+    await page.waitForTimeout(300);
+    await page.click('.fl-bar.is-up .fl-cta');
     await page.waitForSelector('.slot');
     const faded = () => page.evaluate(() => {
       const s = document.querySelector('.day-strip'); const d = s.querySelector('.day.is-on');
