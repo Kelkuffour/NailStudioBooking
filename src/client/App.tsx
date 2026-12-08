@@ -260,7 +260,7 @@ export default function App({start=''}:{start?:string}) {
       </>}
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
-    {['welcome','studio','gallery','time','review','sent'].includes(page)&&<nav className={`tabbar${page==='welcome'?' on-photo':''}`} aria-label="Main">
+    {['studio','gallery','time','review','sent'].includes(page)&&<nav className="tabbar" aria-label="Main">
       {([['welcome','Home','home'],['studio','Book','book'],['gallery','Luxe work','gallery']] as const).map(([to,text,icon])=><button key={to} type="button" aria-current={page===to||(to==='studio'&&(page==='time'||page==='review'))?'page':undefined} disabled={leaving} onClick={()=>{if(page!==to)go(to)}}><Icon name={icon} size={18}/><span>{text}</span></button>)}
     </nav>}
     {draft&&<Dialog title="Customize your set" sheet close={()=>setDraft(null)}>

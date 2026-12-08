@@ -167,9 +167,12 @@ await task('C6 Gallery: six photos load, and the viewer steps through them', asy
   await ctx.close();
 });
 
-await task('C6b Glass bottom bar: Home, Book and Luxe work on every client page; above the booking bar on the time step', async () => {
+await task('C6b Glass bottom bar: Home, Book and Luxe work on every client page but the welcome page; above the booking bar on the time step', async () => {
   const { ctx, page } = await fresh();
   await page.goto(URL);
+  await page.waitForSelector('main.welcome button:has-text("Book now")');
+  expect(await page.locator('nav.tabbar').count() === 0, 'the welcome page should have no bar');
+  await page.goto(URL + '#book');
   await page.waitForSelector('nav.tabbar');
   expect((await page.locator('nav.tabbar button').allInnerTexts()).join('|') === 'Home|Book|Luxe work', 'bar should hold Home, Book and Luxe work');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('nav.tabbar')).backdropFilter.includes('blur')), 'bar should be frosted glass');

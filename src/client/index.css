@@ -240,10 +240,6 @@
 .tabbar button { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 17px; border-radius:999px; font-size:14px; font-weight:600; color:var(--muted); white-space:nowrap; transition:background-color .2s,color .2s; }
 .tabbar button:hover { color:var(--ink); background:rgb(255 255 255 / .6); }
 .tabbar button[aria-current=page] { color:var(--white); background:var(--ink); }
-.tabbar.on-photo { background:rgb(255 255 255 / .28); border-color:rgb(255 255 255 / .45); }
-.tabbar.on-photo button { color:var(--ink); }
-.tabbar.on-photo button[aria-current=page] { color:var(--ink); background:rgb(255 255 255 / .8); }
-.welcome.leaving ~ .tabbar { opacity:0; transition:opacity .25s; }
 .page:has(~ .tabbar) { padding-bottom:110px; }
 @media(max-width:420px) { .tabbar button { padding:0 13px; gap:6px; font-size:13px; } }
 .with-dock ~ .tabbar { bottom:calc(var(--dock-h,72px) + 12px); }
