@@ -9,7 +9,8 @@ import shot3 from './nails/work-3.webp'
 import shot4 from './nails/work-4.webp'
 import shot5 from './nails/work-5.webp'
 import { BUSINESSES, type Booking } from '../data'
-import { useStore, getState, freshState, getBusiness, addBooking, setStatus } from '../lib/store'
+import { useStore, getState, freshState, getBusiness, addBooking, setStatus, addWait, removeWait } from '../lib/store'
+import { formatPhone, nationalDigits } from '../components/UI'
 const shots = [shot0, shot1, shot2, shot3, shot4, shot5]
 const SLUG = BUSINESSES[0].slug
 const SERVICE_IDS = ['hz-a1','hz-a2','hz-a3','hz-a4','hz-a5','hz-a6','hz-s1','hz-s2','hz-s3','hz-s4','hz-s5']
@@ -27,7 +28,7 @@ const periods = [['Morning',[540,585,630,675]],['Afternoon',[720,765,810,855,900
 type Selection = {service:number; shape:number; extras:number[]}
 type Status = 'Pending'|'Confirmed'|'Cancelled'
 type Entry = Selection & {day:number; time:number; name:string; phone:string; code:string; status:Status}
-type Wait = Pick<Entry,'day'|'name'|'phone'|'service'>
+type Wait = Pick<Entry,'day'|'name'|'phone'|'service'> & {id:string}
 type Page = 'welcome'|'studio'|'gallery'|'time'|'review'|'sent'|'owner'
 const money = (n:number)=>`GH₵${n}`
 const length = (n:number)=>n<60?`${n} min`:`${Math.floor(n/60)} hr${n%60?` ${n%60}`:''}`
@@ -36,7 +37,20 @@ const total = (s:Selection)=>services[s.service].price+(s.shape>2?10:0)+s.extras
 const date = (n:number,opts:Intl.DateTimeFormatOptions={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat('en-GB',{...opts,timeZone:'Africa/Accra'}).format(n)
 const clock = (n:number)=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'am':'pm'}`
 const stamp = (day:number,time:number)=>day+time*60000
-const phonePattern = '[+0-9() .\\-]{7,20}'.replace('(', '\\(').replace(')', '\\)')
+// Kept on this phone: the codes of bookings made here (so the ticket can be found again) and,
+// if the client agrees, their name and number for next time.
+const MINE='haizel-my-bookings', ME='haizel-client'
+const readJSON=<T,>(key:string,fallback:T):T=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch{return fallback}}
+const writeJSON=(key:string,v:unknown)=>{try{localStorage.setItem(key,JSON.stringify(v))}catch{}}
+// Ghana numbers: 0XX XXX XXXX, 233… or +233…; stored as 233XXXXXXXXX like the rest of the app.
+const phoneOk=(p:string)=>/^[235]\d{8}$/.test(nationalDigits(p))
+const toIntl=(p:string)=>`233${nationalDigits(p)}`
+const typePhone=(raw:string)=>{const d=raw.replace(/\D/g,'');if(d.length<=1)return raw;if((raw.trim().startsWith('+')||d.startsWith('233'))&&d.length<12)return raw;return formatPhone(raw)}
+type Field='name'|'phone'|'policy'
+const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so Haizel knows who is coming.'):k==='phone'?(!v.trim()?'Enter your phone number. Haizel confirms on WhatsApp.':phoneOk(v)?'':'Enter a Ghana number, like 024 555 1234 or +233 24 555 1234.'):''
+// Each page has its own address, so the phone's Back button steps back through the booking.
+const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
+const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':h==='gallery'?'gallery':h==='time'?'time':h==='review'?'review':'welcome'
 const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
@@ -122,7 +136,7 @@ const details = (s:Selection):[string,ReactNode][]=>[['Service',label(s.service)
 export default function App({start=''}:{start?:string}) {
   const [today]=useState(()=>Math.floor(Date.now()/86400000)*86400000)
   const days=Array.from({length:14},(_,i)=>today+i*86400000)
-  const [page,setPage]=useState<Page>(()=>start.startsWith('t-')?'sent':start==='book'?'studio':window.location.hash==='#gallery'?'gallery':'welcome')
+  const [page,setPage]=useState<Page>(()=>{const p=pageOf(start);return p==='time'||p==='review'?'studio':p})
   const [photo,setPhoto]=useState<number|null>(null)
   const [intro0,setIntro0]=useState(()=>page==='welcome') // first load only: the photo settles in, then the words rise
   const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
@@ -139,21 +153,59 @@ export default function App({start=''}:{start?:string}) {
   const [selection,setSelection]=useState<Selection>({service:0,shape:0,extras:[]})
   const [day,setDay]=useState(0)
   const [time,setTime]=useState<number|null>(null)
-  const [name,setName]=useState('')
-  const [phone,setPhone]=useState('')
+  const saved=useState(()=>readJSON<{name?:string;phone?:string}>(ME,{}))[0]
+  const [name,setName]=useState(saved.name??'')
+  const [phone,setPhone]=useState(saved.phone??'')
+  const [remember,setRemember]=useState(true)
+  const [agreed,setAgreed]=useState(false)
+  const [errors,setErrors]=useState<Partial<Record<Field,string>>>({})
+  const [myCodes,setMyCodes]=useState<string[]>(()=>readJSON<string[]>(MINE,[]))
   const [modal,setModal]=useState<'wait'|'cancel'|'chat'|null>(null)
   const [notice,setNotice]=useState('')
   const store=useStore()
   const biz=getBusiness(SLUG,store)!
   const mine=store.bookings.filter(b=>b.biz===SLUG)
   const entries:Entry[]=mine.map(toEntry)
-  const [wait,setWait]=useState<Wait[]>([])
+  const wait:Wait[]=store.waitlist.filter(w=>w.biz===SLUG).map(w=>({id:w.id,day:w.day,name:w.client,phone:w.phone,service:Math.max(0,SERVICE_IDS.indexOf(w.serviceId))}))
   const [code,setCode]=useState(start.startsWith('t-')?start.slice(2):'')
   const [filter,setFilter]=useState('All bookings')
   const heading=useRef<HTMLHeadingElement>(null)
   const sent=entries.find(e=>e.code===code)
   const [galleryFrom,setGalleryFrom]=useState<Page>('welcome') // the gallery's back button returns here
-  const go=(next:Page)=>{if(next==='gallery'&&page!=='gallery')setGalleryFrom(page==='time'||page==='review'?page:page==='studio'?'studio':'welcome');if(page==='gallery'&&window.location.hash==='#gallery')window.history.replaceState(null,'',window.location.pathname+window.location.search);setPage(next);setNotice('');window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})}
+  const go=(next:Page,opts:{replace?:boolean;code?:string}={})=>{
+    if(next==='gallery'&&page!=='gallery')setGalleryFrom(page==='time'||page==='review'?page:page==='studio'?'studio':'welcome')
+    const url=hashOf(next,opts.code??code)||window.location.pathname+window.location.search
+    if(next!==page||opts.replace)window.history[opts.replace?'replaceState':'pushState'](null,'',url)
+    setPage(next);setNotice('');window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})
+  }
+  // Back and Forward (and a typed address): show the page the address names. Time and review need a
+  // service chosen first; without one they fall back a step.
+  useEffect(()=>{
+    const on=()=>{
+      const h=window.location.hash.slice(1)
+      let next=pageOf(h)
+      if(next==='review'&&(time===null||!customized))next='time'
+      if(next==='time'&&!customized)next='studio'
+      if(next==='sent')setCode(h.slice(2))
+      if(next!=='welcome'&&hashOf(next,h.slice(2))!==window.location.hash)window.history.replaceState(null,'',hashOf(next,h.slice(2)))
+      setDraft(null);setPhoto(null);setModal(null);setNotice('');setPage(next);window.scrollTo(0,0)
+    }
+    window.addEventListener('hashchange',on);return()=>window.removeEventListener('hashchange',on)
+  },[time,customized])
+  useEffect(()=>{if(window.location.hash==='#time'||window.location.hash==='#review')window.history.replaceState(null,'','#book')},[])
+  const check=(policy?:boolean)=>{
+    const e:Partial<Record<Field,string>>={}
+    for(const k of ['name','phone'] as const){const m=fieldMsg(k,k==='name'?name:phone);if(m)e[k]=m}
+    if(policy===false)e.policy='Please tick to confirm you’ve read the policies.'
+    setErrors(e)
+    const first=(['name','phone','policy'] as const).find(k=>e[k])
+    if(first)document.getElementById(`f-${first}`)?.focus()
+    return !first
+  }
+  const keepDetails=()=>{if(remember)writeJSON(ME,{name:name.trim(),phone});else try{localStorage.removeItem(ME)}catch{}}
+  const upcoming=entries.filter(e=>myCodes.includes(e.code)&&e.status!=='Cancelled'&&stamp(e.day,e.time)>Date.now()).sort((a,b)=>stamp(a.day,a.time)-stamp(b.day,b.time))[0]
+  const openTicket=(c:string)=>{setCode(c);go('sent',{code:c})}
+  const when=(e:Entry)=>`${date(e.day,{weekday:'short',day:'numeric',month:'short'})} at ${clock(e.time)}`
   const available=(d:number,t:number,service=selection.service)=>{
     const start=stamp(days[d],t), end=stamp(days[d],t+services[service].min)
     const hours=biz.hours[new Date(days[d]).getUTCDay()]
@@ -175,7 +227,13 @@ export default function App({start=''}:{start?:string}) {
   }
   const back=(text:string,to:Page,step?:string)=><div className="top"><button className="quiet" onClick={()=>go(to)}><Icon name="back"/>{text}</button>{step&&<span className="muted">{step}</span>}</div>
   const intro=(title:ReactNode,sub?:string)=><header className="intro"><h1 tabIndex={-1} ref={heading}>{title}</h1>{sub&&<p>{sub}</p>}</header>
-  const fields=<div className="fields"><label>Name<input placeholder="Full name" required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" pattern=".*\S.*"/></label><label>Phone<input placeholder="e.g. 024 000 0000" required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" pattern={phonePattern}/></label></div>
+  const field=(k:'name'|'phone',input:ReactNode)=><>{input}{errors[k]&&<span id={`e-${k}`} className="field-error">{errors[k]}</span>}</>
+  const fieldsOnly=<div className="fields">
+    <label>Name{field('name',<input id="f-name" placeholder="Full name" value={name} onChange={e=>{setName(e.target.value);if(errors.name)setErrors(x=>({...x,name:fieldMsg('name',e.target.value)}))}} onBlur={e=>{if(e.target.value||errors.name)setErrors(x=>({...x,name:fieldMsg('name',e.target.value)}))}} autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name?'e-name':undefined}/>)}</label>
+    <label>Phone{field('phone',<input id="f-phone" placeholder="e.g. 024 555 1234" type="tel" inputMode="tel" value={phone} onChange={e=>{const v=typePhone(e.target.value);setPhone(v);if(errors.phone)setErrors(x=>({...x,phone:fieldMsg('phone',v)}))}} onBlur={e=>{if(e.target.value||errors.phone)setErrors(x=>({...x,phone:fieldMsg('phone',e.target.value)}))}} autoComplete="tel" aria-invalid={!!errors.phone} aria-describedby={errors.phone?'e-phone':undefined}/>)}</label>
+  </div>
+  const rememberBox=<label className="check"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>Remember my details on this phone</label>
+  const fields=<>{fieldsOnly}{rememberBox}</>
   return <>
     {page==='welcome'?<main className={`welcome${leaving?' leaving':''}${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-book'))setIntro0(false)}}>
       <div className="hero"><Photo/></div>
@@ -183,10 +241,12 @@ export default function App({start=''}:{start?:string}) {
       <h1 ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
       <p>Luxury nails in Accra</p>
       <button className="welcome-book" disabled={leaving} onClick={()=>{setIntro0(false);setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
+      {upcoming&&<button className="welcome-ticket" disabled={leaving} onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
       </div>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
       {page==='studio'&&<>
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
+        {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
         {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
         <section className="looks" aria-labelledby="looks-title">
           <div className="looks-head"><h2 id="looks-title">Book a look</h2><button className="quiet" onClick={()=>go('gallery')}>See all <Icon name="arrow" size={15}/></button></div>
@@ -231,7 +291,7 @@ export default function App({start=''}:{start?:string}) {
             {free[day]?periods.map(([title,slots])=>{const open=slots.filter(t=>available(day,t));return open.length>0&&<section key={title} className="time-period"><h4 className="mb-2 font-semibold">{title}</h4><div className="chips">{open.map(t=><button className="chip" key={t} aria-pressed={time===t} onClick={()=>setTime(t)}>{clock(t)}</button>)}</div></section>}):<div className="pt-3"><p className="muted">No times are available on this day.</p><button className="btn outline mt-3" onClick={()=>setModal('wait')}>Join the waitlist</button></div>}
           </div>
         </section>
-        <div className="dock"><div><section><strong>{label(selection.service)}</strong><p className="muted">{money(total(selection))} · {length(services[selection.service].min)}</p></section><button className="btn primary" disabled={time===null||!available(day,time)} onClick={()=>go('review')}>Continue <Icon name="arrow"/></button></div></div>
+        <div className="dock"><div><section><strong>{label(selection.service)}</strong><p className="muted" aria-live="polite">{time!==null&&available(day,time)?`${date(days[day],{weekday:'short',day:'numeric',month:'short'})}, ${clock(time)}`:'Pick a time to continue'} · {money(total(selection))}</p></section><button className="btn primary" disabled={time===null||!available(day,time)} onClick={()=>go('review')}>Continue <Icon name="arrow"/></button></div></div>
       </>}
       {page==='review'&&time!==null&&<>
         <BookingHeader step={2} backLabel="Times" onBack={()=>go('time')}/>
@@ -244,30 +304,39 @@ export default function App({start=''}:{start?:string}) {
           {selection.extras.includes(11)&&<p className="muted mt-2">Charms are GH₵3–15 each, priced on the day.</p>}
           <p className="booking-deposit">A GH₵50 deposit secures your appointment. It comes off your total.</p>
         </section>
-        <form className="form booking-panel appointment-panel" onSubmit={e=>{
+        <form noValidate className="form booking-panel appointment-panel" onSubmit={e=>{
           e.preventDefault()
+          if(!check(agreed))return
           freshState() // another tab may have just taken this time
           if(!available(day,time)){go('time');setTime(null);setNotice('That time is no longer available. Please choose another.');return}
           const begin=stamp(days[day],time)
-          const made=addBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:phone.trim(),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[shapes[selection.shape]+' shape',...selection.extras.map(i=>extras[i][0])].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras}})
-          setCode(made.code);go('sent')
+          const made=addBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:toIntl(phone),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[shapes[selection.shape]+' shape',...selection.extras.map(i=>extras[i][0])].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras}})
+          keepDetails()
+          setMyCodes(list=>{const next=[...list,made.code];writeJSON(MINE,next);return next})
+          setCode(made.code);go('sent',{replace:true,code:made.code})
         }}>
           <h2>Your details</h2>{fields}<h2 className="mt-2">Studio policies</h2>
           <div className="policy">{policies.map(([title,text])=><details key={title}><summary>{title}</summary><p>{text}</p></details>)}</div>
-          <label className="check"><input required type="checkbox"/>I've read the policies</label>
+          <label className="check"><input id="f-policy" type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(e.target.checked)setErrors(x=>({...x,policy:''}))}} aria-invalid={!!errors.policy} aria-describedby={errors.policy?'e-policy':undefined}/>I've read the policies</label>{errors.policy&&<span id="e-policy" className="field-error">{errors.policy}</span>}
           <button className="btn primary" type="submit">Send request <Icon name="arrow"/></button><p className="muted text-center">Prototype only. No payment is taken.</p>
         </form>
         </div>
       </>}
-      {page==='sent'&&sent&&<>{back('Back to studio','studio')}{intro(sent.status==='Cancelled'?'Booking cancelled':'Request sent',sent.status==='Cancelled'?'Your time has been released.':'Your appointment request is in.')}
-        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Haizel to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[[ 'Service', label(sent.service)],['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/></section>
+      {page==='sent'&&sent&&<>{back('Book another appointment','studio')}{intro(sent.status==='Cancelled'?'Booking cancelled':'Request sent',sent.status==='Cancelled'?'Your time has been released.':'Your appointment request is in.')}
+        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Haizel to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/>{sent.extras.includes(11)&&<p className="muted mt-2">Charms are GH₵3–15 each, priced on the day.</p>}</section>
+        {sent.status!=='Cancelled'&&<section className="card next-steps mt-4" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
+          <li>{sent.status==='Pending'?'Haizel checks your request and confirms it on WhatsApp.':'Your appointment is confirmed.'}</li>
+          <li>Pay the GH₵50 deposit to secure your time. Haizel sends the payment details when she confirms. It comes off your total.</li>
+          <li>Arrive on time. More than 20 minutes late means a GH₵50 fee, or the appointment may be cancelled.</li>
+          <li>Need to change it? Cancel or reschedule at least 24 hours before. This ticket stays on this phone, and your code is {sent.code}.</li>
+        </ol></section>}
         {sent.status!=='Cancelled'&&<><div className="chips mt-4"><button className="btn outline" onClick={()=>calendar(sent)}>Add to calendar</button><button className="btn outline" onClick={()=>setModal('chat')}><Icon name="chat"/>Message on WhatsApp</button></div><button className="quiet underline mt-2" onClick={()=>setModal('cancel')}>Cancel booking</button></>}
       </>}
       {page==='owner'&&<>{back('Back to studio','studio')}{intro('Owner dashboard','Manage studio requests and the waitlist. Changes are kept in this session only.')}
         {sent&&<button className="quiet mb-3" onClick={()=>go('sent')}>View latest client ticket <Icon name="arrow"/></button>}
         <div className="metrics">{['Pending','Confirmed','Waitlist'].map(value=><button key={value} className="card metric" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value==='Pending'?'Pending requests':value}<strong>{value==='Waitlist'?wait.length:entries.filter(e=>e.status===value).length}</strong></button>)}</div>
         <div className="section-row flex-wrap mt-7"><h2>{filter==='Waitlist'?'Waitlist':'Appointments'}</h2><label className="flex items-center gap-2">Show <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All bookings','Pending','Confirmed','Cancelled','Waitlist'].map(value=><option key={value}>{value}</option>)}</select></label></div>
-        {filter==='Waitlist'?(wait.length?wait.map((entry,i)=><article key={i} className="card owner-card"><div><h3>{entry.name}</h3><p>{date(entry.day)} · {label(entry.service)}</p><a className="quiet" href={`tel:${entry.phone}`}>{entry.phone}</a></div><button className="btn outline" onClick={()=>{setWait(current=>current.filter((_,n)=>n!==i));setNotice('Waitlist entry removed.')}}>Remove</button></article>):<p className="card">The waitlist is empty.</p>):(()=>{
+        {filter==='Waitlist'?(wait.length?wait.map((entry,i)=><article key={i} className="card owner-card"><div><h3>{entry.name}</h3><p>{date(entry.day)} · {label(entry.service)}</p><a className="quiet" href={`tel:${entry.phone}`}>{entry.phone}</a></div><button className="btn outline" onClick={()=>{removeWait(entry.id);setNotice('Waitlist entry removed.')}}>Remove</button></article>):<p className="card">The waitlist is empty.</p>):(()=>{
           const visible=entries.filter(e=>filter==='All bookings'||e.status===filter).sort((a,b)=>stamp(a.day,a.time)-stamp(b.day,b.time))
           return visible.length?visible.map(entry=><article className="card owner-card" key={entry.code}><div><p className="muted">{date(entry.day)} · {clock(entry.time)}</p><h3>{entry.name}</h3><p>{label(entry.service)} · {money(total(entry))}</p><details><summary>Booking details</summary><Summary rows={[...details(entry),['Phone',entry.phone],['Code',entry.code]]}/></details></div><div className="owner-actions"><span className="badge" data-status={entry.status}>{entry.status}</span><div className="chips">{entry.status==='Pending'&&<button className="btn primary" onClick={()=>update(entry.code,'Confirmed')}>Confirm</button>}{entry.status!=='Cancelled'&&<button className="btn outline" onClick={()=>update(entry.code,'Cancelled')}>Cancel</button>}</div></div></article>):<p className="card">No appointments match this view.</p>
         })()}
@@ -280,7 +349,11 @@ export default function App({start=''}:{start?:string}) {
       <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block text-xl" aria-live="polite">{money(total(draft))}</strong>{draft.extras.includes(11)&&<span className="muted">Charms priced on the day</span>}</div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
     </Dialog>}
     {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>}
-    {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form className="dialog-body form" onSubmit={e=>{e.preventDefault();const item={day:days[day],service:selection.service,name:name.trim(),phone:phone.trim()};if(wait.some(w=>w.day===item.day&&w.phone===item.phone&&w.service===item.service))setNotice('You’re already on the waitlist for this day.');else{setWait(list=>[...list,item]);setNotice(`You joined the waitlist for ${date(item.day)}.`)}setModal(null)}}>
+    {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form noValidate className="dialog-body form" onSubmit={e=>{e.preventDefault();if(!check())return
+      const item={biz:SLUG,day:days[day],serviceId:SERVICE_IDS[selection.service],client:name.trim(),phone:toIntl(phone)}
+      if(getState().waitlist.some(w=>w.biz===SLUG&&w.day===item.day&&w.phone===item.phone&&w.serviceId===item.serviceId))setNotice('You’re already on the waitlist for this day.')
+      else{addWait(item);keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Haizel will message you on WhatsApp if a time opens up.`)}
+      setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
     {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released. The studio’s non-refundable deposit policy applies.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
     {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body"><p>No studio number is connected to this prototype. Open a draft in WhatsApp and choose a recipient there.</p><a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(page==='sent'&&sent?`Hi Haizel, I’m checking on appointment ${sent.code}.`:'Hi Haizel, I have a question about booking at Haizel Luxe Studio.')}`}>Open WhatsApp draft <Icon name="up"/></a></div></Dialog>}

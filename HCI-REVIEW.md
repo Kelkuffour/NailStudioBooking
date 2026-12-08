@@ -40,6 +40,25 @@ Severity: **3** major (blocks or misleads), **2** moderate, **1** minor.
 | H9 | | Copy failure toast said "blocked" | 1 | Explains what to do instead | manual |
 | H10 | Help and documentation | No guidance on first visit to the dashboard | 2 | One-time quick tour banner, dismissible, remembered | screenshot |
 
+## 2b. Client side again, after the Figma redesign (8 Dec 2026)
+
+The client side was replaced with the Figma Make design, and several fixes in section 2 did not come with it. This pass reviewed the new welcome, Book a look, services, options, time, review, ticket and Luxe work pages against the same 10 heuristics. Severity as above. Checked by C5 and C9 in `tests/usability-tasks.mjs`.
+
+| # | Heuristic | Violation found | Sev | Fix |
+|---|---|---|---|---|
+| 1 | H3 User control | The phone's Back button left the site: pages changed without the browser knowing | 3 | Each page has its own address (`#book`, `#time`, `#review`, `#gallery`, `#t-CODE`), so Back and Forward step through the booking. Back from the ticket skips the sent form |
+| 2 | H3, H1 | The ticket was lost once the client left or reloaded | 3 | The address becomes the ticket link. Bookings made on this phone are remembered: "You have a booking · View ticket" on the welcome and services pages |
+| 3 | H1 Status | "You joined the waitlist" was shown, but nothing was saved and Haizel never saw it | 3 | Kept with the bookings; listed under Requests in her dashboard with Message and Remove |
+| 4 | H1, H10 Help | After sending, no next step: nothing on paying the deposit, and the shape and add-ons were missing | 3 | Ticket shows shape and add-ons, plus "What happens next": she confirms, the GH₵50 deposit (payment details come from her), late fee, 24-hour changes |
+| 5 | H9 Errors | Browser messages ("Please match the requested format") | 2 | Our own message under each field saying how to fix it; focus moves to the first problem |
+| 6 | H5 Error prevention | Phone accepted any 7 characters | 2 | Ghana numbers only; formats as you type (`024 555 1234`), accepts `233…` and `+233…`, saved as `233…` |
+| 7 | H6, H7 | Returning clients retyped name and number | 2 | "Remember my details on this phone", ticked by default |
+| 8 | H1 | Continue was greyed out with no reason; the chosen time never showed | 2 | The bar says "Pick a time to continue", then the chosen date and time |
+| 9 | H4 Consistency | "Back to studio" on the ticket went to the services page | 1 | Renamed "Book another appointment" |
+| 10 | H2, H7 | "Message on WhatsApp" opens a draft with no recipient | 2 | Open: needs Haizel's WhatsApp number |
+
+Also open: how clients pay the deposit (the ticket says she sends the details), what "(30" after Toes with French means on her price list, and whether design prices are per nail.
+
 ## 3. Accessibility fixes
 
 | Issue | WCAG | Fix |

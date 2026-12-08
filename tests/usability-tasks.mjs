@@ -64,7 +64,7 @@ async function startBooking(page, svcIndex = 0, slotIndex = 0) {
 async function send(page, name, phone) {
   await page.fill('input[autocomplete=name]', name);
   await page.fill('input[type=tel]', phone);
-  await page.check('label.check input');
+  await page.check('#f-policy');
   await page.click('form.form button[type=submit]');
 }
 const saved = (page, client) => page.evaluate((c) => JSON.parse(localStorage.getItem('slotted-demo-v4')).bookings.find((b) => b.client === c), client);
@@ -146,10 +146,17 @@ await task('C5 Times follow her opening hours: closed days are marked, with the 
   for (const d of ['29', '30']) expect(await page.locator(`.calendar-day.calendar-booked:has-text("${d}")`).count() === 1, `day ${d} should show as unavailable`);
   await page.click('.calendar-day:has-text("30")');
   await page.click('button:has-text("Join the waitlist")');
-  await page.fill('dialog input[autocomplete=name]', 'Kofi Asare');
+  await page.fill('dialog input[autocomplete=name]', 'Esi Testa');
   await page.fill('dialog input[type=tel]', '0240000000');
   await page.click('dialog button:has-text("Join waitlist")');
   await page.waitForSelector('.notice:has-text("waitlist")');
+  // The waitlist is kept and reaches her dashboard, under Requests.
+  const w = await page.evaluate(() => JSON.parse(localStorage.getItem('slotted-demo-v4')).waitlist);
+  expect(w.length === 1 && w[0].client === 'Esi Testa' && w[0].phone === '233240000000', 'waitlist entry was not saved');
+  await page.goto(URL + '#dashboard');
+  await page.click('.rail-btn[aria-label="Requests"]');
+  await page.waitForSelector('.waitlist:has-text("Esi Testa")');
+  expect((await page.getAttribute('.waitlist a.btn', 'href')).includes('wa.me/233240000000'), 'Message should open WhatsApp to the client');
   await ctx.close();
 });
 
@@ -196,6 +203,57 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   await page.waitForSelector('dialog.sheet');
   expect((await page.textContent('dialog.sheet .option-service')).includes('Stick-ons'), 'Glazed tips is a stick-on set');
   expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵115'), 'Glazed tips should total GH₵115');
+  await ctx.close();
+});
+
+await task('C9 Heuristics: Back steps through the booking, fields explain errors, details and the ticket stay on this phone', async () => {
+  const { ctx, page } = await fresh();
+  await page.goto(URL + '#book');
+  await page.click('.booking-service >> nth=0');
+  await page.click('dialog.sheet .dialog-foot .btn.primary');
+  await page.waitForSelector('.dock');
+  expect((await page.textContent('.dock')).includes('Pick a time to continue'), 'bar should say a time is needed');
+  await page.click('.time-period .chip >> nth=0');
+  expect(/\d:\d\d (am|pm)/.test(await page.textContent('.dock')), 'bar should show the chosen time');
+  // The phone's Back button goes one step back, and Forward returns.
+  await page.goBack();
+  await page.waitForSelector('.booking-service');
+  expect((await page.evaluate(() => location.hash)) === '#book', 'Back should land on the services page');
+  await page.goForward();
+  await page.waitForSelector('.dock');
+  await page.click('.dock .btn.primary');
+  await page.waitForSelector('form.form');
+  // Errors: our own words, under the field, with focus on the first problem.
+  await page.click('form.form button[type=submit]');
+  expect(await page.locator('.field-error').count() === 3, 'name, phone and policies should each say what is missing');
+  expect(await page.evaluate(() => document.activeElement.id) === 'f-name', 'focus should jump to the first problem');
+  await page.fill('#f-name', 'Esi Testa');
+  await page.fill('#f-phone', '1234567');
+  await page.locator('#f-phone').blur();
+  expect((await page.textContent('#e-phone')).includes('Ghana number'), 'a wrong number should say how to fix it');
+  await page.fill('#f-phone', '+233 24 555 1234');
+  expect((await page.inputValue('#f-phone')) === '024 555 1234', `number should be formatted, got ${await page.inputValue('#f-phone')}`);
+  await page.check('#f-policy');
+  await page.click('form.form button[type=submit]');
+  await page.waitForSelector('.next-steps');
+  expect((await page.evaluate(() => location.hash)).startsWith('#t-'), 'the address should be the ticket link');
+  expect((await page.textContent('.ticket')).includes('Shape'), 'the ticket should show the shape and add-ons');
+  expect((await page.textContent('.next-steps')).includes('deposit'), 'next steps should explain the deposit');
+  expect((await saved(page, 'Esi Testa')).phone === '233245551234', 'phone should be saved as 233…');
+  await page.goBack();
+  expect((await page.evaluate(() => location.hash)) !== '#review', 'Back from the ticket should not reopen the sent form');
+  // Later, on the same phone: the ticket can be found again, and the details are remembered.
+  await page.goto(URL);
+  await page.reload();
+  await page.click('.welcome-ticket');
+  await page.waitForSelector('h1:has-text("Request sent")');
+  await page.click('button:has-text("Book another appointment")');
+  await page.waitForSelector('.my-booking');
+  await page.click('.booking-service >> nth=1');
+  await page.click('dialog.sheet .dialog-foot .btn.primary');
+  await page.click('.time-period .chip >> nth=0');
+  await page.click('.dock .btn.primary');
+  expect((await page.inputValue('#f-name')) === 'Esi Testa' && (await page.inputValue('#f-phone')) === '024 555 1234', 'details should be remembered');
   await ctx.close();
 });
 

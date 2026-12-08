@@ -10,7 +10,8 @@ const BIZ = BUSINESSES[0];
 
 // Hash routes: #dashboard (or #dashboard-haizel-luxe-studio) is her dashboard. Everything else is
 // the client side (designed in Figma Make, src/client): #t-<CODE> opens a booking's ticket,
-// #book the service list, #gallery the gallery, any other address the welcome page.
+// #book the service list, #time and #review the next steps, #gallery the gallery, any other
+// address the welcome page.
 const useHash = () =>
   useSyncExternalStore(
     (f) => {
@@ -47,11 +48,10 @@ function App() {
         <Toaster />
       </>
     );
-  // A new ticket link or a jump back to the welcome page starts the client side afresh.
-  const key = hash.startsWith('t-') ? hash : hash === 'book' ? 'book' : hash === 'gallery' ? 'gallery' : 'home';
+  // The client side stays mounted while its address changes (Back and Forward step through it).
   return (
     <React.StrictMode>
-      <ClientApp key={key} start={hash} />
+      <ClientApp start={hash} />
     </React.StrictMode>
   );
 }

@@ -1070,3 +1070,8 @@ a { color: inherit; }
 .dash .panel { container-type: inline-size; }
 @container (max-width: 1040px) { .panel-bar .stats { display: none; } }
 @container (min-width: 600px) { .panel-bar .search { flex: 0 1 220px; min-width: 150px; } }
+
+/* Waitlist under Requests: clients who want a time on a fully booked day */
+.waitlist { margin-top: 32px; }
+.waitlist .sec-h { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+.waitlist .fine { margin: 4px 0 12px; }

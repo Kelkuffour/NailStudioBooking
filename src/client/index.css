@@ -278,3 +278,23 @@
 .welcome.arriving .welcome-copy p { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) .95s both; }
 .welcome.arriving .welcome-book { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.25s both; }
 @media(prefers-reduced-motion:reduce) { .welcome.arriving .hero img { animation:none; } .welcome.arriving .welcome-copy>* { animation-duration:.3s; animation-delay:0s; filter:none; transform:none; } }
+
+/* Studio name in the booking header: the serif's italic, like the italic words in the page titles */
+.booking-brand { font-style:italic; font-size:clamp(25px,3.3vw,33px); letter-spacing:.005em; }
+@media(max-width:700px) { .booking-brand { font-size:24px; } }
+
+/* Forms: a message under a field that needs fixing, and the remember tick box */
+.field-error { display:block; margin-top:6px; color:#a3263f; font-size:13px; font-weight:500; }
+input[aria-invalid=true] { border-color:#a3263f; }
+
+/* A booking made on this phone: a line on the services page and under Book Now */
+.my-booking { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-top:16px; padding:6px 6px 6px 16px; border:1px solid var(--line); border-radius:12px; background:var(--wash); font-size:14px; }
+.my-booking .quiet { font-size:14px; gap:4px; }
+.welcome-ticket { margin-top:18px; min-height:44px; color:#fff; font-size:15px; text-shadow:0 1px 10px rgb(0 0 0 / .35); }
+.welcome-ticket u { text-underline-offset:4px; }
+.welcome.arriving .welcome-ticket { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.45s both; }
+
+/* Ticket: what happens next */
+.next-steps h2 { font-size:18px; font-weight:600; margin-bottom:10px; }
+.next-steps ol { list-style:decimal; padding-left:20px; display:grid; gap:8px; }
+.next-steps li { padding-left:4px; }

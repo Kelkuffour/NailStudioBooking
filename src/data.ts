@@ -33,6 +33,9 @@ export type Business = {
 };
 
 export type Status = 'pending' | 'confirmed' | 'done' | 'noshow' | 'cancelled';
+// A client waiting for a time to open on a full day. day is that day's UTC midnight.
+export type WaitEntry = { id: string; biz: string; day: number; serviceId: string; client: string; phone: string; createdAt: number };
+
 export type Booking = {
   id: string;
   code: string;

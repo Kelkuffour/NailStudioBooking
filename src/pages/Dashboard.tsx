@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { brandVars } from '../lib/color';
-import { BUSINESSES, dayStart, randomName, randomPhone, type Booking, type Business, type Status } from '../data';
-import { useStore, getBusiness, setStatus, addBooking, updateBusiness, resetDemo, moveBooking } from '../lib/store';
+import { BUSINESSES, dayStart, randomName, randomPhone, type Booking, type Business, type Status, type WaitEntry } from '../data';
+import { useStore, getBusiness, setStatus, addBooking, updateBusiness, resetDemo, moveBooking, removeWait } from '../lib/store';
 import { addDays, weekStart, dateLong, timeStr, clockStr, durStr, minsOf, prettyPhone, waLink, slotsFor, WEEKDAYS, MONTHS, sameDay, relDay } from '../lib/time';
 import { qrPath } from '../lib/qr';
 import { WeekGrid } from './Schedule';
@@ -449,7 +449,7 @@ export function Dashboard() {
               {res.state === 'error' ? errorBox : sk(<RequestsSkeleton />)}
             </div>
           ) : (
-            <Requests biz={biz} list={pending} act={act} now={now} />
+            <Requests biz={biz} list={pending} act={act} now={now} waitlist={store.waitlist.filter((w) => w.biz === biz.slug && w.day + 86400000 > now).sort((a, b) => a.day - b.day)} />
           ))}
         {view === 'share' && (loading ? (res.state === 'error' ? <div className="page-pad">{errorBox}</div> : <div className="page-pad">{sk(<CardsSkeleton cards={2} />)}</div>) : <ShareKit biz={biz} />)}
         {view === 'settings' && (loading ? (res.state === 'error' ? <div className="page-pad">{errorBox}</div> : <div className="page-pad">{sk(<CardsSkeleton cards={3} />)}</div>) : <Settings biz={biz} />)}
@@ -679,7 +679,7 @@ function Board({ biz, list, fresh, now, onPick, act }: { biz: Business; list: Bo
   );
 }
 
-function Requests({ biz, list, act, now }: { biz: Business; list: Booking[]; act: (b: Booking, s: Status, m: string) => void; now: number }) {
+function Requests({ biz, list, act, now, waitlist }: { biz: Business; list: Booking[]; act: (b: Booking, s: Status, m: string) => void; now: number; waitlist: WaitEntry[] }) {
   return (
     <div className="page-pad">
       <div className="page-head">
@@ -717,6 +717,35 @@ function Requests({ biz, list, act, now }: { biz: Business; list: Booking[]; act
             );
           })}
         </ul>
+      )}
+      {waitlist.length > 0 && (
+        <section className="waitlist" aria-labelledby="waitlist-h">
+          <h2 id="waitlist-h" className="sec-h">Waitlist <span className="count">{waitlist.length}</span></h2>
+          <p className="fine">Clients who want a time on a fully booked day. Message them if one opens up.</p>
+          <ul className="req-list">
+            {waitlist.map((w) => {
+              const svc = biz.services.find((s) => s.id === w.serviceId);
+              const first = w.client.split(' ')[0];
+              return (
+                <li key={w.id} className="req">
+                  <div className="req-when">
+                    <span>Wants</span>
+                    <b>{relDay(w.day, now)}</b>
+                  </div>
+                  <div className="req-who">
+                    <strong>{w.client}</strong>
+                    <span>{svc?.name}, {prettyPhone(w.phone)}</span>
+                    <small>Joined {ago(w.createdAt)}</small>
+                  </div>
+                  <div className="acts">
+                    <a className="btn btn-primary" target="_blank" rel="noreferrer" href={waLink(w.phone, `Hi ${first}, this is ${biz.owner} from ${biz.name}. A time has opened up on ${dateLong(w.day)}. Would you like it?`)}>Message {first}</a>
+                    <button className="btn btn-soft" onClick={() => { removeWait(w.id); toast(`Removed ${w.client} from the waitlist`); }}>Remove</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </div>
   );
