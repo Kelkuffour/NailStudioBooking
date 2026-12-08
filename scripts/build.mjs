@@ -1,6 +1,7 @@
 // Bundles src/ into one self-contained dist/index.html.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const r = await build({
   entryPoints: ['src/main.tsx'],
@@ -10,11 +11,14 @@ const r = await build({
   target: 'es2020',
   write: false,
   jsx: 'automatic',
+  loader: { '.webp': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = readFileSync('vendor/fullcalendar/fullcalendar.css', 'utf8') + '\n' + readFileSync('src/styles.css', 'utf8');
+// The client side is Figma Make's design: its Tailwind CSS, compiled from src/client only.
+const clientCss = execFileSync(process.execPath, ['../../node_modules/@tailwindcss/cli/dist/index.mjs', '-i', 'index.css', '--minify'], { cwd: 'src/client', encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -25,7 +29,8 @@ const html = `<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<style>${css}</style>
+<style id="css-dash" media="not all">${css}</style>
+<style id="css-client">${clientCss.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
 <div id="root"></div>

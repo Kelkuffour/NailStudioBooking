@@ -1,17 +1,16 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useLayoutEffect, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BUSINESSES } from './data';
-import { BookingPage, TicketPage } from './pages/Booking';
 import { Dashboard } from './pages/Dashboard';
-import { Welcome } from './pages/Welcome';
 import { Toaster } from './components/UI';
+import ClientApp from './client/App';
 
 // This branch is Haizel Luxe Studio's demo and carries only her business.
 const BIZ = BUSINESSES[0];
 
-// Hash routes: (empty) or #haizel-luxe-studio is her welcome page, #book the booking
-// flow, #dashboard (or #dashboard-haizel-luxe-studio) her dashboard, #t-<CODE> a
-// booking ticket. Any other address opens her welcome page.
+// Hash routes: #dashboard (or #dashboard-haizel-luxe-studio) is her dashboard. Everything else is
+// the client side (designed in Figma Make, src/client): #t-<CODE> opens a booking's ticket,
+// #book the service list, #gallery the gallery, any other address the welcome page.
 const useHash = () =>
   useSyncExternalStore(
     (f) => {
@@ -21,29 +20,39 @@ const useHash = () =>
     () => location.hash.slice(1),
   );
 
-function route(h: string): 'welcome' | 'booking' | 'dashboard' | 'ticket' {
-  if (h === 'dashboard' || h === `dashboard-${BIZ.slug}`) return 'dashboard';
-  if (h.startsWith('t-')) return 'ticket';
-  if (h === 'book') return 'booking';
-  return 'welcome';
+// Each side has its own stylesheet; only the one on screen is switched on, so neither restyles the other.
+function useSheet(side: 'client' | 'dash') {
+  useLayoutEffect(() => {
+    const on = document.getElementById(`css-${side}`);
+    const off = document.getElementById(`css-${side === 'client' ? 'dash' : 'client'}`);
+    on?.setAttribute('media', 'all');
+    off?.setAttribute('media', 'not all');
+  }, [side]);
 }
 
 function App() {
   const hash = useHash();
-  const r = route(hash);
-  useEffect(() => {
+  const dash = hash === 'dashboard' || hash === `dashboard-${BIZ.slug}`;
+  useSheet(dash ? 'dash' : 'client');
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
-    document.title = r === 'dashboard' ? `${BIZ.name} dashboard` : r === 'welcome' ? BIZ.name : `Book ${BIZ.name}`;
-  }, [hash]);
-  const page =
-    r === 'dashboard' ? <Dashboard /> : r === 'ticket' ? <TicketPage code={hash.slice(2)} /> : r === 'welcome' ? <Welcome biz={BIZ} /> : <BookingPage slug={BIZ.slug} />;
+    document.title = dash ? `${BIZ.name} dashboard` : BIZ.name;
+  }, [dash]);
+  if (dash)
+    return (
+      <>
+        <div className="route">
+          <Dashboard />
+        </div>
+        <Toaster />
+      </>
+    );
+  // A new ticket link or a jump back to the welcome page starts the client side afresh.
+  const key = hash.startsWith('t-') ? hash : hash === 'book' ? 'book' : hash === 'gallery' ? 'gallery' : 'home';
   return (
-    <>
-      <div key={r === 'ticket' ? hash : r} className="route">
-        {page}
-      </div>
-      <Toaster />
-    </>
+    <React.StrictMode>
+      <ClientApp key={key} start={hash} />
+    </React.StrictMode>
   );
 }
 

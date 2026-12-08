@@ -49,6 +49,7 @@ export type Booking = {
   source: 'online' | 'walkin';
   extras?: string; // shape and add-ons the client chose, e.g. "Almond shape, chrome"
   total?: number; // service plus extras, in GH₵
+  sel?: { shape: number; extras: number[] }; // the client page's own record of shape and add-ons
 };
 
 const H = (h: number, m = 0) => h * 60 + m;

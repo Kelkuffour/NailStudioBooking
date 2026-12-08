@@ -50,90 +50,151 @@ async function fresh(viewport = { width: 390, height: 844 }, latency = 0) {
   page.on('console', (m) => m.type() === 'error' && !/fonts\.g|ERR_INTERNET_DISCONNECTED/.test(m.text()) && errors.push(m.text()));
   return { ctx, page };
 }
-// Her booking flow: studio page → service (+ options) → time → review and send.
+// The client side (Figma Make design): welcome → service → customise → time → review → request sent.
 async function startBooking(page, svcIndex = 0, slotIndex = 0) {
-  await page.goto(URL); // her link opens the welcome page; Book now starts the flow
-  await page.click('.wl-btn');
-  await page.click('.fl-bar .fl-cta');
-  await page.click(`.fl-card-btn >> nth=${svcIndex}`);
-  await page.click('.opt-foot .fl-cta');
-  await page.waitForSelector('.fl-bar.is-up');
-  await page.click('.fl-bar.is-up .fl-cta');
-  await page.waitForSelector('.slot');
-  await page.click(`.slot >> nth=${slotIndex}`);
-  await page.click('.fl-bar.is-up .fl-cta');
-  await page.waitForSelector('#f-name');
+  await page.goto(URL);
+  await page.click('main.welcome button:has-text("Book now")');
+  await page.click(`.booking-service >> nth=${svcIndex}`);
+  await page.click('dialog.sheet .dialog-foot .btn.primary');
+  await page.waitForSelector('.time-period .chip');
+  await page.click(`.time-period .chip >> nth=${slotIndex}`);
+  await page.click('.dock .btn.primary');
+  await page.waitForSelector('form.form');
 }
 async function send(page, name, phone) {
-  await page.fill('#f-name', name);
-  await page.fill('#f-phone', phone);
-  await page.check('#f-agree');
-  await page.click('.fl-form button[type=submit]');
+  await page.fill('input[autocomplete=name]', name);
+  await page.fill('input[type=tel]', phone);
+  await page.check('label.check input');
+  await page.click('form.form button[type=submit]');
 }
+const saved = (page, client) => page.evaluate((c) => JSON.parse(localStorage.getItem('slotted-demo-v4')).bookings.find((b) => b.client === c), client);
 
-await task('T1 Client books a time, with validation and a confirmation', async () => {
-  const { ctx, page } = await fresh();
+await task('C1 Client books from the welcome page; the request reaches her dashboard', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await startBooking(page);
-  await page.click('.fl-form button[type=submit]');
-  expect(await page.locator('#e-name').isVisible(), 'name error not shown');
-  expect(await page.evaluate(() => document.activeElement?.id) === 'f-name', 'focus did not move to the first invalid field');
-  await page.fill('#f-name', 'Ama Mensah');
-  await page.fill('#f-phone', '+233 24 555 1234');
-  expect((await page.inputValue('#f-phone')) === '024 555 1234', 'pasted international number was not normalised');
-  await page.check('#f-agree');
-  await page.click('.fl-form button[type=submit]');
-  expect(await page.locator('.fl-form button[aria-busy=true]').count() === 1, 'no loading state on submit');
-  await page.waitForSelector('.print-scrim', { timeout: 3000 });
-  expect((await page.textContent('.print-lead')).includes('Request sent'), 'no confirmation message');
-  await page.click('.print-actions .btn-ghost');
-  await page.waitForSelector('.upcoming');
+  await page.click('form.form button[type=submit]');
+  expect(await page.locator('h1:has-text("Request sent")').count() === 0, 'sent without a name, phone and the policies tick');
+  await send(page, 'Adzo Testa', '024 555 1234');
+  await page.waitForSelector('h1:has-text("Request sent")');
+  const code = (await page.textContent('.ticket .tracking-widest')).trim();
+  const b = await saved(page, 'Adzo Testa');
+  expect(b && b.code === code && b.status === 'pending', `booking was not saved to her store: ${JSON.stringify(b && { c: b.code, s: b.status })} vs ${code}`);
+  await page.goto(URL + '#dashboard');
+  await page.click('.rail-btn[aria-label="Requests"]');
+  await page.waitForSelector('text=Adzo Testa');
   await ctx.close();
 });
 
-await task('T2 Returning client finds their details filled in', async () => {
+await task('C2 Customise: shape and add-ons add up, and the booking keeps them', async () => {
   const { ctx, page } = await fresh();
-  await startBooking(page);
-  await send(page, 'Kojo Addo', '0201234567');
-  await page.waitForSelector('.print-scrim');
-  await page.click('.print-actions .btn-ghost');
-  await startBooking(page, 1, 1);
-  expect((await page.inputValue('#f-name')) === 'Kojo Addo', 'name not remembered');
-  expect((await page.inputValue('#f-phone')) === '020 123 4567', 'phone not remembered');
+  await page.goto(URL + '#book');
+  await page.click('.booking-service:has-text("Long")');
+  const total = async () => (await page.locator('.dialog-foot strong').innerText()).trim();
+  expect((await total()) === 'GH₵170', 'base total should be the service price');
+  await page.click('dialog.sheet .chip:has-text("Stiletto")');
+  await page.check('label.addon:has-text("Chrome") input');
+  await page.check('label.addon:has-text("French tips") input');
+  expect((await total()) === 'GH₵240', `total should be 170 + 10 + 30 + 30, got ${await total()}`);
+  await page.uncheck('label.addon:has-text("French tips") input');
+  expect((await total()) === 'GH₵210', 'removing an add-on should take its price off');
+  await page.click('dialog.sheet .dialog-foot .btn.primary');
+  await page.waitForSelector('.time-period .chip');
+  expect(await page.locator('.dock .btn.primary').isDisabled(), 'could continue without a time');
+  await page.click('.time-period .chip >> nth=0');
+  await page.click('.dock .btn.primary');
+  await send(page, 'Elikem Testa', '0241234567');
+  await page.waitForSelector('h1:has-text("Request sent")');
+  const b = await saved(page, 'Elikem Testa');
+  expect(b.total === 210 && b.extras === 'Stiletto shape, Chrome', `booking did not keep the extras: ${b.total} ${b.extras}`);
   await ctx.close();
 });
 
-await task('T3 Two clients race for one slot: the second is told and recovers', async () => {
+await task('C3 Two clients race for one time: the second is told and picks again', async () => {
   const { ctx, page } = await fresh();
   await startBooking(page);
-  const chosen = await page.textContent('.fl-sum-when');
   const other = await ctx.newPage();
   await other.clock.setFixedTime(NOW);
   await startBooking(other);
-  expect((await other.textContent('.fl-sum-when')) === chosen, 'setup: both pages should pick the same time');
   await send(other, 'Esi Owusu', '0244000111');
-  await other.waitForSelector('.print-scrim');
-  // The demo's re-check reads the latest saved bookings; the real app's database transaction is the guarantee.
+  await other.waitForSelector('h1:has-text("Request sent")');
   await send(page, 'Yaw Darko', '0244000222');
-  await page.waitForSelector('.alert', { timeout: 3000 });
-  await page.click('.alert .btn');
-  await page.waitForSelector('.fl-title:has-text("Select a time")', { timeout: 2000 });
-  expect(await page.locator('.slot.is-on').count() === 0, 'stale slot still selected');
-  expect(await page.locator('.fl-bar.is-up .fl-cta').isDisabled(), 'could continue without a new time');
+  await page.waitForSelector('.notice:has-text("no longer available")');
+  expect(await page.locator('.dock .btn.primary').isDisabled(), 'stale time still selected');
   await ctx.close();
 });
 
-await task('T4 Client cancels from the ticket and can undo', async () => {
-  const { ctx, page } = await fresh();
+await task('C4 Ticket: a #t- link opens it, and cancelling shows in her dashboard', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
   await startBooking(page);
-  await send(page, 'Abena Badu', '0551112222');
-  await page.waitForSelector('.print-scrim');
-  await page.click('.print-actions .btn-ghost');
-  await page.click('.upcoming');
-  await page.click('text=Cancel this booking');
-  await page.click('text=Yes, cancel it');
-  await page.waitForSelector('.stamp-cancelled');
-  await page.click('.toast-act:has-text("Undo")');
-  await page.waitForSelector('.stamp-pending');
+  await send(page, 'Abla Testa', '0551112222');
+  await page.waitForSelector('h1:has-text("Request sent")');
+  const code = (await page.textContent('.ticket .tracking-widest')).trim();
+  await page.goto(URL + '#t-' + code);
+  await page.waitForSelector(`.ticket:has-text("${code}")`);
+  await page.click('button.quiet:has-text("Cancel booking")');
+  await page.click('dialog .btn.primary:has-text("Cancel booking")');
+  await page.waitForSelector('h1:has-text("Booking cancelled")');
+  expect((await saved(page, 'Abla Testa')).status === 'cancelled', 'cancel did not reach her store');
+  await ctx.close();
+});
+
+await task('C5 Times follow her opening hours: closed days are marked, with the waitlist', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await startBooking(page);
+  await page.click('button:has-text("Times")');
+  // Sun 29 Nov and Mon 30 Nov 2026: she is closed.
+  for (const d of ['29', '30']) expect(await page.locator(`.calendar-day.calendar-booked:has-text("${d}")`).count() === 1, `day ${d} should show as unavailable`);
+  await page.click('.calendar-day:has-text("30")');
+  await page.click('button:has-text("Join the waitlist")');
+  await page.fill('dialog input[autocomplete=name]', 'Kofi Asare');
+  await page.fill('dialog input[type=tel]', '0240000000');
+  await page.click('dialog button:has-text("Join waitlist")');
+  await page.waitForSelector('.notice:has-text("waitlist")');
+  await ctx.close();
+});
+
+await task('C6 Gallery: six photos load, and the viewer steps through them', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL + '#gallery');
+  await page.waitForSelector('.gallery-grid figure');
+  expect(await page.locator('.gallery-grid figure').count() === 6, 'gallery should show six photos');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => [...document.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0)), 'a photo did not load');
+  await page.click('.gallery-grid figure button >> nth=0');
+  await page.waitForSelector('dialog .lightbox');
+  await page.click('button[aria-label="Next photo"]');
+  expect((await page.textContent('dialog .lightbox')).includes('2 / 6'), 'next photo did not advance');
+  await ctx.close();
+});
+
+await task('C7 Each side keeps its own look: client styles never reach the dashboard and back', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  await page.goto(URL);
+  await page.waitForSelector('main.welcome');
+  expect((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('DM Sans'), 'client side is not in the Figma fonts');
+  await page.goto(URL + '#book');
+  await page.click('button.quiet:has-text("Owner dashboard")');
+  await page.waitForSelector('.rail .rail-name');
+  expect(!(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('DM Sans'), 'client styles leaked into the dashboard');
+  expect(await page.evaluate(() => document.getElementById('css-client').media === 'not all' && document.getElementById('css-dash').media === 'all'), 'wrong stylesheet on');
+  await page.click('.rail-book');
+  await page.waitForSelector('main.welcome');
+  expect((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('DM Sans'), 'client styles did not come back');
+  await ctx.close();
+});
+
+await task('C8 Only Haizel Luxe Studio: every other address opens her welcome page', async () => {
+  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+  for (const h of ['', '#haizel-luxe-studio', '#home', '#kofi-cuts', '#anything']) {
+    await page.goto(URL + h);
+    await page.waitForSelector('main.welcome button:has-text("Book now")');
+  }
+  await page.goto(URL + '#dashboard');
+  await page.waitForSelector('.slcal .sl-ev');
+  expect((await page.textContent('.biz-fixed')) === 'Haizel Luxe Studio', 'dashboard is not hers');
+  expect((await page.getAttribute('.rail-book', 'href')) === '#haizel-luxe-studio', 'menu should lead to her booking page');
+  expect(await page.locator('.topbar').count() === 0, 'the dashboard should have no top bar');
+  expect(await page.evaluate(() => !/Kofi|Adjoa|Akua|Slotted home/.test(document.body.innerText)), 'another business shows on her dashboard');
   await ctx.close();
 });
 
@@ -188,71 +249,6 @@ await task('T8 Settings: empty name is caught, removed service can be undone, sa
   await ctx.close();
 });
 
-await task('T9 Offline: client is told, and sending is held back', async () => {
-  const { ctx, page } = await fresh();
-  await startBooking(page);
-  await ctx.setOffline(true);
-  await page.waitForSelector('.offline');
-  expect(await page.locator('.fl-form button[type=submit]').isDisabled(), 'send button still active offline');
-  await ctx.setOffline(false);
-  await page.waitForSelector('.offline', { state: 'detached' });
-  expect(!(await page.locator('.fl-form button[type=submit]').isDisabled()), 'send button did not recover');
-  await ctx.close();
-});
-
-await task('T10 Keyboard: the options panel keeps focus inside, Escape closes it and returns focus', async () => {
-  const { ctx, page } = await fresh();
-  await page.goto(URL + '#book');
-  await page.click('.fl-bar .fl-cta');
-  await page.focus('.fl-card-btn >> nth=0');
-  await page.keyboard.press('Enter');
-  await page.waitForSelector('.opt-foot');
-  for (let i = 0; i < 30; i++) await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => !!document.activeElement?.closest('.sheet')), 'focus escaped the panel');
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.sheet', { state: 'detached' });
-  expect(await page.evaluate(() => document.activeElement?.classList.contains('fl-card-btn')), 'focus did not return to the service');
-  await ctx.close();
-});
-
-await task('T11 Only Haizel Luxe Studio: other addresses open her page; her dashboard has no business switcher', async () => {
-  const { ctx, page } = await fresh({ width: 1440, height: 900 });
-  for (const h of ['', '#haizel-luxe-studio', '#home', '#kofi-cuts', '#adjoa-braids', '#anything']) {
-    await page.goto(URL + h);
-    await page.waitForSelector('.wl-name');
-    expect((await page.textContent('.wl-name')) === 'Haizel Luxe Studio', `${h || 'the plain link'} did not open her page`);
-  }
-  await page.goto(URL + '#dashboard');
-  await page.waitForSelector('.slcal .sl-ev');
-  expect(await page.locator('#biz-pick, select.biz-pick').count() === 0, 'dashboard still offers other businesses');
-  expect((await page.textContent('.biz-fixed')) === 'Haizel Luxe Studio', 'dashboard is not hers');
-  expect((await page.getAttribute('.rail-book', 'href')) === '#haizel-luxe-studio', 'menu should lead to her booking page');
-  expect(await page.locator('.topbar').count() === 0, 'the dashboard should have no top bar');
-  expect(await page.locator('.rail .tb-mode').count() === 1 && await page.locator('.rail .rail-sim').count() === 1, 'mode switch and demo button should be in the side menu');
-  expect(await page.evaluate(() => !/Kofi|Adjoa|Akua|Slotted home/.test(document.body.innerText)), 'another business shows on her dashboard');
-  await ctx.close();
-});
-
-await task('T11b Welcome page: her link opens a photo page with Book now, which leads into the flow; back returns', async () => {
-  for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-    const { ctx, page } = await fresh(vp);
-    await page.goto(URL);
-    await page.waitForSelector('.wl-btn');
-    expect(await page.locator('nav, .nav, .fl-top').count() === 0, 'welcome page should have no navbar');
-    expect((await page.textContent('h1')) === 'Haizel Luxe Studio', 'welcome page should name her');
-    const b = await page.locator('.wl-btn').boundingBox();
-    expect(b && b.y + b.height <= vp.height && b.height >= 44, 'Book now should be on screen and easy to tap');
-    await page.click('.wl-btn');
-    await page.waitForSelector('.fl-name');
-    expect((await page.evaluate(() => location.hash)) === '#book', 'Book now should open the flow');
-    await page.goBack();
-    await page.waitForSelector('.wl-btn');
-    await page.goto(URL + '#t-NOPE');
-    expect(await page.locator('.wl').count() === 0, 'ticket links should skip the welcome page');
-    await ctx.close();
-  }
-});
-
 await task('T11c Phone dashboard: no top bar; More holds her name, booking page, demo button and mode switch', async () => {
   const { ctx, page } = await fresh({ width: 390, height: 844 });
   await page.goto(URL + '#dashboard');
@@ -265,75 +261,6 @@ await task('T11c Phone dashboard: no top bar; More holds her name, booking page,
   expect(await page.locator('.more a[href="#haizel-luxe-studio"]').count() === 1, 'More should link to her booking page');
   await page.click('.more .tb-mode');
   expect(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.theme === 'light'), 'mode switch did nothing');
-  await ctx.close();
-});
-
-await task('T15 Loading: skeleton waits 300 ms, is announced, matches layout, then never shows again for cached data', async () => {
-  const { ctx, page } = await fresh({ width: 390, height: 844 }, 1500);
-  // Timed inside the page: when the skeleton is laid out, and when it becomes visible.
-  await ctx.addInitScript(() => {
-    const w = (window.__sk = {});
-    new MutationObserver(() => {
-      const f = document.querySelector('.sk-frame');
-      if (f && w.attached === undefined) w.attached = performance.now();
-      if (f && f.classList.contains('is-visible') && w.shown === undefined) w.shown = performance.now();
-    }).observe(document, { subtree: true, childList: true, attributes: true });
-  });
-  await page.goto(URL + '#book');
-  await page.waitForSelector('.sk-frame.is-visible', { state: 'attached' });
-  const gap = await page.evaluate(() => window.__sk.shown - window.__sk.attached);
-  expect(gap >= 290, `skeleton flashed before 300 ms (after ${Math.round(gap)} ms)`);
-  expect((await page.evaluate(() => getComputedStyle(document.querySelector('.sk-frame')).visibility)) === 'visible', 'skeleton not shown for a slow load');
-  expect(await page.locator('[aria-busy="true"]').count() === 1, 'loading container not marked busy');
-  expect((await page.locator('[aria-busy="true"] [role=status]').textContent()) === 'Loading booking page', 'no loading announcement');
-  expect(await page.evaluate(() => [...document.querySelectorAll('.sk, .sk-text')].every((e) => e.closest('[aria-hidden="true"]'))), 'skeleton shapes not hidden from screen readers');
-  const skTop = await page.evaluate(() => document.querySelector('.fl-h2').getBoundingClientRect().top);
-  await page.waitForSelector('.fl-card-name:not(:has(.sk-text))', { timeout: 3000 });
-  const realTop = await page.evaluate(() => document.querySelector('.fl-h2').getBoundingClientRect().top);
-  expect(Math.abs(skTop - realTop) <= 2, `content jumped ${Math.round(realTop - skTop)}px when data arrived`);
-  expect(await page.locator('[aria-busy="true"]').count() === 0, 'still marked busy after loading');
-  await page.evaluate(() => (location.hash = 'dashboard'));
-  await page.waitForTimeout(100);
-  await page.evaluate(() => (location.hash = 'book'));
-  await page.waitForSelector('.fl-name');
-  expect(await page.locator('.sk-frame').count() === 0, 'skeleton shown again for cached data');
-  await ctx.close();
-});
-
-await task('T15b Free times load per day: skeleton pills, Continue held back, then the times; a loaded day is instant', async () => {
-  const { ctx, page } = await fresh({ width: 390, height: 844 }, 1200);
-  await page.goto(URL + '#book');
-  await page.waitForSelector('.fl-card-name:not(:has(.sk-text))', { timeout: 4000 });
-  await page.click('.fl-bar .fl-cta');
-  await page.click('.fl-card-btn >> nth=0');
-  await page.click('.opt-foot .fl-cta');
-  await page.waitForSelector('.fl-bar.is-up');
-  await page.click('.fl-bar.is-up .fl-cta');
-  await page.waitForSelector('.slot', { timeout: 4000 });
-  const first = await page.getAttribute('.day.is-on', 'aria-label');
-  await page.click('.day:not([disabled]):not(.is-on) >> nth=1');
-  await page.waitForTimeout(500);
-  expect(await page.locator('.fl-slots .sk-slot').count() > 0, 'no skeleton while a new day loads');
-  expect((await page.locator('.fl-slots [role=status]').textContent()).startsWith('Loading free times'), 'loading not announced');
-  expect(await page.locator('.fl-bar.is-up .fl-cta').isDisabled(), 'Continue active while times load');
-  await page.waitForSelector('.slot', { timeout: 4000 });
-  await page.click(`.day[aria-label="${first}"]`);
-  await page.waitForTimeout(50);
-  expect(await page.locator('.slot').count() > 0 && (await page.locator('.fl-slots .sk-slot').count()) === 0, 'a day already loaded showed a skeleton again');
-  await ctx.close();
-});
-
-await task('T16 Loading fails offline: clear error with retry, then recovers', async () => {
-  const { ctx, page } = await fresh({ width: 1440, height: 900 }, 600);
-  await page.goto(URL + '#book');
-  await page.waitForSelector('.fl-card-name:not(:has(.sk-text))', { timeout: 3000 });
-  await ctx.setOffline(true);
-  await page.evaluate(() => (location.hash = 'dashboard')); // in-app navigation while offline
-  await page.waitForSelector('.load-error', { timeout: 3000 });
-  expect(await page.locator('.sk-frame').count() === 0, 'skeleton left on screen after failure');
-  await ctx.setOffline(false);
-  await page.click('.load-error button');
-  await page.waitForSelector('.slcal .sl-ev', { timeout: 3000 });
   await ctx.close();
 });
 
@@ -401,88 +328,6 @@ await task('T21 Owner drags a booking to a free time and it moves; busy times ar
   }
   expect(moved, 'no booking could be dragged to a free time');
   await ctx.close();
-});
-
-await task('T22 Her booking flow: shape and designs add up; must tick the policies; booking keeps the extras', async () => {
-  const { ctx, page } = await fresh();
-  await page.goto(URL + '#book');
-  expect(await page.locator('.demo-bar').isVisible(), 'demo notice is missing');
-  expect((await page.locator('.fl-home .fl-h3').allInnerTexts()).map((t) => t.toLowerCase()).join('|') === 'application|stick-ons', 'services are not grouped as on her price list');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fl')).backgroundColor) === 'rgb(255, 255, 255)', 'page should be white');
-  await page.click('.fl-bar .fl-cta');
-  await page.waitForSelector('.fl-title:has-text("Select a service")');
-  await page.click('.fl-card-btn:has-text("Long") >> nth=0');
-  await page.waitForSelector('.opt-foot');
-  const total = async () => (await page.locator('.opt-total b').innerText()).trim();
-  expect((await total()) === 'GH₵170', 'base total should be the service price');
-  await page.click('.opt-row:has-text("Stiletto")');
-  await page.click('.opt-row:has-text("Chrome")');
-  await page.click('.opt-row:has-text("French tips")');
-  expect((await total()) === 'GH₵240', `total should be 170 + 10 + 30 + 30, got ${await total()}`);
-  await page.click('.opt-row:has-text("French tips")');
-  expect((await total()) === 'GH₵210', 'removing an add-on should take its price off');
-  await page.click('.opt-foot .fl-cta');
-  await page.waitForTimeout(400);
-  expect((await page.locator('.fl-bar.is-up').innerText()).includes('GH₵210'), 'running total is not in the bottom bar');
-  await page.click('.fl-bar.is-up .fl-cta');
-  await page.waitForSelector('.slot');
-  expect(await page.locator('.fl-bar.is-up .fl-cta').isDisabled(), 'could continue without a time');
-  await page.click('.slot >> nth=0');
-  await page.goBack();
-  await page.waitForSelector('.fl-title:has-text("Select a service")');
-  await page.goForward();
-  await page.waitForSelector('.fl-title:has-text("Select a time")');
-  await page.click('.slot >> nth=0');
-  await page.click('.fl-bar.is-up .fl-cta');
-  await page.waitForSelector('#f-name');
-  const sum = await page.locator('.fl-sum').innerText();
-  expect(sum.includes('GH₵50') && sum.includes('GH₵160'), 'deposit split is missing');
-  await page.fill('#f-name', 'Esi Ofori');
-  await page.fill('#f-phone', '0241234567');
-  expect((await page.locator('.policies li').count()) === 6, 'all six policies should show before confirming');
-  await page.click('.fl-form button[type=submit]');
-  await page.waitForTimeout(200);
-  expect(await page.locator('#e-agree').isVisible(), 'booking went ahead without the policies tick');
-  expect(await page.evaluate(() => document.activeElement?.id) === 'f-agree', 'focus did not move to the tick box');
-  await page.check('#f-agree');
-  await page.click('.fl-form button[type=submit]');
-  await page.waitForSelector('.print-lead');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('slotted-demo-v4')).bookings.find((b) => b.client === 'Esi Ofori'));
-  expect(saved && saved.total === 210 && saved.extras === 'stiletto shape, chrome', `booking did not keep the extras: ${JSON.stringify(saved && { t: saved.total, e: saved.extras })}`);
-  expect(saved.end - saved.start === (120 + 10) * 60000, 'designs should add their time to the appointment');
-  expect((await page.locator('.print-actions a[href*="wa.me"]').count()) === 0, 'demo opened a real WhatsApp link');
-  await page.click('.print-actions .btn-ghost');
-  await page.waitForSelector('.fl-hero');
-  await ctx.close();
-});
-
-await task('T24 Booking day strip: the chosen day is never under the faded edge, and picking a day does not scroll the page', async () => {
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 860 }]) {
-    const { ctx, page } = await fresh(viewport);
-    await page.goto(URL + '#book');
-    await page.click('.fl-bar .fl-cta');
-    await page.click('.fl-card-btn >> nth=2');
-    await page.click('.opt-foot .fl-cta');
-    await page.waitForTimeout(300);
-    await page.click('.fl-bar.is-up .fl-cta');
-    await page.waitForSelector('.slot');
-    const faded = () => page.evaluate(() => {
-      const s = document.querySelector('.day-strip'); const d = s.querySelector('.day.is-on');
-      const sr = s.getBoundingClientRect(), dr = d.getBoundingClientRect();
-      return (s.classList.contains('fade-l') && dr.left < sr.left + 48) || (s.classList.contains('fade-r') && dr.right > sr.right - 48);
-    });
-    expect(!(await faded()), `first day is faded at ${viewport.width}px`);
-    await page.click('.day-strip-wrap .icon-btn >> nth=1');
-    await page.waitForTimeout(500);
-    const y = await page.evaluate(() => scrollY);
-    for (const i of [5, 0]) {
-      await page.click(`.day:not([disabled]) >> nth=${i}`);
-      await page.waitForTimeout(600);
-      expect(!(await faded()), `chosen day ${i} is faded at ${viewport.width}px`);
-    }
-    expect(Math.abs((await page.evaluate(() => scrollY)) - y) < 2, 'picking a day scrolled the page');
-    await ctx.close();
-  }
 });
 
 await task('T25 Owner calendar: bookings never overlap or spill text; phone month shows bars, not cut names', async () => {
