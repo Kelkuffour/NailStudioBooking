@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Great+Vibes&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Italianno&display=swap');
 @import 'tailwindcss';
 
 @layer base {
@@ -279,9 +279,9 @@
 .welcome.arriving .welcome-book { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.25s both; }
 @media(prefers-reduced-motion:reduce) { .welcome.arriving .hero img { animation:none; } .welcome.arriving .welcome-copy>* { animation-duration:.3s; animation-delay:0s; filter:none; transform:none; } }
 
-/* Studio name in the booking header: a decorative script, like the one on her price list */
-.booking-brand { font-family:'Great Vibes',var(--serif); font-style:normal; font-size:clamp(30px,3.6vw,38px); line-height:1.1; color:var(--accent); }
-@media(max-width:700px) { .booking-brand { font-size:26px; white-space:nowrap; } }
+/* Studio name in the booking header: Italianno, a decorative script */
+.booking-brand { font-family:'Italianno',var(--serif); font-style:normal; font-size:clamp(36px,4.4vw,46px); line-height:1.1; color:var(--accent); }
+@media(max-width:700px) { .booking-brand { font-size:32px; white-space:nowrap; } }
 
 /* Forms: a message under a field that needs fixing, and the remember tick box */
 .field-error { display:block; margin-top:6px; color:#a3263f; font-size:13px; font-weight:500; }
