@@ -17,7 +17,7 @@ node tests/usability-tasks.mjs   # scripted user tasks (needs Playwright)
 |---|---|
 | (plain link) or `#haizel-luxe-studio` | Her welcome page: one photo and Book now |
 | `#book` | Choose your service (skips the welcome page) |
-| `#gallery` | Luxe work, the gallery |
+| `#gallery` | Luxe work, the gallery: each photo shows its set (service, shape, add-ons, price) with Book this look. The same looks sit in a swipeable "Book a look" row on the booking page. The details are sample data. |
 | `#dashboard` (or `#dashboard-haizel-luxe-studio`) | Her dashboard |
 | `#t-CODE` | A booking's ticket: view, add to calendar, message, cancel |
 

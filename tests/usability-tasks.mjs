@@ -167,26 +167,31 @@ await task('C6 Gallery: six photos load, and the viewer steps through them', asy
   await ctx.close();
 });
 
-await task('C6b Glass bottom bar: Home, Book and Luxe work on every client page but the welcome page; above the booking bar on the time step', async () => {
+await task('C6b Book a look: a photo on the booking page carries its details and books that set', async () => {
   const { ctx, page } = await fresh();
-  await page.goto(URL);
-  await page.waitForSelector('main.welcome button:has-text("Book now")');
-  expect(await page.locator('nav.tabbar').count() === 0, 'the welcome page should have no bar');
   await page.goto(URL + '#book');
-  await page.waitForSelector('nav.tabbar');
-  expect((await page.locator('nav.tabbar button').allInnerTexts()).join('|') === 'Home|Book|Luxe work', 'bar should hold Home, Book and Luxe work');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('nav.tabbar')).backdropFilter.includes('blur')), 'bar should be frosted glass');
-  await page.click('nav.tabbar button:has-text("Luxe work")');
-  await page.waitForSelector('.gallery-grid figure');
-  expect((await page.getAttribute('nav.tabbar button:has-text("Luxe work")', 'aria-current')) === 'page', 'Luxe work should show as current');
-  await page.click('nav.tabbar button:has-text("Book")');
-  await page.waitForSelector('.booking-service');
-  await page.click('.booking-service >> nth=0');
+  await page.waitForSelector('.looks .look-card');
+  expect(await page.locator('nav.tabbar').count() === 0, 'there should be no bottom bar');
+  expect(await page.locator('.looks .look-card').count() === 6, 'the carousel should hold six looks');
+  expect((await page.textContent('.looks .look-card >> nth=0')).includes('GH₵190'), 'Soft French should show its price');
+  await page.click('.looks .look-card >> nth=0');
+  await page.waitForSelector('dialog.sheet');
+  expect((await page.textContent('dialog.sheet')).includes('Soft French look'), 'the sheet should name the look');
+  expect((await page.getAttribute('dialog.sheet button.chip:has-text("Almond")', 'aria-pressed')) === 'true', 'Almond should be picked');
+  expect(await page.isChecked('dialog.sheet label.addon:has-text("French tips") input'), 'French tips should be ticked');
+  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵190'), 'running total should be GH₵190');
   await page.click('dialog.sheet .dialog-foot .btn.primary');
   await page.waitForSelector('.dock');
-  const bar = await page.locator('nav.tabbar').boundingBox(), dock = await page.locator('.dock').boundingBox();
-  expect(bar && dock && bar.y + bar.height <= dock.y, 'bar should sit above the booking bar on the time step');
-  expect((await page.getAttribute('nav.tabbar button:has-text("Book")', 'aria-current')) === 'page', 'Book should show as current while booking');
+  // From the gallery's viewer too, and a stick-on look switches the service tab.
+  await page.click('button:has-text("Services")');
+  await page.click('.looks button:has-text("See all")');
+  await page.waitForSelector('.gallery-grid figure');
+  expect((await page.textContent('.gallery-grid figure >> nth=4')).includes('Stick-ons, medium'), 'gallery photos should carry their details');
+  await page.click('.gallery-grid figure >> nth=4 >> button >> nth=0');
+  await page.click('dialog .lightbox button:has-text("Book this look")');
+  await page.waitForSelector('dialog.sheet');
+  expect((await page.textContent('dialog.sheet .option-service')).includes('Stick-ons'), 'Glazed tips is a stick-on set');
+  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵140'), 'Glazed tips should total GH₵140');
   await ctx.close();
 });
 

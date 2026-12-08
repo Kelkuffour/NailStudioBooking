@@ -213,8 +213,8 @@
 .welcome .hero { transition:opacity .55s ease .15s; }
 .welcome.leaving .hero { opacity:0; }
 .welcome.leaving .hero img { transform:scale(1.12); }
-.welcome > button { transition:opacity .25s ease; }
-.welcome.leaving > button { opacity:0; }
+.welcome-copy { transition:opacity .25s ease; }
+.welcome.leaving .welcome-copy { opacity:0; }
 @media(prefers-reduced-motion:reduce) {
   .welcome .hero img { transition:none; }
   .welcome.leaving .hero img { transform:none; }
@@ -224,11 +224,12 @@
 /* Service, time and review pages, first visit: each part fades in from a soft blur while rising a little, one after another. */
 @keyframes rise-in { from { opacity:0; filter:blur(8px); transform:translateY(14px); } to { opacity:1; filter:blur(0); transform:none; } }
 /* The header and steps come in on the service page only; on the time and review pages they stay put. */
-.enter-studio .booking-header,.enter-studio .booking-progress,.enter .intro h1,.enter .intro p,.enter .booking-columns>*,.enter .booking-footer,
+.enter-studio .booking-header,.enter-studio .booking-progress,.enter .intro h1,.enter .intro p,.enter .looks,.enter .booking-columns>*,.enter .booking-footer,
 .enter .time-panel,.enter .dock,.enter .review-columns>* { animation:rise-in .7s cubic-bezier(.2,.7,.2,1) both; }
 .enter .booking-progress { animation-delay:.06s; }
 .enter .intro h1 { animation-delay:.14s; }
 .enter .intro p { animation-delay:.22s; }
+.enter .looks { animation-delay:.28s; }
 .enter .booking-columns>:first-child,.enter .time-panel,.enter .review-columns>:first-child { animation-delay:.32s; }
 .enter .booking-columns>:nth-child(2),.enter .dock,.enter .review-columns>:nth-child(2) { animation-delay:.42s; }
 .enter .booking-footer { animation-delay:.5s; }
@@ -236,11 +237,34 @@
 @media(prefers-reduced-motion:reduce) { .enter * { animation-delay:0s !important; filter:none; } }
 
 /* Bottom bar: a clean, translucent glass pill (Home, Book, Luxe work). On the time step it sits just above the booking bar. */
-.tabbar { position:fixed; z-index:20; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:999px; background:rgb(255 255 255 / .55); -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); border:1px solid rgb(255 255 255 / .7); box-shadow:0 1px 1px rgb(0 0 0 / .03),0 10px 30px -10px rgb(32 33 31 / .22); }
-.tabbar button { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 17px; border-radius:999px; font-size:14px; font-weight:600; color:var(--muted); white-space:nowrap; transition:background-color .2s,color .2s; }
-.tabbar button:hover { color:var(--ink); background:rgb(255 255 255 / .6); }
-.tabbar button[aria-current=page] { color:var(--white); background:var(--ink); }
-.page:has(~ .tabbar) { padding-bottom:110px; }
-@media(max-width:420px) { .tabbar button { padding:0 13px; gap:6px; font-size:13px; } }
-.with-dock ~ .tabbar { bottom:calc(var(--dock-h,72px) + 12px); }
-.page.with-dock:has(~ .tabbar) { padding-bottom:calc(var(--dock-h,72px) + 110px); }
+
+/* Book a look: a swipeable row of the studio's work above the services, and the details each photo carries */
+.looks { margin-bottom:24px; }
+.looks-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.looks-head h2 { font-size:17px; font-weight:600; }
+.looks-head .quiet { font-size:14px; gap:4px; }
+.looks-track { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:2px; padding:2px 2px 8px; scrollbar-width:none; }
+.looks-track::-webkit-scrollbar { display:none; }
+.looks-track li { flex:0 0 clamp(150px,22%,200px); scroll-snap-align:start; }
+.look-card { display:block; width:100%; text-align:left; border-radius:14px; }
+.look-card img,.look-card .fallback { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:14px; }
+.look-card:hover .look-info strong { text-decoration:underline; text-underline-offset:3px; }
+.look-info { display:flex; flex-direction:column; gap:1px; padding:8px 2px 0; font-size:14px; }
+.look-info span { color:var(--muted); font-size:13px; }
+.gallery-grid figcaption { flex-direction:column; align-items:stretch; }
+.look-caption { display:flex; flex-direction:column; gap:2px; }
+.look-caption .muted { font-size:13px; }
+.look-book { align-self:flex-start; min-height:40px; font-size:14px; gap:4px; white-space:nowrap; }
+.look-detail { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.look-note { font-size:13px; color:var(--accent); font-weight:600; margin-bottom:4px; }
+@media(max-width:640px) { .looks-track li { flex-basis:42%; } }
+
+/* Welcome: the studio's name, a line about it and an outlined Book Now, centred over a dimmed photo */
+.welcome { align-items:center; }
+.welcome .hero::after { content:''; position:absolute; inset:0; background:rgb(20 14 12 / .42); }
+.welcome-copy { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; padding-top:18vh; }
+.welcome-copy h1 { font:400 clamp(48px,7.5vw,88px)/1.02 var(--serif); letter-spacing:-.01em; outline:none; text-shadow:0 2px 24px rgb(0 0 0 / .25); }
+.welcome-copy p { margin-top:12px; font-size:clamp(17px,1.8vw,22px); font-style:italic; text-shadow:0 1px 12px rgb(0 0 0 / .3); }
+.welcome-book { margin-top:clamp(36px,6vh,56px); min-height:58px; padding:0 36px; border:1px solid #fff; border-radius:0; background:transparent; color:#fff; font-size:clamp(17px,1.6vw,20px); font-weight:400; letter-spacing:.01em; transition:background-color .25s,color .25s; }
+.welcome-book:hover { background:#fff; color:var(--ink); }
+.welcome-book:focus-visible { outline:2px solid #fff; outline-offset:4px; }

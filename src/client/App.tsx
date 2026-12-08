@@ -37,13 +37,13 @@ const date = (n:number,opts:Intl.DateTimeFormatOptions={weekday:'long',day:'nume
 const clock = (n:number)=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'am':'pm'}`
 const stamp = (day:number,time:number)=>day+time*60000
 const phonePattern = '[+0-9() .\\-]{7,20}'.replace('(', '\\(').replace(')', '\\)')
-const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',home:'M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5',book:'M5 6h14v14H5zM5 10h14M9 3v5M15 3v5',gallery:'M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
+const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
-function Photo({i}:{i?:number}) {
+function Photo({i,alt:given}:{i?:number;alt?:string}) {
   const [failed,setFailed]=useState(false)
-  const alt=i===undefined?'Blush and chocolate French nail art on crossed hands':`${work[i]} manicure`
+  const alt=given!==undefined?given:i===undefined?'Blush and chocolate French nail art on crossed hands':`${work[i]} manicure`
   return failed?<div className="fallback" role="img" aria-label={alt}>Image unavailable</div>:<img src={i===undefined?hero:shots[i]} alt={alt} onError={()=>setFailed(true)}/>
 }
 function Dialog({title,close,children,sheet=false}:{title:string;close:()=>void;children:ReactNode;sheet?:boolean}) {
@@ -114,6 +114,9 @@ function toEntry(b:Booking):Entry {
   const day=Math.floor(b.start/86400000)*86400000
   return {service:Math.max(0,SERVICE_IDS.indexOf(b.serviceId)),shape:b.sel?.shape??0,extras:b.sel?.extras??[],day,time:Math.round((b.start-day)/60000),name:b.client,phone:b.phone,code:b.code,status:b.status==='pending'?'Pending':b.status==='cancelled'||b.status==='noshow'?'Cancelled':'Confirmed'}
 }
+// Sample details for each photo, so a client can book the look they see. Replace with the studio's own.
+const looks:Selection[] = [{service:1,shape:3,extras:[0]},{service:0,shape:1,extras:[4,2]},{service:2,shape:0,extras:[5]},{service:1,shape:2,extras:[8]},{service:7,shape:3,extras:[8]},{service:6,shape:1,extras:[10]}]
+const lookText = (i:number)=>{const l=looks[i];return [`${services[l.service].group}, ${services[l.service].name.toLowerCase()}`,shapes[l.shape],...l.extras.map(x=>extras[x][0])].join(' · ')}
 const details = (s:Selection):[string,ReactNode][]=>[['Service',label(s.service)],['Shape',shapes[s.shape]],['Add-ons',s.extras.map(i=>extras[i][0]).join(', ')||'None']]
 
 export default function App({start=''}:{start?:string}) {
@@ -121,8 +124,6 @@ export default function App({start=''}:{start?:string}) {
   const days=Array.from({length:14},(_,i)=>today+i*86400000)
   const [page,setPage]=useState<Page>(()=>start.startsWith('t-')?'sent':start==='book'?'studio':window.location.hash==='#gallery'?'gallery':'welcome')
   const [photo,setPhoto]=useState<number|null>(null)
-  // Time step: keep the glass bar just above the booking bar, whatever its height on this screen.
-  useEffect(()=>{if(page!=='time')return;const dock=document.querySelector<HTMLElement>('.dock');if(!dock)return;const set=()=>document.documentElement.style.setProperty('--dock-h',`${dock.offsetHeight}px`);set();const ro=new ResizeObserver(set);ro.observe(dock);return()=>ro.disconnect()},[page])
   const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
   // The service, time and review pages' contents come in once each, the first time each opens
   // (not again when coming back to it).
@@ -131,6 +132,8 @@ export default function App({start=''}:{start?:string}) {
   useEffect(()=>{if(entering){const t=setTimeout(()=>setSeen(list=>[...list,page]),1400);return()=>clearTimeout(t)}},[page,entering])
   const [group,setGroup]=useState(groups[0])
   const [customized,setCustomized]=useState(false)
+  const [draftLook,setDraftLook]=useState<number|null>(null)
+  const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras]})}
   const [draft,setDraft]=useState<Selection|null>(null)
   const [selection,setSelection]=useState<Selection>({service:0,shape:0,extras:[]})
   const [day,setDay]=useState(0)
@@ -173,13 +176,22 @@ export default function App({start=''}:{start?:string}) {
   const fields=<div className="fields"><label>Name<input placeholder="Full name" required value={name} onChange={e=>setName(e.target.value)} autoComplete="name" pattern=".*\S.*"/></label><label>Phone<input placeholder="e.g. 024 000 0000" required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" pattern={phonePattern}/></label></div>
   return <>
     {page==='welcome'?<main className={`welcome${leaving?' leaving':''}`}>
-      <h1 className="sr-only" ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
       <div className="hero"><Photo/></div>
-      <button className="absolute bottom-[19%] left-1/2 flex min-h-12 min-w-32 -translate-x-1/2 items-center justify-center rounded-none border border-white bg-transparent px-6 text-sm font-semibold text-white focus-visible:outline-white min-[701px]:bottom-[25%] min-[701px]:left-[66%]" disabled={leaving} onClick={()=>{setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book now</button>
+      <div className="welcome-copy">
+      <h1 ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
+      <p>Luxury nail studio in Accra</p>
+      <button className="welcome-book" disabled={leaving} onClick={()=>{setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
+      </div>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
       {page==='studio'&&<>
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
         {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
+        <section className="looks" aria-labelledby="looks-title">
+          <div className="looks-head"><h2 id="looks-title">Book a look</h2><button className="quiet" onClick={()=>go('gallery')}>See all <Icon name="arrow" size={15}/></button></div>
+          <ul className="looks-track">{work.map((title,i)=><li key={title}><button className="look-card" aria-label={`Book this look: ${title}, ${money(total(looks[i]))}`} onClick={()=>bookLook(i)}>
+            <Photo i={i} alt=""/><span className="look-info"><strong>{title}</strong><span>{money(total(looks[i]))} · {length(services[looks[i].service].min)}</span></span>
+          </button></li>)}</ul>
+        </section>
         <div className="booking-columns">
           <section className="booking-panel" aria-label="Nail services">
             <div className="panel-heading">
@@ -190,7 +202,7 @@ export default function App({start=''}:{start?:string}) {
             </div>
             <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
-                <button className="booking-service" onClick={()=>setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}>
+                <button className="booking-service" onClick={()=>{setDraftLook(null);setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
                   <span><strong className="service-name">{s.name}</strong><span className="service-description">{s.desc}</span></span>
                   <span className="service-facts"><strong>{money(s.price)}</strong><span>{length(s.min)}</span></span>
                   <span className="service-arrow"><Icon name="arrow" size={17}/></span>
@@ -206,7 +218,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
         <footer className="booking-footer"><button className="quiet" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></footer>
       </>}
-      {page==='gallery'&&<>{back('Home','welcome')}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span>{title}</span><span className="muted">0{i+1}</span></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn primary" onClick={()=>go('studio')}>Book now <Icon name="arrow"/></button></div></>}
+      {page==='gallery'&&<>{back('Home','welcome')}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>}
       {page==='time'&&<>
         <BookingHeader step={1} backLabel="Services" onBack={()=>go('studio')}/>
         {intro(<>Pick a <em>time</em></>,'Choose a date and time that work for you. All times are local to Accra.')}
@@ -260,15 +272,12 @@ export default function App({start=''}:{start?:string}) {
       </>}
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
-    {['studio','gallery','time','review','sent'].includes(page)&&<nav className="tabbar" aria-label="Main">
-      {([['welcome','Home','home'],['studio','Book','book'],['gallery','Luxe work','gallery']] as const).map(([to,text,icon])=><button key={to} type="button" aria-current={page===to||(to==='studio'&&(page==='time'||page==='review'))?'page':undefined} disabled={leaving} onClick={()=>{if(page!==to)go(to)}}><Icon name={icon} size={18}/><span>{text}</span></button>)}
-    </nav>}
-    {draft&&<Dialog title="Customize your set" sheet close={()=>setDraft(null)}>
-      <div className="dialog-body"><p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div>
+    {draft&&<Dialog title="Customize your set" sheet close={()=>{setDraft(null);setDraftLook(null)}}>
+      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}<p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div>
       <h3 className="mt-5 mb-2">Optional add-ons</h3>{extras.map(([title,amount],i)=><label className="addon" key={title}><span><input type="checkbox" checked={draft.extras.includes(i)} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/>{title}</span><span className="muted">{amount?`+${money(amount)}`:'GH₵3–15 each'}</span></label>)}</div>
       <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block text-xl" aria-live="polite">{money(total(draft))}</strong>{draft.extras.includes(11)&&<span className="muted">Charms priced on the day</span>}</div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
     </Dialog>}
-    {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div></div></Dialog>}
+    {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>}
     {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form className="dialog-body form" onSubmit={e=>{e.preventDefault();const item={day:days[day],service:selection.service,name:name.trim(),phone:phone.trim()};if(wait.some(w=>w.day===item.day&&w.phone===item.phone&&w.service===item.service))setNotice('You’re already on the waitlist for this day.');else{setWait(list=>[...list,item]);setNotice(`You joined the waitlist for ${date(item.day)}.`)}setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
     {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released. The studio’s non-refundable deposit policy applies.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
