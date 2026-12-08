@@ -37,7 +37,7 @@ const date = (n:number,opts:Intl.DateTimeFormatOptions={weekday:'long',day:'nume
 const clock = (n:number)=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'am':'pm'}`
 const stamp = (day:number,time:number)=>day+time*60000
 const phonePattern = '[+0-9() .\\-]{7,20}'.replace('(', '\\(').replace(')', '\\)')
-const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
+const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',home:'M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5',book:'M5 6h14v14H5zM5 10h14M9 3v5M15 3v5',gallery:'M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
@@ -258,6 +258,9 @@ export default function App({start=''}:{start?:string}) {
       </>}
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
+    {['welcome','studio','gallery','sent'].includes(page)&&<nav className={`tabbar${page==='welcome'?' on-photo':''}`} aria-label="Main">
+      {([['welcome','Home','home'],['studio','Book','book'],['gallery','Luxe work','gallery']] as const).map(([to,text,icon])=><button key={to} type="button" aria-current={page===to?'page':undefined} disabled={leaving} onClick={()=>{if(page!==to)go(to)}}><Icon name={icon} size={18}/><span>{text}</span></button>)}
+    </nav>}
     {draft&&<Dialog title="Customize your set" sheet close={()=>setDraft(null)}>
       <div className="dialog-body"><p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div>
       <h3 className="mt-5 mb-2">Optional add-ons</h3>{extras.map(([title,amount],i)=><label className="addon" key={title}><span><input type="checkbox" checked={draft.extras.includes(i)} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/>{title}</span><span className="muted">{amount?`+${money(amount)}`:'GH₵3–15 each'}</span></label>)}</div>
