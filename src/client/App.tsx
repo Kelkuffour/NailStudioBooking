@@ -179,7 +179,7 @@ export default function App({start=''}:{start?:string}) {
       <div className="hero"><Photo/></div>
       <div className="welcome-copy">
       <h1 ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
-      <p>Luxury nail studio in Accra</p>
+      <p>Luxury nails in Accra</p>
       <button className="welcome-book" disabled={leaving} onClick={()=>{setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
       </div>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
