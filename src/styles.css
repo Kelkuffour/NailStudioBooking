@@ -1289,3 +1289,23 @@ a { color: inherit; }
 .fl { --sk-bg: #f0ecee; }
 .sk-slot { display: block; min-height: 46px; }
 .fl-slots[aria-busy='true'] { min-height: 260px; }
+
+/* Welcome page: the first screen of her link. One photo, her name, Book now. */
+.wl { position: relative; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center;
+  background: radial-gradient(120% 90% at 50% 30%, color-mix(in srgb, var(--brand, #B5135F) 55%, #1a0610) 0%, #12040b 70%); }
+.wl-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s ease; }
+.wl.is-loaded .wl-photo { opacity: 1; }
+.wl-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 4, 8, 0.25) 0%, rgba(10, 4, 8, 0.45) 55%, rgba(10, 4, 8, 0.7) 100%); }
+.wl-body { position: relative; z-index: 1; padding: 24px; display: flex; flex-direction: column; align-items: center; }
+.wl-name { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: clamp(44px, 9vw, 92px); line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+.wl-tag { font-family: Inter, system-ui, sans-serif; font-style: italic; font-weight: 300; font-size: clamp(16px, 2.2vw, 22px); margin: 14px 0 0; opacity: 0.92; }
+.wl-btn { margin-top: 40px; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 36px; border: 1px solid rgba(255, 255, 255, 0.9); color: #fff; text-decoration: none; font: 500 18px/1 Inter, system-ui, sans-serif; letter-spacing: 0.02em; transition: background-color 0.2s, color 0.2s; }
+.wl-btn:hover { background: #fff; color: #1a0610; }
+.wl-btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.wl-foot { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; margin: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); font: 400 12px/1.4 Inter, system-ui, sans-serif; color: rgba(255, 255, 255, 0.7); }
+@media (max-width: 640px) {
+  .wl { place-items: end center; }
+  .wl-body { padding: 24px 24px calc(84px + env(safe-area-inset-bottom)); }
+  .wl-btn { width: min(100%, 320px); }
+}
+@media (prefers-reduced-motion: reduce) { .wl-photo, .wl-btn { transition: none; } }

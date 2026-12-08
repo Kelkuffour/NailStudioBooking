@@ -342,7 +342,7 @@ export function TicketPage({ code }: { code: string }) {
   };
   return (
     <div className={`ticket-page theme-${biz.slug}`} style={brandVars(biz.brand)}>
-      <a className="back" href={`#${biz.slug}`}>
+      <a className="back" href="#book">
         <IconChevL size={18} /> {biz.name}
       </a>
       <h1 className="sr">Your booking at {biz.name}</h1>
@@ -368,7 +368,7 @@ export function TicketPage({ code }: { code: string }) {
           </div>
         )}
         {b.status === 'cancelled' && (
-          <a className="btn btn-primary btn-block" href={`#${biz.slug}`}>
+          <a className="btn btn-primary btn-block" href="#book">
             Book a new time
           </a>
         )}

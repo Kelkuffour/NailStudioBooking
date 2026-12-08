@@ -15,13 +15,15 @@ node tests/usability-tasks.mjs   # scripted user tasks (needs Playwright)
 ## Routes (hash-based in the demo)
 | Demo | What it is |
 |---|---|
-| (plain link) or `#haizel-luxe-studio` | Her booking page |
+| (plain link) or `#haizel-luxe-studio` | Her welcome page: one photo, her name, Book now |
+| `#book` | The booking flow (skips the welcome page) |
 | `#dashboard` (or `#dashboard-haizel-luxe-studio`) | Her dashboard |
 | `#t-CODE` | A booking ticket: view, message, cancel |
 
-Any other address opens her booking page.
+Any other address opens her welcome page.
 
 ## Her booking page
+- The welcome page photo is set in `src/welcome.ts`. It is empty for now (a dark backdrop in her colour) until she sends a photo or one is picked; any photo that isn't hers gets a credit line.
 - A step-by-step flow on white (`src/pages/BookingFlow.tsx`). The studio page comes first, then the service and its options, then the time, then review and send. The browser back button goes back a step.
 - Clients add a shape and design add-ons. The running total and the extra time feed into the free times.
 - The six booking policies and the deposit note show before sending, with a required "I've read the policies" tick box.

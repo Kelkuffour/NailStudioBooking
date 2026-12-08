@@ -52,7 +52,8 @@ async function fresh(viewport = { width: 390, height: 844 }, latency = 0) {
 }
 // Her booking flow: studio page → service (+ options) → time → review and send.
 async function startBooking(page, svcIndex = 0, slotIndex = 0) {
-  await page.goto(URL);
+  await page.goto(URL); // her link opens the welcome page; Book now starts the flow
+  await page.click('.wl-btn');
   await page.click('.fl-bar .fl-cta');
   await page.click(`.fl-card-btn >> nth=${svcIndex}`);
   await page.click('.opt-foot .fl-cta');
@@ -201,7 +202,7 @@ await task('T9 Offline: client is told, and sending is held back', async () => {
 
 await task('T10 Keyboard: the options panel keeps focus inside, Escape closes it and returns focus', async () => {
   const { ctx, page } = await fresh();
-  await page.goto(URL);
+  await page.goto(URL + '#book');
   await page.click('.fl-bar .fl-cta');
   await page.focus('.fl-card-btn >> nth=0');
   await page.keyboard.press('Enter');
@@ -216,10 +217,10 @@ await task('T10 Keyboard: the options panel keeps focus inside, Escape closes it
 
 await task('T11 Only Haizel Luxe Studio: other addresses open her page; her dashboard has no business switcher', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
-  for (const h of ['', '#home', '#kofi-cuts', '#adjoa-braids', '#anything']) {
+  for (const h of ['', '#haizel-luxe-studio', '#home', '#kofi-cuts', '#adjoa-braids', '#anything']) {
     await page.goto(URL + h);
-    await page.waitForSelector('.fl-name');
-    expect((await page.textContent('.fl-name')) === 'Haizel Luxe Studio', `${h || 'the plain link'} did not open her page`);
+    await page.waitForSelector('.wl-name');
+    expect((await page.textContent('.wl-name')) === 'Haizel Luxe Studio', `${h || 'the plain link'} did not open her page`);
   }
   await page.goto(URL + '#dashboard');
   await page.waitForSelector('.slcal .sl-ev');
@@ -230,12 +231,41 @@ await task('T11 Only Haizel Luxe Studio: other addresses open her page; her dash
   await ctx.close();
 });
 
+await task('T11b Welcome page: her link opens a photo page with Book now, which leads into the flow; back returns', async () => {
+  for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { ctx, page } = await fresh(vp);
+    await page.goto(URL);
+    await page.waitForSelector('.wl-btn');
+    expect(await page.locator('nav, .nav, .fl-top').count() === 0, 'welcome page should have no navbar');
+    expect((await page.textContent('h1')) === 'Haizel Luxe Studio', 'welcome page should name her');
+    const b = await page.locator('.wl-btn').boundingBox();
+    expect(b && b.y + b.height <= vp.height && b.height >= 44, 'Book now should be on screen and easy to tap');
+    await page.click('.wl-btn');
+    await page.waitForSelector('.fl-name');
+    expect((await page.evaluate(() => location.hash)) === '#book', 'Book now should open the flow');
+    await page.goBack();
+    await page.waitForSelector('.wl-btn');
+    await page.goto(URL + '#t-NOPE');
+    expect(await page.locator('.wl').count() === 0, 'ticket links should skip the welcome page');
+    await ctx.close();
+  }
+});
+
 await task('T15 Loading: skeleton waits 300 ms, is announced, matches layout, then never shows again for cached data', async () => {
   const { ctx, page } = await fresh({ width: 390, height: 844 }, 1500);
-  await page.goto(URL);
-  await page.waitForTimeout(120);
-  expect((await page.evaluate(() => getComputedStyle(document.querySelector('.sk-frame')).visibility)) === 'hidden', 'skeleton flashed before 300 ms');
-  await page.waitForTimeout(500);
+  // Timed inside the page: when the skeleton is laid out, and when it becomes visible.
+  await ctx.addInitScript(() => {
+    const w = (window.__sk = {});
+    new MutationObserver(() => {
+      const f = document.querySelector('.sk-frame');
+      if (f && w.attached === undefined) w.attached = performance.now();
+      if (f && f.classList.contains('is-visible') && w.shown === undefined) w.shown = performance.now();
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  await page.goto(URL + '#book');
+  await page.waitForSelector('.sk-frame.is-visible', { state: 'attached' });
+  const gap = await page.evaluate(() => window.__sk.shown - window.__sk.attached);
+  expect(gap >= 290, `skeleton flashed before 300 ms (after ${Math.round(gap)} ms)`);
   expect((await page.evaluate(() => getComputedStyle(document.querySelector('.sk-frame')).visibility)) === 'visible', 'skeleton not shown for a slow load');
   expect(await page.locator('[aria-busy="true"]').count() === 1, 'loading container not marked busy');
   expect((await page.locator('[aria-busy="true"] [role=status]').textContent()) === 'Loading booking page', 'no loading announcement');
@@ -247,7 +277,7 @@ await task('T15 Loading: skeleton waits 300 ms, is announced, matches layout, th
   expect(await page.locator('[aria-busy="true"]').count() === 0, 'still marked busy after loading');
   await page.evaluate(() => (location.hash = 'dashboard'));
   await page.waitForTimeout(100);
-  await page.evaluate(() => (location.hash = ''));
+  await page.evaluate(() => (location.hash = 'book'));
   await page.waitForSelector('.fl-name');
   expect(await page.locator('.sk-frame').count() === 0, 'skeleton shown again for cached data');
   await ctx.close();
@@ -255,7 +285,7 @@ await task('T15 Loading: skeleton waits 300 ms, is announced, matches layout, th
 
 await task('T15b Free times load per day: skeleton pills, Continue held back, then the times; a loaded day is instant', async () => {
   const { ctx, page } = await fresh({ width: 390, height: 844 }, 1200);
-  await page.goto(URL);
+  await page.goto(URL + '#book');
   await page.waitForSelector('.fl-card-name:not(:has(.sk-text))', { timeout: 4000 });
   await page.click('.fl-bar .fl-cta');
   await page.click('.fl-card-btn >> nth=0');
@@ -278,7 +308,7 @@ await task('T15b Free times load per day: skeleton pills, Continue held back, th
 
 await task('T16 Loading fails offline: clear error with retry, then recovers', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 }, 600);
-  await page.goto(URL);
+  await page.goto(URL + '#book');
   await page.waitForSelector('.fl-card-name:not(:has(.sk-text))', { timeout: 3000 });
   await ctx.setOffline(true);
   await page.evaluate(() => (location.hash = 'dashboard')); // in-app navigation while offline
@@ -358,7 +388,7 @@ await task('T21 Owner drags a booking to a free time and it moves; busy times ar
 
 await task('T22 Her booking flow: shape and designs add up; must tick the policies; booking keeps the extras', async () => {
   const { ctx, page } = await fresh();
-  await page.goto(URL);
+  await page.goto(URL + '#book');
   expect(await page.locator('.demo-bar').isVisible(), 'demo notice is missing');
   expect((await page.locator('.fl-home .fl-h3').allInnerTexts()).map((t) => t.toLowerCase()).join('|') === 'application|stick-ons', 'services are not grouped as on her price list');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fl')).backgroundColor) === 'rgb(255, 255, 255)', 'page should be white');
@@ -412,7 +442,7 @@ await task('T22 Her booking flow: shape and designs add up; must tick the polici
 await task('T24 Booking day strip: the chosen day is never under the faded edge, and picking a day does not scroll the page', async () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 860 }]) {
     const { ctx, page } = await fresh(viewport);
-    await page.goto(URL);
+    await page.goto(URL + '#book');
     await page.click('.fl-bar .fl-cta');
     await page.click('.fl-card-btn >> nth=2');
     await page.click('.opt-foot .fl-cta');
