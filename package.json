@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "dev": "node scripts/dev.mjs"
+    "dev": "node scripts/dev.mjs",
+    "tenant:check": "node scripts/tenant.mjs check",
+    "tenant:apply": "node scripts/tenant.mjs apply",
+    "test:db": "sh supabase/tests/run.sh"
   },
   "dependencies": {
     "react": "19.2.8",

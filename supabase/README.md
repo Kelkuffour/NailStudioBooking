@@ -1,48 +1,60 @@
-# Slotted database (Supabase)
+# Booking platform database (Supabase)
 
-The real product's data and rules. Owners sign in with email and manage their own shop; clients book on the public page without an account.
+One database for every business. It is the single source of truth: a booking and the jobs that follow from it (calendar writes, alerts) are saved in one transaction, and the jobs are retried until they succeed. Businesses don't sign in; the operator configures each one from `tenants/<slug>.json`. The full design is in [`docs/PLATFORM-PLAN.md`](../docs/PLATFORM-PLAN.md).
+
+Migrations run in order: `0001_init.sql` is the original schema, and `0002_managed.sql` turns it into the managed platform (it removes owner sign-in).
 
 ## What's in it
 
 | Table | Holds |
 |---|---|
-| `businesses` | One row per shop: link (`slug`), name, trade, area, phone, brand colour, whether the booking page is live |
-| `members` | Which signed-in users run which shop (`owner` or `staff`) |
-| `staff`, `services`, `opening_hours` | What clients can choose from. A missing weekday means closed |
-| `bookings` | Appointments, with a 6-character ticket code |
+| `businesses` | One row per business: link (`slug`), name, tagline, WhatsApp, deposit, policies, theme, copy, booking rules (buffer, notice, days ahead, slot times), calendar connection |
+| `staff`, `services`, `opening_hours` | Who works, what can be booked, and when. Several intervals a day are allowed |
+| `option_groups`, `options` | Choices on top of a service, such as Shape (pick one) and Design (pick many), each with a price and extra minutes |
+| `gallery_items` | Photos with a ready-made selection, for "Book this look" |
+| `blocked_times`, `external_busy` | Days off set by the operator, and the owner's own busy times copied from their calendar |
+| `bookings` | Appointments with a 6-character ticket code, a snapshot of the options, total and deposit |
+| `booking_events` | Who created, confirmed, rescheduled or cancelled each booking |
+| `manage_tokens` | Private manage links: only a SHA-256 hash is stored, one booking and one role each, with an expiry |
+| `outbox` | Jobs to run after a booking changes, with retries and a key that stops duplicates |
+| `waitlist`, `rate_limits` | Waitlist requests; per-key request counts for spam limits |
 
 ## Rules the database enforces
 
-- **No double bookings.** An exclusion constraint stops two active bookings for the same staff member from overlapping, even if two clients press Book at the same moment.
-- **Owners only see their own shop.** Row-level security is on for every table.
-- **Clients never read the bookings table.** They use four functions that return only what a client may see:
-  - `public_busy(slug, from, to)` gives taken times with no names or numbers.
-  - `book(slug, service, start, name, phone, staff?)` checks opening hours, past times and a limit of three upcoming bookings per phone. If no staff member is chosen, it picks the free one with the fewest bookings that day.
-  - `get_ticket(code)` returns what the ticket page shows.
-  - `cancel_ticket(code)` lets a client cancel their own upcoming booking.
-- **Self-serve sign-up.** `create_business(slug, name, …)` creates the shop, makes the caller its owner and adds Mon–Sat 9am–7pm hours to edit later. Links must be lowercase letters, numbers and dashes, and can't use reserved words like `dashboard` or `login`.
-- Times are stored in UTC and checked against the shop's timezone (default `Africa/Accra`).
+- **No double bookings,** including the clean-up buffer. Bookings for one business are serialised, and an exclusion constraint is the final guard. Six simultaneous requests for one slot give exactly one booking.
+- **Prices and lengths come from the server.** `quote()` checks the options (one shape, required groups, options of this business only) and works out the total.
+- **Anonymous visitors read nothing directly.** They can call only:
+  - `get_business_public(slug)`: everything the booking page shows, nothing private.
+  - `get_slots(slug, from, to, service, options)`: free start times, after opening hours, buffers, days off, the owner's calendar, minimum notice and the booking window.
+  - `get_ticket(code)`: what the ticket page shows, without the phone number.
+- **Everything else is for the server only** (Edge Functions with the service role): `book`, `manage_view`, `manage_act` (cancel, confirm, decline), `manage_reschedule`, `join_waitlist`, `outbox_claim` and `outbox_done`, `hit_rate_limit`, `apply_tenant`.
+- `book` also limits each phone to three upcoming bookings, and returns two private links: one for the client and one for the owner's calendar event.
+- Times are stored in UTC and checked in the business's time zone (default `Africa/Accra`).
+
+## Configure a business
+
+```sh
+npm run tenant:check haizel-luxe-studio     # validates the file, no database needed
+DATABASE_URL='postgresql://…' npm run tenant:apply haizel-luxe-studio
+```
+
+Applying again updates in place. A service removed from the file is switched off, not deleted, so old bookings keep their history.
 
 ## Set up a Supabase project
 
-1. Create a project at supabase.com.
-2. In the SQL editor, run `migrations/0001_init.sql`. Or use the Supabase CLI: `supabase db push`.
-3. Under Authentication → Providers, keep **Email** on (magic link).
-4. Put the project URL and anon key in Vercel's environment settings. Never commit keys.
+1. Create a project at supabase.com (region: London is closest to Accra).
+2. Run the migrations in order with the Supabase CLI (`supabase db push`) or in the SQL editor.
+3. Apply each business with `npm run tenant:apply <slug>`.
+4. Keep the service role key and the database URL out of the repo: they go in the Edge Functions' secrets and your local environment.
 
-Don't run `tests/00_supabase_stub.sql` on a real project. It only imitates Supabase's `auth` schema and roles for local testing.
+Don't run `tests/00_supabase_stub.sql` on a real project. It only imitates Supabase's roles for local testing.
 
 ## Run the checks locally
 
-Needs a throwaway Postgres 15+ with `btree_gist`:
+Needs a throwaway Postgres 15+ with `btree_gist` and `pgcrypto`:
 
 ```sh
-PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh
+PGHOST=/tmp PGPORT=5544 PGUSER=postgres npm run test:db
 ```
 
-13 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets and cancelling.
-
-## Still to add in the app
-
-- Rate limiting on `book`, `get_ticket` and `cancel_ticket` (e.g. per IP in a Vercel edge function), so codes can't be guessed.
-- A captcha or phone check on booking, if spam appears.
+It runs 0001's 13 checks, upgrades that same database with 0002, then runs 0002's 16 checks.
