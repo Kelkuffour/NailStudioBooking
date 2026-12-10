@@ -72,7 +72,7 @@ function BookingHeader({step,backLabel,onBack}:{step:number;backLabel:string;onB
   return <>
     <header className="booking-header">
       <button className="quiet" onClick={onBack}><Icon name="back" size={17}/>{backLabel}</button>
-      <p className="booking-brand">Haizel Luxe Studio</p>
+      <p className="booking-brand">Studio Name</p>
       <span className="booking-city"><Icon name="pin" size={16}/>Accra</span>
     </header>
     <ol className="booking-progress" aria-label="Booking progress">
@@ -239,7 +239,7 @@ export default function App({start=''}:{start?:string}) {
     {page==='welcome'?<main className={`welcome${leaving?' leaving':''}${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-book'))setIntro0(false)}}>
       <div className="hero"><Photo/></div>
       <div className="welcome-copy">
-      <h1 ref={heading} tabIndex={-1}>Haizel Luxe Studio</h1>
+      <h1 ref={heading} tabIndex={-1}>Studio Name</h1>
       <p>Luxury nails in Accra</p>
       <button className="welcome-book" disabled={leaving} onClick={()=>{setIntro0(false);setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
       {upcoming&&<button className="welcome-ticket" disabled={leaving} onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
