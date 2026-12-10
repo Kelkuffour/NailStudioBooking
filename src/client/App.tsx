@@ -249,18 +249,6 @@ export default function App({start=''}:{start?:string}) {
         <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
         {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
         {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
-        <section className={`before-book${howOpen?' open':''}`} aria-label="Before you book">
-          <div className="before-compact"><p><strong>GH₵50 deposit</strong> · Haizel confirms on WhatsApp · Cancel 24 hrs ahead</p><button className="quiet" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(true)}>How booking works <Icon name="arrow" size={15}/></button></div>
-          <div id="before-full" className="before-full">
-          <h2>Before you book</h2>
-          <ol className="before-steps">
-            <li><strong>Send a request</strong><span>Choose a service and a free time. Nothing to pay yet.</span></li>
-            <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
-            <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
-          </ol>
-          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li></ul><span className="before-actions"><button className="quiet before-less" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(false)}>Show less</button><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></span></div>
-          </div>
-        </section>
         <section className="looks" aria-labelledby="looks-title">
           <div className="looks-head"><h2 id="looks-title">Book a look</h2><button className="quiet" onClick={()=>go('gallery')}>See all <Icon name="arrow" size={15}/></button></div>
           <ul className="looks-track">{work.map((title,i)=><li key={title}><button className="look-card" aria-label={`Book this look: ${title}, ${money(total(looks[i]))}`} onClick={()=>bookLook(i)}>
@@ -286,6 +274,18 @@ export default function App({start=''}:{start?:string}) {
             </ul>
           </section>
         </div>
+        <section className={`before-book${howOpen?' open':''}`} aria-label="Before you book">
+          <div className="before-compact"><p><strong>GH₵50 deposit</strong> · Haizel confirms on WhatsApp · Cancel 24 hrs ahead</p><button className="quiet" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(true)}>How booking works <Icon name="arrow" size={15}/></button></div>
+          <div id="before-full" className="before-full">
+          <h2>Before you book</h2>
+          <ol className="before-steps">
+            <li><strong>Send a request</strong><span>Choose a service and a free time. Nothing to pay yet.</span></li>
+            <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
+            <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
+          </ol>
+          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li></ul><span className="before-actions"><button className="quiet before-less" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(false)}>Show less</button><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></span></div>
+          </div>
+        </section>
         <footer className="booking-footer"><button className="quiet" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></footer>
       </>}
       {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>}

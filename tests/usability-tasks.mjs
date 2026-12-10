@@ -181,7 +181,7 @@ await task('C6b Book a look: a photo on the booking page carries its details and
   expect(await page.locator('nav.tabbar').count() === 0, 'there should be no bottom bar');
   // Before you book: above the looks and services, with the deposit step and the full policies one tap away.
   const order = await page.evaluate(() => ['.before-book', '.looks', '.booking-service-list'].map((q) => document.querySelector(q).getBoundingClientRect().top));
-  expect(order[0] < order[1] && order[1] < order[2], 'Before you book should come first');
+  expect(order[1] < order[2] && order[2] < order[0], 'Before you book should come after the services');
   expect((await page.textContent('.before-book')).includes('GH₵50 deposit'), 'the deposit step should be there');
   // On a phone it starts as one line; "How booking works" opens the full steps.
   if (await page.locator('.before-compact').isVisible()) {

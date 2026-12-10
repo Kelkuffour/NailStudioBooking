@@ -332,3 +332,6 @@ input[aria-invalid=true] { border-color:#a3263f; }
   .before-compact .quiet { font-size:14px; gap:4px; min-height:40px; }
   .before-book.open .before-less { display:inline-flex !important; }
 }
+
+/* Before you book now follows the services list */
+.booking-columns + .before-book { margin-top: 24px; }
