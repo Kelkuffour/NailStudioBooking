@@ -247,7 +247,7 @@ export default function App({start=''}:{start?:string}) {
   const toMenu=(smooth=false)=>{menuHeading.current?.scrollIntoView({behavior:smooth?'smooth':'auto'});menuHeading.current?.focus({preventScroll:true})}
   useEffect(()=>{if(page==='studio')requestAnimationFrame(()=>toMenu())},[]) // opened at #book
   // Scroll depth on the one page: the welcome photo moves at about half the scroll speed while the name
-  // drifts up and fades; the recent sets settle into line at different speeds as they come up the screen.
+  // drifts up and fades; the recent sets move at different speeds for as long as they are on screen.
   const onHome=page==='welcome'||page==='studio'
   useEffect(()=>{
     if(!onHome||matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -272,10 +272,11 @@ export default function App({start=''}:{start?:string}) {
       if(rail&&items.length){
         const r=rail.getBoundingClientRect()
         if(r.bottom>0&&r.top<vh){
-          // Below the middle of the screen the photos lag behind by different amounts; at the middle they line up.
-          const d=Math.max(r.top+r.height/2-vh/2,0)
-          const speeds=[.05,.14,.09] // one row of three, each at its own speed
-          items.forEach((li,i)=>{li.style.transform=`translate3d(0,${Math.min(d*speeds[i],64).toFixed(1)}px,0)`})
+          // Distance of the row from the middle of the screen, both ways: the photos trail below the middle,
+          // line up at it, and run ahead above it. Capped so they never reach the heading or the next section.
+          const d=Math.min(Math.max(r.top+r.height/2-vh/2,-vh/2),vh/2)
+          const speeds=[-.1,.2,-.14] // one row of three: the outer two go one way, the middle the other
+          items.forEach((li,i)=>{li.style.transform=`translate3d(0,${(d*speeds[i]).toFixed(1)}px,0)`})
         }
       }
     }

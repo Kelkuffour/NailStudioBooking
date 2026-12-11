@@ -503,3 +503,6 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .work-rail li { aspect-ratio:3/4; height:auto; }
 .work-b { margin-top:clamp(36px,6vw,64px); }
 @media(min-width:900px) { .work-rail li { aspect-ratio:4/5; } }
+/* Room for the photos' scroll movement above and below the row */
+.home-work { padding-bottom:clamp(140px,14vw,190px); }
+.work-rail { margin-top:clamp(84px,9vw,104px); }
