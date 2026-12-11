@@ -11,6 +11,7 @@ import shot5 from './nails/work-5.webp'
 import { BUSINESSES, type Booking } from '../data'
 import { useStore, getState, freshState, getBusiness, addBooking, setStatus, addWait, removeWait } from '../lib/store'
 import { formatPhone, nationalDigits } from '../components/UI'
+import { photos, heroPhoto, workPhotos, menuPhoto, film, type PhotoName } from './photos'
 const shots = [shot0, shot1, shot2, shot3, shot4, shot5]
 const SLUG = BUSINESSES[0].slug
 const SERVICE_IDS = ['hz-ac1','hz-ac2','hz-ac3','hz-ac4','hz-bg1','hz-bg2','hz-bg3','hz-gx1','hz-gx2','hz-gx3','hz-pg1','hz-pg2','hz-pg3','hz-so1','hz-so2','hz-so3','hz-so4','hz-t1','hz-t2','hz-t3','hz-r1','hz-r2']
@@ -33,7 +34,7 @@ const shapes = ['Square','Round','Coffin','Almond','Stiletto']
 // Add-ons are priced for the full set, per finger, or per 2 fingers ('pair').
 const extras = [['French tips + mini designs',50,'set'],['Chrome',25,'set'],['Cat-eye',5,'finger'],['3D flower',20,'pair'],['Lace design',20,'pair'],['Stones',5,'pair'],['Ombré',20,'pair'],['Encapsulation',20,'pair'],['Marble',5,'finger'],['Charms',5,'pair'],['Foils',5,'pair']] as const
 const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return `${money(amount)} ${unit==='set'?'full set':unit==='finger'?'per finger':'per 2 fingers'}`}
-const TRANSPORT = 'Transport is charged separately from your nail service, at the round-trip Uber fare from our starting point in East Legon Hills.'
+const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location in East Legon Hills.'
 const policies = [['Transport',TRANSPORT],['Deposit','A non-refundable deposit of GH₵50 is required to secure your appointment. It is deducted from the total cost of your service.'],['Confirmation and cancellations','Please confirm your name, date and time for your appointment. Cancellations or rescheduling must be made at least 24 hours before your appointment.'],['Late arrivals','Arriving more than 20 minutes late will incur a GH₵50 late fee or may result in cancellation without refund.'],['Attendance','Please attend your appointment alone, unless an escort is absolutely necessary.'],['Services','All booked services must be completed as scheduled. No reductions or partial services once the appointment begins.'],['Press-on nail orders','Press-on orders take 3–7 days to complete. Express orders are available at an additional cost. Payment confirms your order.'],['Please read before paying','Kindly read these policies carefully before making any deposit or payment.']]
 const work = ['Soft French','Pink blooms','Chocolate detail','Lavender chrome','Glazed tips','Cherry gloss']
 const periods = [['Morning',[540,585,630,675]],['Afternoon',[720,765,810,855,900,945]],['Evening',[960,990,1020,1050,1080]]] as const
@@ -65,7 +66,7 @@ type Field='name'|'phone'|'policy'
 const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so Haizel knows who is coming.'):k==='phone'?(!v.trim()?'Enter your phone number. Haizel confirms on WhatsApp.':phoneOk(v)?'':'Enter a Ghana number, like 024 555 1234 or +233 24 555 1234.'):''
 // Each page has its own address, so the phone's Back button steps back through the booking.
 const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
-const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':h==='gallery'?'gallery':h==='time'?'time':h==='review'?'review':'welcome'
+const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':/* h==='gallery'?'gallery': (gallery hidden for now) */h==='time'?'time':h==='review'?'review':'welcome'
 const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
@@ -74,6 +75,34 @@ function Photo({i,alt:given}:{i?:number;alt?:string}) {
   const [failed,setFailed]=useState(false)
   const alt=given!==undefined?given:i===undefined?'Blush and chocolate French nail art on crossed hands':`${work[i]} manicure`
   return failed?<div className="fallback" role="img" aria-label={alt}>Image unavailable</div>:<img src={i===undefined?hero:shots[i]} alt={alt} onError={()=>setFailed(true)}/>
+}
+// The studio's photographs, served as separate files from img/ (see src/client/photos.ts).
+// art: the full portrait on phones, the 3:2 crop around the nails from 700px up.
+const IMG='img/'
+function StudioPhoto({name,wide=false,art=false,sizes,priority=false}:{name:PhotoName;wide?:boolean;art?:boolean;sizes:string;priority?:boolean}) {
+  const [failed,setFailed]=useState(false)
+  const alt=photos[name].alt
+  if(failed)return <div className="fallback" role="img" aria-label={alt}/>
+  const set=(crop:boolean,type:string)=>(crop?[640,960,1242]:[480,720,1080,1242]).map(w=>`${IMG}${name}${crop?'-wide':''}-${w}.${type} ${w}w`).join(', ')
+  return <picture>
+    {art&&<><source media="(min-width: 700px)" type="image/avif" srcSet={set(true,'avif')} sizes={sizes}/><source media="(min-width: 700px)" type="image/webp" srcSet={set(true,'webp')} sizes={sizes}/></>}
+    <source type="image/avif" srcSet={set(wide,'avif')} sizes={sizes}/>
+    <source type="image/webp" srcSet={set(wide,'webp')} sizes={sizes}/>
+    <img src={`${IMG}${name}${wide?'-wide-960':'-720'}.webp`} alt={alt} width={1242} height={wide?828:2208} style={art?undefined:{objectPosition:photos[name].focus}}
+      loading={priority?'eager':'lazy'} decoding="async" {...(priority?{fetchPriority:'high' as const}:{})} onError={()=>setFailed(true)}/>
+  </picture>
+}
+// The short film: a still until someone presses Play, so the video never loads on its own.
+function Film() {
+  const ref=useRef<HTMLVideoElement>(null)
+  const [started,setStarted]=useState(false)
+  const [playing,setPlaying]=useState(false)
+  const toggle=()=>{if(!started){setStarted(true);setPlaying(true);return}const v=ref.current;if(!v)return;if(v.paused){v.play();setPlaying(true)}else{v.pause();setPlaying(false)}}
+  return <div className="film">
+    {started?<video ref={ref} src={IMG+film.src} autoPlay muted loop playsInline width={480} height={854} aria-label={film.label}/>
+      :<picture><source type="image/avif" srcSet={`${IMG}${film.poster}.avif`}/><img src={`${IMG}${film.poster}.webp`} alt="" width={480} height={854} loading="lazy" decoding="async"/></picture>}
+    <button className="film-play" aria-label={playing?'Pause the film':'Play the film'} onClick={toggle}><span aria-hidden="true">{playing?'Pause':'Play'}</span></button>
+  </div>
 }
 function Dialog({title,close,children,sheet=false}:{title:string;close:()=>void;children:ReactNode;sheet?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null)
@@ -154,16 +183,14 @@ export default function App({start=''}:{start?:string}) {
   const [page,setPage]=useState<Page>(()=>{const p=pageOf(start);return p==='time'||p==='review'?'studio':p})
   const [photo,setPhoto]=useState<number|null>(null)
   const [intro0,setIntro0]=useState(()=>page==='welcome') // first load only: the photo settles in, then the words rise
-  const [leaving,setLeaving]=useState(false) // Book now: the photo zooms in and fades into the page first
   // The service, time and review pages' contents come in once each, the first time each opens
   // (not again when coming back to it).
   const [seen,setSeen]=useState<Page[]>([])
-  const entering=['studio','time','review'].includes(page)&&!seen.includes(page)
+  const entering=['time','review'].includes(page)&&!seen.includes(page)
   useEffect(()=>{if(entering){const t=setTimeout(()=>setSeen(list=>[...list,page]),1400);return()=>clearTimeout(t)}},[page,entering])
   const [group,setGroup]=useState(groups[0])
   const [customized,setCustomized]=useState(false)
   const [draftLook,setDraftLook]=useState<number|null>(null)
-  const [howOpen,setHowOpen]=useState(false) // phones: Before you book starts as one line
   const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras],qty:{...looks[i].qty}})}
   const [draft,setDraft]=useState<Selection|null>(null)
   const [selection,setSelection]=useState<Selection>({service:0,shape:0,extras:[]})
@@ -186,14 +213,20 @@ export default function App({start=''}:{start?:string}) {
   const [code,setCode]=useState(start.startsWith('t-')?start.slice(2):'')
   const [filter,setFilter]=useState('All bookings')
   const heading=useRef<HTMLHeadingElement>(null)
+  const menuHeading=useRef<HTMLHeadingElement>(null)
   const sent=entries.find(e=>e.code===code)
   const [galleryFrom,setGalleryFrom]=useState<Page>('welcome') // the gallery's back button returns here
   const go=(next:Page,opts:{replace?:boolean;code?:string}={})=>{
     if(next==='gallery'&&page!=='gallery')setGalleryFrom(page==='time'||page==='review'?page:page==='studio'?'studio':'welcome')
     const url=hashOf(next,opts.code??code)||window.location.pathname+window.location.search
     if(next!==page||opts.replace)window.history[opts.replace?'replaceState':'pushState'](null,'',url)
-    setPage(next);setNotice('');window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})
+    setPage(next);setNotice('')
+    // Welcome and services are one page: "services" scrolls to its menu, smoothly when already on the page.
+    if(next==='studio'){const smooth=(page==='welcome'||page==='studio')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;requestAnimationFrame(()=>toMenu(smooth));return}
+    window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})
   }
+  const toMenu=(smooth=false)=>{menuHeading.current?.scrollIntoView({behavior:smooth?'smooth':'auto'});menuHeading.current?.focus({preventScroll:true})}
+  useEffect(()=>{if(page==='studio')requestAnimationFrame(()=>toMenu())},[]) // opened at #book
   // Back and Forward (and a typed address): show the page the address names. Time and review need a
   // service chosen first; without one they fall back a step.
   useEffect(()=>{
@@ -204,7 +237,7 @@ export default function App({start=''}:{start?:string}) {
       if(next==='time'&&!customized)next='studio'
       if(next==='sent')setCode(h.slice(2))
       if(next!=='welcome'&&hashOf(next,h.slice(2))!==window.location.hash)window.history.replaceState(null,'',hashOf(next,h.slice(2)))
-      setDraft(null);setPhoto(null);setModal(null);setNotice('');setPage(next);window.scrollTo(0,0)
+      setDraft(null);setPhoto(null);setModal(null);setNotice('');setPage(next);if(next==='studio')requestAnimationFrame(()=>toMenu());else window.scrollTo(0,0)
     }
     window.addEventListener('hashchange',on);return()=>window.removeEventListener('hashchange',on)
   },[time,customized])
@@ -251,34 +284,38 @@ export default function App({start=''}:{start?:string}) {
   const rememberBox=<label className="check"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>Remember my details on this phone</label>
   const fields=<>{fieldsOnly}{rememberBox}</>
   return <>
-    {page==='welcome'?<main className={`welcome${leaving?' leaving':''}${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-book'))setIntro0(false)}}>
-      <div className="hero"><Photo/></div>
-      <div className="welcome-copy">
-      <h1 ref={heading} tabIndex={-1}>Studio Name</h1>
-      <p>Luxury nails in Accra</p>
-      <button className="welcome-book" disabled={leaving} onClick={()=>{setIntro0(false);setLeaving(true);setTimeout(()=>{go('studio');setLeaving(false)},matchMedia('(prefers-reduced-motion: reduce)').matches?150:700)}}>Book Now</button>
-      {upcoming&&<button className="welcome-ticket" disabled={leaving} onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
-      </div>
-    </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['studio','time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
-      {page==='studio'&&<>
-        <BookingHeader step={0} backLabel="Home" onBack={()=>go('welcome')}/>
-        {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
-        {intro(<>Choose your <em>service</em></>,'Pick a nail service, then customize the shape and finish.')}
-        <section className="looks" aria-labelledby="looks-title">
-          <div className="looks-head"><h2 id="looks-title">Book a look</h2><button className="quiet" onClick={()=>go('gallery')}>See all <Icon name="arrow" size={15}/></button></div>
-          <ul className="looks-track">{work.map((title,i)=><li key={title}><button className="look-card" aria-label={`Book this look: ${title}, ${money(total(looks[i]))}`} onClick={()=>bookLook(i)}>
-            <Photo i={i} alt=""/><span className="look-info"><strong>{title}</strong><span>{money(total(looks[i]))} · {length(services[looks[i].service].min)}</span></span>
-          </button></li>)}</ul>
-        </section>
-        <div className="booking-columns">
-          <section className="booking-panel" aria-label="Nail services">
-            <div className="panel-heading">
-              <h2>Nail services</h2>
-              <div className="service-switch" role="group" aria-label="Service category">
-                {groups.map(item=><button key={item} type="button" aria-pressed={item===group} onClick={()=>setGroup(item)}>{item}</button>)}
+    {page==='welcome'||page==='studio'?<main key="home" className={`welcome${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-book'))setIntro0(false)}}>
+      <section className="welcome-hero">
+        <div className="hero"><StudioPhoto name={heroPhoto} art priority sizes="100vw"/></div>
+        <div className="welcome-copy">
+        <h1 ref={heading} tabIndex={-1}>Studio Name</h1>
+        <p>Luxury nails in Accra</p>
+        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book Now</button>
+        {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
+        </div>
+      </section>
+      <section className="home-work" aria-labelledby="work-h">
+        <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
+        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes={i===0?'(min-width: 900px) 380px, 60vw':'(min-width: 900px) 380px, 40vw'}/><figcaption>{w.caption}</figcaption></figure></li>)}</ul>
+      </section>
+      <section className="home-film" aria-labelledby="film-h">
+        <Film/>
+        <div className="film-copy">
+          <h2 id="film-h">Short, square <em>and soft</em></h2>
+          <p>Not every set needs length. A short square French in blush pink, finished with a single flower.</p>
+          <button className="quiet on-dark" onClick={()=>{setGroup('Acrylic');go('studio')}}>Book a short set <Icon name="arrow" size={16}/></button>
+        </div>
+      </section>
+      <section className="home-menu" id="menu" aria-labelledby="menu-h">
+        <figure className="menu-photo"><StudioPhoto name={menuPhoto} wide sizes="(min-width: 900px) 42vw, 100vw"/></figure>
+        <div className="menu-copy">
+          <h2 id="menu-h" ref={menuHeading} tabIndex={-1}>The <em>menu</em></h2>
+          <p className="menu-lede">Choose a service, then its shape, add-ons and a time.</p>
+          {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
+          <div className="service-switch" role="group" aria-label="Service category">
+                {groups.map(item=><button key={item} type="button" aria-pressed={item===group} onClick={e=>{setGroup(item);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}>{item}</button>)}
               </div>
-            </div>
-            <ul className="booking-service-list" aria-label={`${group} services`}>
+          <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
                 <button className="booking-service" onClick={()=>{setDraftLook(null);if(!hasExtras(i)){chooseOptions({service:i,shape:0,extras:[]});return}setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
                   <span><strong className="service-name">{s.name}</strong><span className="service-description">{s.desc}</span></span>
@@ -287,23 +324,22 @@ export default function App({start=''}:{start?:string}) {
                 </button>
               </li>)}
             </ul>
-          </section>
+          <p className="menu-note">Almond and stiletto shapes add GH₵10. Add-ons from GH₵5. Transport is charged separately.</p>
         </div>
-        <section className={`before-book${howOpen?' open':''}`} aria-label="Before you book">
-          <div className="before-compact"><p><strong>GH₵50 deposit</strong> · Haizel confirms on WhatsApp · Cancel 24 hrs ahead</p><button className="quiet" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(true)}>How booking works <Icon name="arrow" size={15}/></button></div>
-          <div id="before-full" className="before-full">
-          <h2>Before you book</h2>
-          <ol className="before-steps">
-            <li><strong>Send a request</strong><span>Choose a service and a free time. Nothing to pay yet.</span></li>
-            <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
-            <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
-          </ol>
-          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li><li>Transport is charged separately</li></ul><span className="before-actions"><button className="quiet before-less" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(false)}>Show less</button><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></span></div>
-          </div>
-        </section>
-        <footer className="booking-footer"><button className="quiet" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></footer>
-      </>}
-      {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>}
+      </section>
+      <section className="home-how" aria-labelledby="how-h">
+        <h2 id="how-h">How booking <em>works</em></h2>
+        <ol>
+          <li><strong>Send a request</strong><span>Choose a set and a free time. Nothing to pay yet.</span></li>
+          <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
+          <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
+        </ol>
+        <div className="how-foot"><button className="btn light" onClick={()=>go('studio')}>Book now <Icon name="arrow"/></button><button className="quiet on-dark" onClick={()=>setModal('policies')}>Studio policies</button></div>
+      </section>
+      <footer className="home-foot"><p className="home-foot-name">Studio Name</p><p>Accra, Ghana · Appointments by request, confirmed on WhatsApp</p><p className="home-foot-owner"><button className="quiet on-dark" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></p></footer>
+    </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
+      {/* Gallery page: hidden for now at the client's request, with Book a look above.
+      {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>} */}
       {page==='time'&&<>
         <BookingHeader step={1} backLabel="Services" onBack={()=>go('studio')}/>
         {intro(<>Pick a <em>time</em></>,'Choose a date and time that work for you. All times are local to Accra.')}
@@ -372,7 +408,8 @@ export default function App({start=''}:{start?:string}) {
         {on&&unit!=='set'&&<div className="fingers" role="group" aria-label={`${title}: number of fingers`}><span className="muted">Fingers</span><button type="button" className="icon" aria-label={`Fewer fingers for ${title}`} disabled={n<=step} onClick={()=>setN(n-step)}>−</button><output aria-live="polite">{n}</output><button type="button" className="icon" aria-label={`More fingers for ${title}`} disabled={n+step>10} onClick={()=>setN(n+step)}>+</button><span className="fingers-cost">+{money(cost(draft,i))}</span></div>}</div>})}</div>
       <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block text-xl" aria-live="polite">{money(total(draft))}</strong><span className="muted">Plus transport</span></div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
     </Dialog>}
-    {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>}
+    {/* Gallery viewer: hidden for now with the gallery page.
+    {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>} */}
     {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form noValidate className="dialog-body form" onSubmit={e=>{e.preventDefault();if(!check())return
       const item={biz:SLUG,day:days[day],serviceId:SERVICE_IDS[selection.service],client:name.trim(),phone:toIntl(phone)}
       if(getState().waitlist.some(w=>w.biz===SLUG&&w.day===item.day&&w.phone===item.phone&&w.serviceId===item.serviceId))setNotice('You’re already on the waitlist for this day.')

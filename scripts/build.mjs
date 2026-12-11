@@ -1,6 +1,6 @@
-// Bundles src/ into one self-contained dist/index.html.
+// Bundles src/ into dist/index.html, and copies public/ (the studio's photos and film) beside it.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const r = await build({
@@ -28,7 +28,8 @@ const html = `<!DOCTYPE html>
 <meta name="description" content="Sample booking page and owner dashboard for Haizel Luxe Studio, nails in Accra. Demo data only.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- The dashboard's fonts load without holding up the booking page. -->
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style id="css-dash" media="not all">${css}</style>
 <style id="css-client">${clientCss.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
@@ -37,6 +38,8 @@ const html = `<!DOCTYPE html>
 <script>${js}</script>
 </body>
 </html>`;
+rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
+cpSync('public', 'dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 console.log('built', (html.length / 1024).toFixed(0) + ' KB');

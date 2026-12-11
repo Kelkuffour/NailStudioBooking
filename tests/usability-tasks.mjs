@@ -7,13 +7,19 @@ import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Serve the built page over http like a real site. (Opened straight from disk,
 // Chromium does not reliably keep localStorage across reloads or share it between tabs.)
-const html = readFileSync(path.join(here, '..', 'dist', 'index.html'));
+const dist = path.join(here, '..', 'dist');
+const html = readFileSync(path.join(dist, 'index.html'));
+const types = { '.avif': 'image/avif', '.webp': 'image/webp', '.mp4': 'video/mp4' };
+// The page, and the studio's photos and film beside it.
 const server = http.createServer((req, res) => {
+  const file = path.join(dist, decodeURIComponent(new globalThis.URL(req.url, 'http://x').pathname));
+  const type = types[path.extname(file)];
+  if (type && file.startsWith(dist) && existsSync(file)) { res.writeHead(200, { 'content-type': type }); res.end(readFileSync(file)); return; }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   res.end(html);
 });
@@ -169,63 +175,31 @@ await task('C5 Times follow her opening hours: closed days are marked, with the 
   await ctx.close();
 });
 
-await task('C6 Gallery: six photos load, and the viewer steps through them', async () => {
-  const { ctx, page } = await fresh({ width: 1440, height: 900 });
+await task('C6 Book a look and the gallery are hidden for now: no looks on the booking page, and #gallery opens the welcome page', async () => {
+  const { ctx, page } = await fresh();
+  await page.goto(URL + '#book');
+  await page.waitForSelector('.booking-service-list');
+  expect(await page.locator('.looks, .look-card').count() === 0, 'the looks section should be hidden');
   await page.goto(URL + '#gallery');
-  await page.waitForSelector('.gallery-grid figure');
-  expect(await page.locator('.gallery-grid figure').count() === 6, 'gallery should show six photos');
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => [...document.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0)), 'a photo did not load');
-  await page.click('.gallery-grid figure button >> nth=0');
-  await page.waitForSelector('dialog .lightbox');
-  await page.click('button[aria-label="Next photo"]');
-  expect((await page.textContent('dialog .lightbox')).includes('2 / 6'), 'next photo did not advance');
+  expect(await page.locator('.gallery-grid').count() === 0, 'the gallery page should be hidden');
   await ctx.close();
 });
 
-await task('C6b Book a look: a photo on the booking page carries its details and books that set', async () => {
+await task('C6b How booking works: after the menu, with the deposit step and the full policies one tap away', async () => {
   const { ctx, page } = await fresh();
   await page.goto(URL + '#book');
-  await page.waitForSelector('.looks .look-card');
+  await page.waitForSelector('.booking-service-list');
   expect(await page.locator('nav.tabbar').count() === 0, 'there should be no bottom bar');
-  // Before you book: above the looks and services, with the deposit step and the full policies one tap away.
-  const order = await page.evaluate(() => ['.before-book', '.looks', '.booking-service-list'].map((q) => document.querySelector(q).getBoundingClientRect().top));
-  expect(order[1] < order[2] && order[2] < order[0], 'Before you book should come after the services');
-  expect((await page.textContent('.before-book')).includes('GH₵50 deposit'), 'the deposit step should be there');
-  // On a phone it starts as one line; "How booking works" opens the full steps.
-  if (await page.locator('.before-compact').isVisible()) {
-    expect(!(await page.locator('.before-steps').isVisible()), 'phone: steps should start folded');
-    await page.click('.before-compact button');
-    await page.waitForSelector('.before-steps', { state: 'visible' });
-  }
-  await page.click('.before-book button:has-text("All policies")');
+  expect(await page.locator('.before-book').count() === 0, 'Before you book should be gone from the menu');
+  const order = await page.evaluate(() => ['.home-how', '.booking-service-list'].map((q) => document.querySelector(q).getBoundingClientRect().top));
+  expect(order[1] < order[0], 'How booking works should come after the services');
+  expect((await page.textContent('.home-how')).includes('GH₵50 deposit'), 'the deposit step should be there');
+  expect((await page.textContent('.menu-note')).includes('Transport'), 'the transport note should stay by the menu');
+  await page.click('.home-how button:has-text("Studio policies")');
   await page.waitForSelector('dialog .policy-list');
   expect(await page.locator('dialog .policy-list dt').count() === 8, 'all eight policies should show');
   await page.click('dialog button[aria-label="Close dialog"]');
-  expect(await page.locator('.looks .look-card').count() === 6, 'the carousel should hold six looks');
-  expect((await page.textContent('.looks .look-card >> nth=0')).includes('GH₵210'), 'Soft French should show its price');
-  await page.click('.looks .look-card >> nth=0');
-  await page.waitForSelector('dialog.sheet');
-  expect((await page.textContent('dialog.sheet')).includes('Soft French look'), 'the sheet should name the look');
-  expect((await page.getAttribute('dialog.sheet button.chip:has-text("Almond")', 'aria-pressed')) === 'true', 'Almond should be picked');
-  expect(await page.isChecked('dialog.sheet label.addon:has-text("French tips") input'), 'French tips should be ticked');
-  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵210'), 'running total should be GH₵210');
-  await page.click('dialog.sheet .dialog-foot .btn.primary');
-  await page.waitForSelector('.dock');
-  // From the gallery's viewer too, and a stick-on look switches the service tab.
-  await page.click('button:has-text("Services")');
-  await page.click('.looks button:has-text("See all")');
-  await page.waitForSelector('.gallery-grid figure');
-  await page.click('.top button:has-text("Services")');
-  await page.waitForSelector('.looks .look-card');
-  await page.click('.looks button:has-text("See all")');
-  await page.waitForSelector('.gallery-grid figure');
-  expect((await page.textContent('.gallery-grid figure >> nth=4')).includes('Stick-on, medium'), 'gallery photos should carry their details');
-  await page.click('.gallery-grid figure >> nth=4 >> button >> nth=0');
-  await page.click('dialog .lightbox button:has-text("Book this look")');
-  await page.waitForSelector('dialog.sheet');
-  expect((await page.textContent('dialog.sheet .option-service')).includes('Stick-on'), 'Glazed tips is a stick-on set');
-  expect((await page.textContent('dialog.sheet .dialog-foot strong')).includes('GH₵155'), 'Glazed tips should total GH₵155');
   await ctx.close();
 });
 

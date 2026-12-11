@@ -17,12 +17,12 @@
   details p { padding-bottom:12px; color:var(--muted); }
 }
 @layer components {
-  .welcome { min-height:100svh; position:relative; isolation:isolate; display:grid; align-items:end; justify-items:center; padding:24px 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .welcome-hero { min-height:100svh; position:relative; isolation:isolate; display:grid; align-items:end; justify-items:center; padding:24px 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
   .welcome .book { display:flex; width:min(100%,360px); justify-content:space-between; min-height:54px; padding-inline:21px; background:var(--white); }
   .welcome .book:hover { background:var(--wash); }
   .welcome .book:focus-visible { box-shadow:0 0 0 3px var(--white); }
   .hero { position:absolute; inset:0; z-index:-1; overflow:hidden; background:var(--wash); }
-  .hero img,.hero .fallback { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:76% 54%; }
+  .hero img,.hero .fallback { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:42% 45%; }
   .fallback { background:var(--wash); color:var(--accent); display:grid; place-items:center; min-height:100px; }
   .hero .fallback { align-content:start; padding-top:24px; }
   .page { width:min(100% - 40px,750px); margin:auto; padding-bottom:64px; animation:fade .24s ease-out; }
@@ -45,8 +45,9 @@
   .booking-panel { min-width:0; background:#fff; border:1px solid var(--line); border-radius:16px; }
   .panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:13px; padding:18px 20px 15px; }
   .panel-heading h2,.booking-aside h2,.time-panel h2,.appointment-panel h2 { font-size:31px; }
-  .service-switch { display:flex; flex-wrap:wrap; gap:3px; padding:3px; border:1px solid var(--line); border-radius:12px; background:#f8f4f5; }
-  .service-switch button { flex:1 0 auto; padding:0 12px; min-height:44px; border:1px solid transparent; border-radius:8px; color:var(--muted); font-size:14px; font-weight:600; }
+  .service-switch { display:flex; gap:3px; padding:3px; border:1px solid var(--line); border-radius:12px; background:#f8f4f5; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scroll-padding-inline:3px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .service-switch::-webkit-scrollbar { display:none; }
+  .service-switch button { flex:1 0 auto; white-space:nowrap; scroll-snap-align:start; padding:0 14px; min-height:44px; border:1px solid transparent; border-radius:8px; color:var(--muted); font-size:14px; font-weight:600; }
   .service-switch button[aria-pressed=true] { border-color:#dac8cf; background:#fff; color:var(--accent); }
   .booking-service-list { padding:0 10px 4px; }
   .booking-service-list li { border-top:1px solid var(--line); }
@@ -187,7 +188,6 @@
   .calendar-panel .time-results { border-top:0; border-left:1px solid var(--line); margin-top:0; padding:0 0 0 24px; min-height:100%; }
 }
 @media(max-width:700px) {
-  .hero img { object-position:88% top; }
   .gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px; }
   .gallery-grid figure:nth-child(3n + 2) { padding-top:0; }
   .gallery-grid figure:nth-child(2n) { padding-top:15px; }
@@ -213,19 +213,6 @@
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms !important; scroll-behavior:auto !important; }
-}
-
-/* Book now: the photo zooms in slowly and fades into the page's background, then the service page appears. */
-.welcome .hero img { transition:transform .75s cubic-bezier(.2,.7,.2,1); }
-.welcome .hero { transition:opacity .55s ease .15s; }
-.welcome.leaving .hero { opacity:0; }
-.welcome.leaving .hero img { transform:scale(1.12); }
-.welcome-copy { transition:opacity .25s ease; }
-.welcome.leaving .welcome-copy { opacity:0; }
-@media(prefers-reduced-motion:reduce) {
-  .welcome .hero img { transition:none; }
-  .welcome.leaving .hero img { transform:none; }
-  .welcome .hero { transition:opacity .15s linear; }
 }
 
 /* Service, time and review pages, first visit: each part fades in from a soft blur while rising a little, one after another. */
@@ -268,7 +255,7 @@
 @media(max-width:640px) { .looks-track li { flex-basis:42%; } }
 
 /* Welcome: the studio's name, a line about it and an outlined Book Now, centred over a dimmed photo */
-.welcome { align-items:center; }
+.welcome-hero { align-items:center; }
 .welcome .hero::after { content:''; position:absolute; inset:0; background:rgb(20 14 12 / .42); }
 .welcome-copy { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; padding-top:18vh; }
 .welcome-copy h1 { font:400 clamp(48px,7.5vw,88px)/1.02 var(--serif); letter-spacing:-.01em; outline:none; text-shadow:0 2px 24px rgb(0 0 0 / .25); }
@@ -342,3 +329,119 @@ input[aria-invalid=true] { border-color:#a3263f; }
 
 /* Before you book now follows the services list */
 .booking-columns + .before-book { margin-top: 24px; }
+@media (max-width: 380px) { .service-switch button { padding:0 11px; } }
+
+/* One page: the welcome screen, then recent work, the film, the menu (where a service is chosen),
+   how booking works and the footer. Colours from the studio's moodboard: cream, blush, rose, wine, espresso. */
+.welcome { --cream:#f5ece6; --blush:#ebd8d9; --rose:#d3a3ac; --wine:#612b40; --espresso:#292321;
+  --ink:#292321; --accent:#612b40; --muted:#6b5a5e; --line:rgb(41 35 33 / .14); --wash:#efe1df;
+  --gutter:clamp(20px,5vw,48px); --measure:1180px; background:var(--cream); color:var(--ink); overflow-x:clip; }
+@media(min-width:700px) { .hero img { object-position:50% 50%; } }
+.welcome :is(.work-copy,.film-copy,.menu-copy,.home-how) h2 { font-size:clamp(42px,5vw,64px); line-height:1; }
+.welcome h2 em { color:var(--wine); }
+.light { background:var(--cream); color:var(--wine); border-color:var(--cream); }
+.light:hover { background:var(--blush); }
+.on-dark { color:var(--blush); }
+.on-dark:focus-visible,.light:focus-visible { outline-color:var(--cream); }
+
+.home-work { position:relative; isolation:isolate; overflow:hidden; background:var(--blush); padding:clamp(64px,9vw,128px) 0; }
+.home-work::before { content:'details'; position:absolute; z-index:-1; top:clamp(24px,3vw,40px); left:50%; translate:-50% 0; font:italic 400 clamp(120px,24vw,360px)/.8 var(--serif); color:var(--rose); opacity:.45; white-space:nowrap; pointer-events:none; }
+.work-copy { padding:0 var(--gutter); max-width:520px; }
+.work-copy p { margin-top:14px; color:var(--muted); }
+/* The three photos as one grid in the same space: on phones a large photo beside two stacked ones, from 900px three in a row. */
+.work-rail { display:grid; grid-template-columns:3fr 2fr; grid-template-rows:1fr 1fr; gap:10px; aspect-ratio:5/4; margin:32px var(--gutter) 0; }
+.work-rail li,.work-rail figure { position:relative; min-height:0; height:100%; }
+.work-a { grid-row:1 / 3; }
+.work-rail picture { display:block; height:100%; }
+.work-rail img,.work-rail .fallback { width:100%; height:100%; object-fit:cover; display:block; }
+.work-rail figcaption { position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px); background:var(--cream); color:var(--ink); padding:4px 8px; font-size:12px; line-height:1.35; }
+@media(min-width:900px) {
+  .work-copy { max-width:var(--measure); margin:auto; }
+  .work-rail { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto; aspect-ratio:auto; gap:16px; max-width:var(--measure); margin:40px auto 0; padding:0 var(--gutter); }
+  .work-a { grid-row:auto; }
+  .work-rail li { aspect-ratio:4/5; height:auto; }
+  .work-rail figcaption { left:12px; bottom:12px; font-size:13px; }
+}
+
+.home-film { display:grid; gap:32px; align-items:center; background:var(--espresso); color:var(--cream); padding:clamp(64px,9vw,128px) var(--gutter); }
+.film { position:relative; width:min(100%,380px); aspect-ratio:9/16; margin-inline:auto; background:#3a302d; }
+.film img,.film video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.film-play { position:absolute; left:16px; bottom:16px; min-height:48px; padding:0 20px; background:var(--cream); color:var(--espresso); font-weight:600; border-radius:3px; transition:background-color .2s,transform .2s; }
+.film-play:hover { background:var(--blush); }
+.film-play:active { transform:scale(.97); }
+.film-play:focus-visible { outline-color:var(--cream); }
+.welcome .film-copy h2 em { color:var(--rose); }
+.film-copy p { margin:16px 0 12px; max-width:36ch; color:#d8cbc6; }
+@media(min-width:900px) {
+  .home-film { grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:clamp(48px,7vw,112px); padding-inline:max(var(--gutter),calc((100% - var(--measure)) / 2)); }
+  .film { margin:0; justify-self:end; }
+}
+
+/* The menu: the services themselves, in the 7 swipeable tabs. Choosing one opens its shape and add-ons. */
+.home-menu { display:grid; }
+.menu-photo { aspect-ratio:3/2; overflow:hidden; background:var(--blush); }
+.menu-photo img { width:100%; height:100%; object-fit:cover; }
+.menu-copy { padding:clamp(48px,7vw,96px) var(--gutter); min-width:0; }
+.menu-copy>h2 { outline:none; }
+.menu-lede { margin:12px 0 28px; color:var(--muted); }
+.home-menu .service-switch { background:var(--blush); border-color:transparent; border-radius:4px; }
+.home-menu .service-switch button { border-radius:3px; }
+.home-menu .service-switch button[aria-pressed=true] { background:var(--cream); border-color:transparent; color:var(--wine); }
+.home-menu .booking-service-list { padding:8px 0 0; }
+.home-menu .booking-service-list li { border-top:0; border-bottom:1px solid var(--line); }
+.home-menu .booking-service { padding:14px 4px; border-radius:0; min-height:80px; }
+.home-menu .booking-service:hover { background:var(--wash); }
+.home-menu .service-name { font:400 24px/1.1 var(--serif); }
+.home-menu .service-facts strong { color:var(--ink); font-weight:600; }
+.home-menu .service-arrow { border-color:var(--rose); color:var(--wine); }
+.menu-note { margin:20px 0 24px; color:var(--muted); font-size:14px; max-width:48ch; }
+.home-menu .before-book { background:transparent; border:1px solid var(--line); border-radius:4px; margin:0; }
+.home-menu .my-booking { background:var(--blush); border-color:transparent; border-radius:4px; margin:0 0 20px; }
+@media(min-width:900px) {
+  .home-menu { grid-template-columns:minmax(0,5fr) minmax(0,6fr); align-items:stretch; }
+  .menu-photo { aspect-ratio:auto; min-height:100%; position:relative; }
+  .menu-photo img { position:absolute; inset:0; }
+  .menu-copy { padding-right:max(var(--gutter),calc((100% - var(--measure)) / 2)); }
+}
+
+.home-how { background:var(--wine); color:var(--cream); padding:clamp(64px,9vw,120px) var(--gutter); }
+.welcome .home-how h2 em { color:var(--blush); }
+.home-how ol { counter-reset:step; display:grid; gap:28px; margin-top:40px; }
+.home-how li { counter-increment:step; display:grid; grid-template-columns:56px minmax(0,1fr); row-gap:4px; }
+.home-how li::before { content:'0' counter(step); grid-row:span 2; font:italic 400 34px/1 var(--serif); color:var(--blush); }
+.home-how strong { font-weight:600; font-size:17px; }
+.home-how li span { color:#f1dfe0; }
+.how-foot { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin-top:48px; }
+@media(min-width:900px) {
+  .home-how { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,7fr); column-gap:64px; padding-inline:max(var(--gutter),calc((100% - var(--measure)) / 2)); }
+  .home-how ol { margin-top:0; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .home-how li { grid-template-columns:1fr; }
+  .home-how li::before { grid-row:auto; margin-bottom:16px; font-size:48px; }
+  .how-foot { grid-column:2; }
+}
+.home-foot { background:var(--espresso); color:#c9b9b4; padding:48px var(--gutter) max(48px,env(safe-area-inset-bottom)); font-size:14px; }
+.home-foot-name { font:400 44px/1 'Italianno',var(--serif); color:var(--blush); margin-bottom:8px; }
+.home-foot-owner { margin-top:16px; }
+.home-foot-owner .quiet { font-size:14px; gap:4px; }
+.menu-copy>h2 { scroll-margin-top:clamp(24px,5vw,40px); }
+/* In the menu, Before you book is one line at every width (How booking works follows); its full steps open on tap. */
+.home-menu .before-book:not(.open) { padding:12px 14px; }
+.home-menu .before-book:not(.open) .before-full { display:none; }
+.home-menu .before-book:not(.open) .before-compact { display:block !important; }
+.home-menu .before-compact p { font-size:14px; }
+.home-menu .before-compact strong { color:var(--accent); }
+.home-menu .before-compact .quiet { font-size:14px; gap:4px; min-height:40px; }
+.home-menu .before-book.open .before-less { display:inline-flex !important; }
+@media(min-width:900px) { .home-foot { padding-inline:max(var(--gutter),calc((100% - var(--measure)) / 2)); } }
+/* Phones: the captions would cover the small photos, so they are kept for screen readers only. */
+@media(max-width:599px) { .work-rail figcaption { clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap; padding:0; } }
+/* Studio policies pop-up: compact, so the whole list fits on a phone screen. */
+.policy-list { gap:10px; font-size:13.5px; line-height:1.45; }
+.policy-list dt { font-size:14px; }
+.policy-list dd { margin-top:1px; }
+dialog:has(.policy-list) .dialog-head h2 { font-size:26px; }
+dialog:has(.policy-list) .dialog-body { padding-block:14px 18px; }
+.policy-list { gap:8px; font-size:13px; line-height:1.42; }
+.policy-list dt { font-size:13.5px; }
+dialog:has(.policy-list) .dialog-head { padding-block:8px; }
+dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }

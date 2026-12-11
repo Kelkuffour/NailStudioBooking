@@ -119,7 +119,7 @@ export const BUSINESSES: Business[] = [
     ],
     deposit: 50,
     policies: [
-      'Transport is charged separately from your nail service, at the round-trip Uber fare from our starting point in East Legon Hills.',
+      'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location in East Legon Hills.',
       'A non-refundable GH₵50 deposit is required to secure your appointment. It is deducted from the total cost of your service.',
       'Please confirm your name, date and time. Cancellations or rescheduling must be made at least 24 hours before your appointment.',
       'Arriving more than 20 minutes late incurs a GH₵50 late fee or may result in cancellation without refund.',
