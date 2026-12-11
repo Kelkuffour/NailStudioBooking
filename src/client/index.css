@@ -354,13 +354,11 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .work-a { grid-row:1 / 3; }
 .work-rail picture { display:block; height:100%; }
 .work-rail img,.work-rail .fallback { width:100%; height:100%; object-fit:cover; display:block; }
-.work-rail figcaption { position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px); background:var(--cream); color:var(--ink); padding:4px 8px; font-size:12px; line-height:1.35; }
 @media(min-width:900px) {
   .work-copy { max-width:var(--measure); margin:auto; }
   .work-rail { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto; aspect-ratio:auto; gap:16px; max-width:var(--measure); margin:40px auto 0; padding:0 var(--gutter); }
   .work-a { grid-row:auto; }
   .work-rail li { aspect-ratio:4/5; height:auto; }
-  .work-rail figcaption { left:12px; bottom:12px; font-size:13px; }
 }
 
 .home-film { display:grid; gap:32px; align-items:center; background:var(--espresso); color:var(--cream); padding:clamp(64px,9vw,128px) var(--gutter); }
@@ -411,13 +409,11 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .home-how li::before { content:'0' counter(step); grid-row:span 2; font:italic 400 34px/1 var(--serif); color:var(--blush); }
 .home-how strong { font-weight:600; font-size:17px; }
 .home-how li span { color:#f1dfe0; }
-.how-foot { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin-top:48px; }
 @media(min-width:900px) {
   .home-how { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,7fr); column-gap:64px; padding-inline:max(var(--gutter),calc((100% - var(--measure)) / 2)); }
   .home-how ol { margin-top:0; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .home-how li { grid-template-columns:1fr; }
   .home-how li::before { grid-row:auto; margin-bottom:16px; font-size:48px; }
-  .how-foot { grid-column:2; }
 }
 .home-foot { background:var(--espresso); color:#c9b9b4; padding:48px var(--gutter) max(48px,env(safe-area-inset-bottom)); font-size:14px; }
 .home-foot-name { font:400 44px/1 'Italianno',var(--serif); color:var(--blush); margin-bottom:8px; }
@@ -433,8 +429,6 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .home-menu .before-compact .quiet { font-size:14px; gap:4px; min-height:40px; }
 .home-menu .before-book.open .before-less { display:inline-flex !important; }
 @media(min-width:900px) { .home-foot { padding-inline:max(var(--gutter),calc((100% - var(--measure)) / 2)); } }
-/* Phones: the captions would cover the small photos, so they are kept for screen readers only. */
-@media(max-width:599px) { .work-rail figcaption { clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap; padding:0; } }
 /* Studio policies pop-up: compact, so the whole list fits on a phone screen. */
 .policy-list { gap:10px; font-size:13.5px; line-height:1.45; }
 .policy-list dt { font-size:14px; }
@@ -458,6 +452,15 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .tab-more { top:1px; bottom:1px; }
 .tab-more-right { right:1px; border-radius:0 4px 4px 0; }
 .tab-more-left { left:1px; border-radius:4px 0 0 4px; }
-.welcome-book { margin-top:clamp(64px,11vh,110px); } /* a little lower under the studio's name */
-.welcome-book { margin-top:clamp(24px,3.5vh,36px); } /* the name sits just above Book Now */
-.welcome-copy { padding-top:25.5vh; }
+/* Book Now sits low on the photo, smaller; the name stays centred above it. */
+.welcome-book { position:absolute; z-index:1; left:50%; bottom:calc(clamp(40px,9vh,88px) + env(safe-area-inset-bottom, 0px)); translate:-50% 0; margin:0; min-height:46px; padding:0 26px; font-size:15px; letter-spacing:.04em; }
+.welcome-copy { padding-top:0; }
+/* How booking works, compact. */
+.home-how { padding-block:clamp(36px,5vw,64px); }
+.welcome .home-how h2 { font-size:clamp(28px,3.2vw,40px); }
+.home-how ol { gap:16px; margin-top:22px; }
+.home-how li { grid-template-columns:40px minmax(0,1fr); row-gap:2px; }
+.home-how li::before { font-size:24px; }
+.home-how strong { font-size:15px; }
+.home-how li span { font-size:14px; }
+@media(min-width:900px) { .home-how ol { margin-top:0; } .home-how li { grid-template-columns:1fr; } .home-how li::before { font-size:30px; margin-bottom:8px; } }

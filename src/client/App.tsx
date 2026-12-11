@@ -295,13 +295,13 @@ export default function App({start=''}:{start?:string}) {
         <div className="hero"><StudioPhoto name={heroPhoto} art priority sizes="100vw"/></div>
         <div className="welcome-copy">
         <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
-        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book Now</button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
+        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book Now</button>
       </section>
       <section className="home-work" aria-labelledby="work-h">
         <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
-        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes={i===0?'(min-width: 900px) 380px, 60vw':'(min-width: 900px) 380px, 40vw'}/><figcaption>{w.caption}</figcaption></figure></li>)}</ul>
+        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes={i===0?'(min-width: 900px) 380px, 60vw':'(min-width: 900px) 380px, 40vw'}/></figure></li>)}</ul>
       </section>
       {/* Film section: removed for now at the client's request. The film and its poster are still in public/img; to bring it back, remove this comment.
       <section className="home-film" aria-labelledby="film-h">
@@ -340,10 +340,9 @@ export default function App({start=''}:{start?:string}) {
         <h2 id="how-h">How booking <em>works</em></h2>
         <ol>
           <li><strong>Send a request</strong><span>Choose a set and a free time.</span></li>
-          <li><strong>Rose confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
+          <li><strong>Rose confirms</strong><span>Checks your request and confirms it.</span></li>
           <li><strong>Transport is separate</strong><span>It’s charged at the round-trip Uber fare from East Legon Hills.</span></li>
         </ol>
-        <div className="how-foot"><button className="btn light" onClick={()=>go('studio')}>Book now <Icon name="arrow"/></button><button className="quiet on-dark" onClick={()=>setModal('policies')}>Studio policies</button></div>
       </section>
       <footer className="home-foot"><p className="home-foot-name">Nails Voyage</p><p>Accra, Ghana · Appointments by request, confirmed on WhatsApp</p><p className="home-foot-owner"><button className="quiet on-dark" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></p></footer>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>

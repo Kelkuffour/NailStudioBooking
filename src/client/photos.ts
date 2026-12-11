@@ -12,7 +12,7 @@ export type PhotoName = keyof typeof photos
 // The photo behind the studio's name on the welcome screen.
 export const heroPhoto: PhotoName = 'gold-detail'
 
-// "In the details": three recent sets, in this order, with a short caption each.
+// "In the details": three recent sets, in this order. Captions are not shown on the page (the alt text describes each photo).
 export const workPhotos: { name: PhotoName; caption: string }[] = [
   { name: 'almond-blossom', caption: 'Almond · soft French · painted flower' },
   { name: 'square-french', caption: 'Short square · French tips · 3D flower' },

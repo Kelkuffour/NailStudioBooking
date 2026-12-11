@@ -197,10 +197,8 @@ await task('C6b How booking works: after the menu, with no deposit, and the tran
   expect(!(await page.textContent('.home-how')).includes('deposit'), 'the old deposit step should be gone');
   expect((await page.textContent('.home-how')).includes('Transport'), 'the transport step should be there');
   expect((await page.textContent('.menu-note')).includes('Transport'), 'the transport note should stay by the menu');
-  await page.click('.home-how button:has-text("Studio policies")');
-  await page.waitForSelector('dialog .policy-list');
-  expect(await page.locator('dialog .policy-list dt').count() === 1 && (await page.textContent('dialog .policy-list')).includes('East Legon Hills'), 'only the transport policy should show');
-  await page.click('dialog button[aria-label="Close dialog"]');
+  expect(await page.locator('.home-how button:has-text("Studio policies")').count() === 0, 'the Studio policies button should be gone');
+  expect((await page.textContent('.home-how')).includes('East Legon Hills'), 'the transport step should name East Legon Hills');
   await ctx.close();
 });
 
