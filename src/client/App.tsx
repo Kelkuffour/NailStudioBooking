@@ -13,27 +13,42 @@ import { useStore, getState, freshState, getBusiness, addBooking, setStatus, add
 import { formatPhone, nationalDigits } from '../components/UI'
 const shots = [shot0, shot1, shot2, shot3, shot4, shot5]
 const SLUG = BUSINESSES[0].slug
-const SERVICE_IDS = ['hz-a1','hz-a2','hz-a3','hz-a4','hz-a5','hz-a6','hz-s1','hz-s2','hz-s3','hz-s4','hz-s5']
+const SERVICE_IDS = ['hz-ac1','hz-ac2','hz-ac3','hz-ac4','hz-bg1','hz-bg2','hz-bg3','hz-gx1','hz-gx2','hz-gx3','hz-pg1','hz-pg2','hz-pg3','hz-so1','hz-so2','hz-so3','hz-so4','hz-t1','hz-t2','hz-t3','hz-r1','hz-r2']
 
-const groups = ['Application', 'Stick-ons']
+// Prices from the studio's price list. Durations are estimates: change them here and in src/data.ts.
+const groups = ['Acrylic','BIAB','Gel X','Polygel','Stick-on','Toes','Removal']
 const services = ([
-  ['Short',90,130,'An everyday set with just a little length.'],['Medium',105,150,'A little more length without getting in the way.'],['Long',120,170,'A longer set with more room for nail art.'],['XL',135,190,'An extra-long set that makes a statement.'],['2XL',150,220,'Our longest set, made for a bold look.'],['Toes with French',75,120,'A neat toe set finished with French tips.'],
-  ['Short',45,80,'A ready-to-wear set at an easy everyday length.'],['Medium',60,100,'A ready-to-wear set with a little extra length.'],['Long',75,120,'A long ready-to-wear set with room for art.'],['Plain stick-on toes',30,50,'A simple, clean stick-on set for your toes.'],['Stick-on with French',60,75,'A stick-on set finished with classic French tips.'],
-] as const).map(([name,min,price,desc],i)=>({name,min,price,desc,group:groups[i<6?0:1]}))
+  ['Acrylic','Short',90,120,'An everyday acrylic set with just a little length.'],['Acrylic','Medium',105,150,'A little more length without getting in the way.'],['Acrylic','Long',120,180,'A longer set with more room for nail art.'],['Acrylic','Extra long',135,200,'An extra-long set that makes a statement.'],
+  ['BIAB','Short',75,150,'Builder gel on your natural nails, kept short.'],['BIAB','Medium',90,180,'Builder gel with a little added length.'],['BIAB','Long',105,200,'Builder gel built up to a longer length.'],
+  ['Gel X','Short',90,150,'Soft gel tips at an easy everyday length.'],['Gel X','Medium',105,180,'Soft gel tips with a little extra length.'],['Gel X','Long',120,200,'Long soft gel tips with room for art.'],
+  ['Polygel','Short',90,130,'A light, strong polygel set, kept short.'],['Polygel','Medium',105,150,'A polygel set with a little extra length.'],['Polygel','Long',120,180,'A long polygel set with room for art.'],
+  ['Stick-on','Short',45,100,'A ready-to-wear set at an easy everyday length.'],['Stick-on','Medium',60,120,'A ready-to-wear set with a little extra length.'],['Stick-on','Long',75,150,'A long ready-to-wear set with room for art.'],['Stick-on','Extra long',90,180,'Our longest ready-to-wear set.'],
+  ['Toes','Acrylic toes',75,100,'A full acrylic set for your toes.'],['Toes','Stick-on toes',30,80,'A clean stick-on set for your toes.'],['Toes','Gel polish on toes',30,50,'Gel polish on your natural toenails.'],
+  ['Removal','Soak off',45,50,'Safe removal of an old acrylic or gel set.'],['Removal','Gel polish removal',20,30,'Removal of old gel polish.'],
+] as const).map(([group,name,min,price,desc])=>({group,name,min,price,desc}))
+// Toes and removals skip the shape; removals skip add-ons too.
+const hasShape = (i:number)=>!['Toes','Removal'].includes(services[i].group)
+const hasExtras = (i:number)=>services[i].group!=='Removal'
 const shapes = ['Square','Round','Coffin','Almond','Stiletto']
-const extras = [['French tips',5],['3D gel',5],['3D flower',10],['Polka dot or cheetah print',3],['Blooming gel',4],['Line art',3],['Airbrush',5],['Cat eye',5],['Chrome',5],['Nail pigment',3],['Polish',5],['Charms',0]] as const
-const policies = [['Deposit','A non-refundable deposit of GH₵50 is required to secure your appointment. It is deducted from the total cost of your service.'],['Confirmation and cancellations','Please confirm your name, date and time for your appointment. Cancellations or rescheduling must be made at least 24 hours before your appointment.'],['Late arrivals','Arriving more than 20 minutes late will incur a GH₵50 late fee or may result in cancellation without refund.'],['Attendance','Please attend your appointment alone, unless an escort is absolutely necessary.'],['Services','All booked services must be completed as scheduled. No reductions or partial services once the appointment begins.'],['Press-on nail orders','Press-on orders take 3–7 days to complete. Express orders are available at an additional cost. Payment confirms your order.'],['Please read before paying','Kindly read these policies carefully before making any deposit or payment.']]
+// Add-ons are priced for the full set, per finger, or per 2 fingers ('pair').
+const extras = [['French tips + mini designs',50,'set'],['Chrome',25,'set'],['Cat-eye',5,'finger'],['3D flower',20,'pair'],['Lace design',20,'pair'],['Stones',5,'pair'],['Ombré',20,'pair'],['Encapsulation',20,'pair'],['Marble',5,'finger'],['Charms',5,'pair'],['Foils',5,'pair']] as const
+const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return `${money(amount)} ${unit==='set'?'full set':unit==='finger'?'per finger':'per 2 fingers'}`}
+const TRANSPORT = 'Transport is charged separately from your nail service, at the round-trip Uber fare from our starting point in East Legon Hills.'
+const policies = [['Transport',TRANSPORT],['Deposit','A non-refundable deposit of GH₵50 is required to secure your appointment. It is deducted from the total cost of your service.'],['Confirmation and cancellations','Please confirm your name, date and time for your appointment. Cancellations or rescheduling must be made at least 24 hours before your appointment.'],['Late arrivals','Arriving more than 20 minutes late will incur a GH₵50 late fee or may result in cancellation without refund.'],['Attendance','Please attend your appointment alone, unless an escort is absolutely necessary.'],['Services','All booked services must be completed as scheduled. No reductions or partial services once the appointment begins.'],['Press-on nail orders','Press-on orders take 3–7 days to complete. Express orders are available at an additional cost. Payment confirms your order.'],['Please read before paying','Kindly read these policies carefully before making any deposit or payment.']]
 const work = ['Soft French','Pink blooms','Chocolate detail','Lavender chrome','Glazed tips','Cherry gloss']
 const periods = [['Morning',[540,585,630,675]],['Afternoon',[720,765,810,855,900,945]],['Evening',[960,990,1020,1050,1080]]] as const
-type Selection = {service:number; shape:number; extras:number[]}
+type Selection = {service:number; shape:number; extras:number[]; qty?:Record<number,number>} // qty: fingers for per-finger add-ons
 type Status = 'Pending'|'Confirmed'|'Cancelled'
 type Entry = Selection & {day:number; time:number; name:string; phone:string; code:string; status:Status}
 type Wait = Pick<Entry,'day'|'name'|'phone'|'service'> & {id:string}
 type Page = 'welcome'|'studio'|'gallery'|'time'|'review'|'sent'|'owner'
 const money = (n:number)=>`GH₵${n}`
 const length = (n:number)=>n<60?`${n} min`:`${Math.floor(n/60)} hr${n%60?` ${n%60}`:''}`
-const label = (i:number)=>`${services[i].name} · ${services[i].group}`
-const total = (s:Selection)=>services[s.service].price+(s.shape>2?10:0)+s.extras.reduce((n,i)=>n+extras[i][1],0)
+const label = (i:number)=>['Toes','Removal'].includes(services[i].group)?services[i].name:`${services[i].name} · ${services[i].group}`
+const fingers = (s:Selection,i:number)=>s.qty?.[i]??(extras[i][2]==='pair'?2:1)
+const cost = (s:Selection,i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?amount:unit==='finger'?amount*fingers(s,i):amount*fingers(s,i)/2}
+const extraName = (s:Selection,i:number)=>extras[i][2]==='set'?extras[i][0]:`${extras[i][0]} (${fingers(s,i)} finger${fingers(s,i)>1?'s':''})`
+const total = (s:Selection)=>services[s.service].price+(hasShape(s.service)&&s.shape>2?10:0)+s.extras.reduce((n,i)=>n+cost(s,i),0)
 const date = (n:number,opts:Intl.DateTimeFormatOptions={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat('en-GB',{...opts,timeZone:'Africa/Accra'}).format(n)
 const clock = (n:number)=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'am':'pm'}`
 const stamp = (day:number,time:number)=>day+time*60000
@@ -126,12 +141,12 @@ function DateCalendar({days,free,selected,onSelect}:{days:number[];free:boolean[
 // A booking from the store, in the shape these screens use.
 function toEntry(b:Booking):Entry {
   const day=Math.floor(b.start/86400000)*86400000
-  return {service:Math.max(0,SERVICE_IDS.indexOf(b.serviceId)),shape:b.sel?.shape??0,extras:b.sel?.extras??[],day,time:Math.round((b.start-day)/60000),name:b.client,phone:b.phone,code:b.code,status:b.status==='pending'?'Pending':b.status==='cancelled'||b.status==='noshow'?'Cancelled':'Confirmed'}
+  return {service:Math.max(0,SERVICE_IDS.indexOf(b.serviceId)),shape:b.sel?.shape??0,extras:b.sel?.extras??[],qty:b.sel?.qty,day,time:Math.round((b.start-day)/60000),name:b.client,phone:b.phone,code:b.code,status:b.status==='pending'?'Pending':b.status==='cancelled'||b.status==='noshow'?'Cancelled':'Confirmed'}
 }
 // Sample details for each photo, so a client can book the look they see. Replace with the studio's own.
-const looks:Selection[] = [{service:1,shape:3,extras:[0]},{service:0,shape:1,extras:[4,2]},{service:2,shape:0,extras:[5]},{service:1,shape:2,extras:[8]},{service:7,shape:3,extras:[8]},{service:6,shape:1,extras:[10]}]
-const lookText = (i:number)=>{const l=looks[i];return [`${services[l.service].group}, ${services[l.service].name.toLowerCase()}`,shapes[l.shape],...l.extras.map(x=>extras[x][0])].join(' · ')}
-const details = (s:Selection):[string,ReactNode][]=>[['Service',label(s.service)],['Shape',shapes[s.shape]],['Add-ons',s.extras.map(i=>extras[i][0]).join(', ')||'None']]
+const looks:Selection[] = [{service:1,shape:3,extras:[0]},{service:0,shape:1,extras:[3]},{service:2,shape:0,extras:[0]},{service:1,shape:2,extras:[1]},{service:14,shape:3,extras:[1]},{service:13,shape:1,extras:[]}]
+const lookText = (i:number)=>{const l=looks[i];return [`${services[l.service].group}, ${services[l.service].name.toLowerCase()}`,shapes[l.shape],...l.extras.map(x=>extraName(l,x))].join(' · ')}
+const details = (s:Selection):[string,ReactNode][]=>[['Service',label(s.service)],...(hasShape(s.service)?[['Shape',shapes[s.shape]] as [string,ReactNode]]:[]),...(hasExtras(s.service)?[['Add-ons',s.extras.map(i=>extraName(s,i)).join(', ')||'None'] as [string,ReactNode]]:[])]
 
 export default function App({start=''}:{start?:string}) {
   const [today]=useState(()=>Math.floor(Date.now()/86400000)*86400000)
@@ -149,7 +164,7 @@ export default function App({start=''}:{start?:string}) {
   const [customized,setCustomized]=useState(false)
   const [draftLook,setDraftLook]=useState<number|null>(null)
   const [howOpen,setHowOpen]=useState(false) // phones: Before you book starts as one line
-  const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras]})}
+  const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras],qty:{...looks[i].qty}})}
   const [draft,setDraft]=useState<Selection|null>(null)
   const [selection,setSelection]=useState<Selection>({service:0,shape:0,extras:[]})
   const [day,setDay]=useState(0)
@@ -265,7 +280,7 @@ export default function App({start=''}:{start?:string}) {
             </div>
             <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
-                <button className="booking-service" onClick={()=>{setDraftLook(null);setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
+                <button className="booking-service" onClick={()=>{setDraftLook(null);if(!hasExtras(i)){chooseOptions({service:i,shape:0,extras:[]});return}setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
                   <span><strong className="service-name">{s.name}</strong><span className="service-description">{s.desc}</span></span>
                   <span className="service-facts"><strong>{money(s.price)}</strong><span>{length(s.min)}</span></span>
                   <span className="service-arrow"><Icon name="arrow" size={17}/></span>
@@ -283,7 +298,7 @@ export default function App({start=''}:{start?:string}) {
             <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
             <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
           </ol>
-          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li></ul><span className="before-actions"><button className="quiet before-less" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(false)}>Show less</button><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></span></div>
+          <div className="before-rules"><ul aria-label="Good to know"><li>Cancel or change at least 24 hours before</li><li>More than 20 minutes late: GH₵50 fee</li><li>Please come alone</li><li>Transport is charged separately</li></ul><span className="before-actions"><button className="quiet before-less" aria-expanded={howOpen} aria-controls="before-full" onClick={()=>setHowOpen(false)}>Show less</button><button className="quiet" onClick={()=>setModal('policies')}>All policies <Icon name="arrow" size={15}/></button></span></div>
           </div>
         </section>
         <footer className="booking-footer"><button className="quiet" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></footer>
@@ -309,8 +324,8 @@ export default function App({start=''}:{start?:string}) {
           <h2>Your appointment</h2>
           <p className="appointment-date">{date(days[day])} · {clock(time)}</p>
           <Summary rows={[...details(selection),['Duration',length(services[selection.service].min)],['Total',money(total(selection))]]}/>
-          {selection.extras.includes(11)&&<p className="muted mt-2">Charms are GH₵3–15 each, priced on the day.</p>}
-          <p className="booking-deposit">A GH₵50 deposit secures your appointment. It comes off your total.</p>
+                    <p className="booking-deposit">A GH₵50 deposit secures your appointment. It comes off your total.</p>
+          <p className="muted mt-3">{TRANSPORT}</p>
         </section>
         <form noValidate className="form booking-panel appointment-panel" onSubmit={e=>{
           e.preventDefault()
@@ -318,7 +333,7 @@ export default function App({start=''}:{start?:string}) {
           freshState() // another tab may have just taken this time
           if(!available(day,time)){go('time');setTime(null);setNotice('That time is no longer available. Please choose another.');return}
           const begin=stamp(days[day],time)
-          const made=addBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:toIntl(phone),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[shapes[selection.shape]+' shape',...selection.extras.map(i=>extras[i][0])].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras}})
+          const made=addBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:toIntl(phone),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[...(hasShape(selection.service)?[shapes[selection.shape]+' shape']:[]),...selection.extras.map(i=>extraName(selection,i))].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras,qty:selection.qty}})
           keepDetails()
           setMyCodes(list=>{const next=[...list,made.code];writeJSON(MINE,next);return next})
           setCode(made.code);go('sent',{replace:true,code:made.code})
@@ -331,7 +346,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </>}
       {page==='sent'&&sent&&<>{back('Book another appointment','studio')}{intro(sent.status==='Cancelled'?'Booking cancelled':'Request sent',sent.status==='Cancelled'?'Your time has been released.':'Your appointment request is in.')}
-        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Haizel to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/>{sent.extras.includes(11)&&<p className="muted mt-2">Charms are GH₵3–15 each, priced on the day.</p>}</section>
+        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Haizel to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/><p className="muted mt-2">Total excludes transport, which is charged separately.</p></section>
         {sent.status!=='Cancelled'&&<section className="card next-steps mt-4" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
           <li>{sent.status==='Pending'?'Haizel checks your request and confirms it on WhatsApp.':'Your appointment is confirmed.'}</li>
           <li>Pay the GH₵50 deposit to secure your time. Haizel sends the payment details when she confirms. It comes off your total.</li>
@@ -352,9 +367,10 @@ export default function App({start=''}:{start?:string}) {
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
     {draft&&<Dialog title="Customize your set" sheet close={()=>{setDraft(null);setDraftLook(null)}}>
-      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}<p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div>
-      <h3 className="mt-5 mb-2">Optional add-ons</h3>{extras.map(([title,amount],i)=><label className="addon" key={title}><span><input type="checkbox" checked={draft.extras.includes(i)} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/>{title}</span><span className="muted">{amount?`+${money(amount)}`:'GH₵3–15 each'}</span></label>)}</div>
-      <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block text-xl" aria-live="polite">{money(total(draft))}</strong>{draft.extras.includes(11)&&<span className="muted">Charms priced on the day</span>}</div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
+      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}<p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p>{hasShape(draft.service)&&<><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div></>}
+      <h3 className="mt-5 mb-2">Optional add-ons</h3>{extras.map(([title,,unit],i)=>{const on=draft.extras.includes(i),step=unit==='pair'?2:1,n=fingers(draft,i),setN=(v:number)=>setDraft({...draft,qty:{...draft.qty,[i]:v}});return <div key={title} className="addon-row"><label className="addon"><span><input type="checkbox" checked={on} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/>{title}</span><span className="muted">{perUnit(i)}</span></label>
+        {on&&unit!=='set'&&<div className="fingers" role="group" aria-label={`${title}: number of fingers`}><span className="muted">Fingers</span><button type="button" className="icon" aria-label={`Fewer fingers for ${title}`} disabled={n<=step} onClick={()=>setN(n-step)}>−</button><output aria-live="polite">{n}</output><button type="button" className="icon" aria-label={`More fingers for ${title}`} disabled={n+step>10} onClick={()=>setN(n+step)}>+</button><span className="fingers-cost">+{money(cost(draft,i))}</span></div>}</div>})}</div>
+      <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block text-xl" aria-live="polite">{money(total(draft))}</strong><span className="muted">Plus transport</span></div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
     </Dialog>}
     {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>}
     {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form noValidate className="dialog-body form" onSubmit={e=>{e.preventDefault();if(!check())return
