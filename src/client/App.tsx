@@ -109,6 +109,17 @@ function Dialog({title,close,children,sheet=false}:{title:string;close:()=>void;
   useEffect(()=>{const el=ref.current;el?.showModal();const before=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{el?.close();document.body.style.overflow=before}},[])
   return <dialog ref={ref} aria-label={title} className={sheet?'sheet':''} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.currentTarget===e.target)close()}}><div className="dialog-inner"><header className="dialog-head"><h2>{title}</h2><button className="icon" aria-label="Close dialog" onClick={close}><Icon name="close"/></button></header>{children}</div></dialog>
 }
+// Welcome menu: a full-screen panel opened by the two-line button on the photo.
+function SiteNav({close,links}:{close:()=>void;links:[string,()=>void][]}) {
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{const el=ref.current;el?.showModal();const before=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{el?.close();document.body.style.overflow=before}},[])
+  const main=links.slice(0,-1),[ownerLabel,ownerAct]=links[links.length-1]
+  return <dialog ref={ref} aria-label="Menu" className="site-nav" onCancel={e=>{e.preventDefault();close()}}>
+    <div className="site-nav-top"><span className="welcome-mark" aria-hidden="true">N<i>·</i>V</span><button className="site-nav-close" aria-label="Close menu" onClick={close}><Icon name="close" size={22}/></button></div>
+    <nav aria-label="Site"><ul>{main.map(([label,act])=><li key={label}><button onClick={act}>{label}</button></li>)}</ul></nav>
+    <button className="site-nav-owner" onClick={ownerAct}>{ownerLabel} <Icon name="up" size={14}/></button>
+  </dialog>
+}
 function Summary({rows}:{rows:[string,ReactNode][]}) {
   return <dl className="summary">{rows.map(([title,value])=><div key={title}><dt>{title}</dt><dd>{value}</dd></div>)}</dl>
 }
@@ -182,6 +193,7 @@ export default function App({start=''}:{start?:string}) {
   const days=Array.from({length:14},(_,i)=>today+i*86400000)
   const [page,setPage]=useState<Page>(()=>{const p=pageOf(start);return p==='time'||p==='review'?'studio':p})
   const [photo,setPhoto]=useState<number|null>(null)
+  const [nav,setNav]=useState(false)
   const [intro0,setIntro0]=useState(()=>page==='welcome') // first load only: the photo settles in, then the words rise
   // The service, time and review pages' contents come in once each, the first time each opens
   // (not again when coming back to it).
@@ -231,6 +243,7 @@ export default function App({start=''}:{start?:string}) {
     if(next==='studio'){const smooth=(page==='welcome'||page==='studio')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;requestAnimationFrame(()=>toMenu(smooth));return}
     window.scrollTo(0,0);requestAnimationFrame(()=>{if(!document.querySelector('dialog[open]'))heading.current?.focus({preventScroll:true})})
   }
+  const toSection=(id:string)=>{const el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const h=el.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
   const toMenu=(smooth=false)=>{menuHeading.current?.scrollIntoView({behavior:smooth?'smooth':'auto'});menuHeading.current?.focus({preventScroll:true})}
   useEffect(()=>{if(page==='studio')requestAnimationFrame(()=>toMenu())},[]) // opened at #book
   // Back and Forward (and a typed address): show the page the address names. Time and review need a
@@ -290,16 +303,19 @@ export default function App({start=''}:{start?:string}) {
   const rememberBox=<label className="check"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>Remember my details on this phone</label>
   const fields=<>{fieldsOnly}{rememberBox}</>
   return <>
-    {page==='welcome'||page==='studio'?<main key="home" className={`welcome${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-book'))setIntro0(false)}}>
+    {page==='welcome'||page==='studio'?<main key="home" className={`welcome${intro0?' arriving':''}`} onAnimationEnd={e=>{if(e.target===e.currentTarget.querySelector('.welcome-discover'))setIntro0(false)}}>
       <section className="welcome-hero">
         <div className="hero"><StudioPhoto name={heroPhoto} art priority sizes="100vw"/></div>
+        <div className="welcome-top"><span className="welcome-mark" aria-hidden="true">N<i>·</i>V</span><button className="welcome-menu" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={nav} onClick={()=>{setIntro0(false);setNav(true)}}><span/><span/></button></div>
         <div className="welcome-copy">
+        <p className="welcome-eyebrow">Mobile nail service</p>
         <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
+        <p className="welcome-place"><span aria-hidden="true"/>East Legon Hills<span aria-hidden="true"/></p>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
-        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book Now</button>
+        <button className="welcome-discover" onClick={()=>{setIntro0(false);toSection('work')}}>Discover<span aria-hidden="true"/></button>
       </section>
-      <section className="home-work" aria-labelledby="work-h">
+      <section id="work" className="home-work" aria-labelledby="work-h">
         <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
         <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes={i===0?'(min-width: 900px) 380px, 60vw':'(min-width: 900px) 380px, 40vw'}/></figure></li>)}</ul>
       </section>
@@ -336,7 +352,7 @@ export default function App({start=''}:{start?:string}) {
           <p className="menu-note">Almond and stiletto shapes add GH₵10. Add-ons from GH₵5. Transport is charged separately.</p>
         </div>
       </section>
-      <section className="home-how" aria-labelledby="how-h">
+      <section id="how" className="home-how" aria-labelledby="how-h">
         <h2 id="how-h">How booking <em>works</em></h2>
         <ol>
           <li><strong>Send a request</strong><span>Choose a set and a free time.</span></li>
@@ -423,6 +439,12 @@ export default function App({start=''}:{start?:string}) {
       setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
     {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
+    {nav&&<SiteNav close={()=>setNav(false)} links={[
+      ['Book an appointment',()=>{setNav(false);requestAnimationFrame(()=>go('studio'))}],
+      ['Recent sets',()=>{setNav(false);requestAnimationFrame(()=>toSection('work'))}],
+      ['How booking works',()=>{setNav(false);requestAnimationFrame(()=>toSection('how'))}],
+      ['Owner dashboard',()=>{setNav(false);window.location.hash='dashboard'}],
+    ]}/>}
     {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
     {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body"><p>No studio number is connected to this prototype. Open a draft in WhatsApp and choose a recipient there.</p><a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(page==='sent'&&sent?`Hi Rose, I’m checking on appointment ${sent.code}.`:'Hi Rose, I have a question about booking.')}`}>Open WhatsApp draft <Icon name="up"/></a></div></Dialog>}
   </>

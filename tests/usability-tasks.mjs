@@ -59,7 +59,8 @@ async function fresh(viewport = { width: 390, height: 844 }, latency = 0) {
 // The client side (Figma Make design): welcome → service → customise → time → review → request sent.
 async function startBooking(page, svcIndex = 0, slotIndex = 0) {
   await page.goto(URL);
-  await page.click('main.welcome button:has-text("Book now")');
+  await page.click('.welcome-menu');
+  await page.click('dialog.site-nav button:has-text("Book an appointment")');
   await page.click(`.booking-service >> nth=${svcIndex}`);
   await page.click('dialog.sheet .dialog-foot .btn.primary');
   await page.waitForSelector('.time-period .chip');
@@ -273,8 +274,19 @@ await task('C8 Only Haizel Luxe Studio: every other address opens her welcome pa
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
   for (const h of ['', '#haizel-luxe-studio', '#home', '#kofi-cuts', '#anything']) {
     await page.goto(URL + h);
-    await page.waitForSelector('main.welcome button:has-text("Book now")');
+    await page.waitForSelector('main.welcome .welcome-discover');
   }
+  // The welcome photo: no Book Now on it; Discover scrolls to the recent sets; the menu closes with Escape.
+  await page.goto(URL);
+  expect(await page.locator('.welcome-hero button:has-text("Book now")').count() === 0, 'Book Now should be off the photo');
+  expect((await page.textContent('.welcome-copy')).includes('East Legon Hills'), 'the place line should show');
+  await page.click('.welcome-discover');
+  await page.waitForFunction(() => Math.abs(document.getElementById('work').getBoundingClientRect().top) < 4);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.click('.welcome-menu');
+  await page.waitForSelector('dialog.site-nav[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog.site-nav', { state: 'detached' });
   await page.goto(URL + '#dashboard');
   await page.waitForSelector('.slcal .sl-ev');
   expect((await page.textContent('.biz-fixed')) === 'Nails Voyage', 'dashboard is not hers');

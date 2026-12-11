@@ -259,10 +259,6 @@
 .welcome .hero::after { content:''; position:absolute; inset:0; background:rgb(20 14 12 / .42); }
 .welcome-copy { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; padding-top:18vh; }
 .welcome-copy h1 { font:400 clamp(36px,5.5vw,64px)/1.02 var(--serif); letter-spacing:-.01em; outline:none; text-shadow:0 2px 24px rgb(0 0 0 / .25); }
-.welcome-copy p { margin-top:12px; font-size:clamp(17px,1.8vw,22px); font-style:italic; text-shadow:0 1px 12px rgb(0 0 0 / .3); }
-.welcome-book { margin-top:clamp(36px,6vh,56px); min-height:58px; padding:0 36px; border:1px solid #fff; border-radius:0; background:transparent; color:#fff; font-size:clamp(17px,1.6vw,20px); font-weight:400; letter-spacing:.01em; transition:background-color .25s,color .25s; }
-.welcome-book:hover { background:#fff; color:var(--ink); }
-.welcome-book:focus-visible { outline:2px solid #fff; outline-offset:4px; }
 
 /* First load: the photo comes out of dark and settles from a slow zoom, then the name, line and button rise in */
 @keyframes hero-settle { from { transform:scale(1.14); filter:brightness(.35) blur(6px); } to { transform:none; filter:none; } }
@@ -271,8 +267,7 @@
 .welcome.arriving .hero img { animation:hero-settle 2.2s cubic-bezier(.16,.8,.2,1) both; }
 .welcome.arriving .welcome-copy h1 { animation:copy-rise 1.3s cubic-bezier(.2,.7,.2,1) .45s both; }
 .welcome.arriving .welcome-copy p { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) .95s both; }
-.welcome.arriving .welcome-book { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.25s both; }
-@media(prefers-reduced-motion:reduce) { .welcome.arriving .hero img { animation:none; } .welcome.arriving .welcome-copy>* { animation-duration:.3s; animation-delay:0s; filter:none; transform:none; } }
+@media(prefers-reduced-motion:reduce) { .welcome.arriving .hero img { animation:none; } .welcome.arriving :is(.welcome-copy>*,.welcome-top,.welcome-discover) { animation-duration:.3s; animation-delay:0s; filter:none; transform:none; } }
 
 /* Studio name in the booking header: Italianno, a decorative script */
 .booking-brand { font-family:'Italianno',var(--serif); font-style:normal; font-size:clamp(36px,4.4vw,46px); line-height:1.1; color:var(--accent); }
@@ -452,9 +447,6 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .tab-more { top:1px; bottom:1px; }
 .tab-more-right { right:1px; border-radius:0 4px 4px 0; }
 .tab-more-left { left:1px; border-radius:4px 0 0 4px; }
-/* Book Now sits low on the photo, smaller; the name stays centred above it. */
-.welcome-book { position:absolute; z-index:1; left:50%; bottom:calc(clamp(40px,9vh,88px) + env(safe-area-inset-bottom, 0px)); translate:-50% 0; margin:0; min-height:46px; padding:0 26px; font-size:15px; letter-spacing:.04em; }
-.welcome-copy { padding-top:0; }
 /* How booking works, compact. */
 .home-how { padding-block:clamp(36px,5vw,64px); }
 .welcome .home-how h2 { font-size:clamp(28px,3.2vw,40px); }
@@ -464,3 +456,41 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .home-how strong { font-size:15px; }
 .home-how li span { font-size:14px; }
 @media(min-width:900px) { .home-how ol { margin-top:0; } .home-how li { grid-template-columns:1fr; } .home-how li::before { font-size:30px; margin-bottom:8px; } }
+
+/* Welcome: monogram and two-line menu on top, the name in the lower third, Discover at the foot */
+.welcome-hero { align-items:end; padding:0 20px calc(clamp(118px,19vh,190px) + env(safe-area-inset-bottom, 0px)); }
+.welcome-top { position:absolute; z-index:1; top:0; left:0; right:0; display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top, 0px)) clamp(16px,4vw,48px) 0; color:#fff; }
+.welcome-mark { font:400 26px/1 var(--serif); letter-spacing:.06em; }
+.welcome-mark i { font-style:normal; font-size:.7em; margin:0 .45em; opacity:.85; vertical-align:.12em; }
+.welcome-menu { width:48px; height:48px; display:grid; align-content:center; justify-items:end; gap:7px; padding:0 4px; background:transparent; color:#fff; border-radius:0; }
+.welcome-menu span { display:block; height:1px; width:32px; background:currentColor; transition:width .25s; }
+.welcome-menu span + span { width:22px; }
+.welcome-menu:hover span + span { width:32px; }
+.welcome-menu:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.welcome-copy { padding-top:0; }
+.welcome-eyebrow { font-size:11px; letter-spacing:.32em; text-transform:uppercase; margin-bottom:14px; text-shadow:0 1px 12px rgb(0 0 0 / .35); }
+.welcome-copy h1 { font-size:clamp(42px,11vw,92px); line-height:1; }
+.welcome-place { display:flex; align-items:center; gap:14px; margin-top:20px; font-size:11px; letter-spacing:.32em; text-transform:uppercase; text-shadow:0 1px 12px rgb(0 0 0 / .35); }
+.welcome-place span { display:block; width:clamp(28px,8vw,56px); height:1px; background:rgb(255 255 255 / .8); }
+.welcome-place span:last-child { margin-left:-.32em; } /* the letter-spacing trails the last letter */
+.welcome-discover { position:absolute; z-index:1; left:50%; translate:-50% 0; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; align-items:center; gap:14px; min-height:48px; padding:8px 12px 0; background:transparent; color:#fff; border-radius:0; font-size:10.5px; font-weight:400; letter-spacing:.32em; text-indent:.32em; text-transform:uppercase; }
+.welcome-discover span { position:relative; display:block; width:1px; height:44px; background:rgb(255 255 255 / .28); overflow:hidden; }
+.welcome-discover span::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:top; animation:discover-line 2.4s cubic-bezier(.6,0,.3,1) infinite; }
+@keyframes discover-line { 0% { transform:scaleY(0); transform-origin:top; } 45% { transform:scaleY(1); transform-origin:top; } 55% { transform:scaleY(1); transform-origin:bottom; } 100% { transform:scaleY(0); transform-origin:bottom; } }
+.welcome-discover:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.welcome.arriving :is(.welcome-top,.welcome-discover) { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.25s both; }
+@media(prefers-reduced-motion:reduce) { .welcome-discover span::after { animation:none; } }
+
+/* The menu panel */
+.site-nav { position:fixed; inset:0; border-radius:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; padding:calc(14px + env(safe-area-inset-top, 0px)) clamp(16px,4vw,48px) calc(28px + env(safe-area-inset-bottom, 0px)); background:#612b40; color:#f5ece6; display:flex; flex-direction:column; }
+.site-nav:not([open]) { display:none; }
+.site-nav::backdrop { background:rgb(20 14 12 / .5); }
+.site-nav[open] { animation:fade .25s ease-out; }
+.site-nav-top { display:flex; align-items:center; justify-content:space-between; }
+.site-nav-close { width:48px; height:48px; display:grid; place-items:center; background:transparent; color:inherit; border-radius:0; }
+.site-nav nav { flex:1; display:flex; align-items:center; }
+.site-nav ul { display:grid; gap:clamp(10px,2.5vh,22px); }
+.site-nav ul button { background:transparent; color:inherit; padding:4px 0; min-height:48px; border-radius:0; text-align:left; font:400 clamp(32px,8vw,56px)/1.1 var(--serif); }
+.site-nav ul button:hover { color:#ebd8d9; font-style:italic; }
+.site-nav-owner { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:44px; background:transparent; color:#ebd8d9; font-size:13px; letter-spacing:.04em; border-radius:0; }
+.site-nav :focus-visible { outline:2px solid #f5ece6; outline-offset:3px; }
