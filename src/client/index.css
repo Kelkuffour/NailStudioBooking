@@ -497,3 +497,9 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 /* Scroll depth: the moving parts get their own layer */
 .welcome-hero .hero picture { position:absolute; inset:0; will-change:transform; }
 .welcome-copy, .work-rail li { will-change:transform; }
+/* Recent sets: one row of three on every screen, the middle one set lower, so the scroll speeds read clearly */
+.work-rail { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto; aspect-ratio:auto; align-items:start; gap:clamp(8px,1.5vw,16px); }
+.work-a { grid-row:auto; }
+.work-rail li { aspect-ratio:3/4; height:auto; }
+.work-b { margin-top:clamp(36px,6vw,64px); }
+@media(min-width:900px) { .work-rail li { aspect-ratio:4/5; } }

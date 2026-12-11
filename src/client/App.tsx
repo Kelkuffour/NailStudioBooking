@@ -274,7 +274,7 @@ export default function App({start=''}:{start?:string}) {
         if(r.bottom>0&&r.top<vh){
           // Below the middle of the screen the photos lag behind by different amounts; at the middle they line up.
           const d=Math.max(r.top+r.height/2-vh/2,0)
-          const speeds=window.innerWidth>=900?[.05,.14,.09]:[.1,.03,.03] // phones: the two right-hand photos move together
+          const speeds=[.05,.14,.09] // one row of three, each at its own speed
           items.forEach((li,i)=>{li.style.transform=`translate3d(0,${Math.min(d*speeds[i],64).toFixed(1)}px,0)`})
         }
       }
@@ -354,7 +354,7 @@ export default function App({start=''}:{start?:string}) {
       </section>
       <section id="work" className="home-work" aria-labelledby="work-h">
         <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
-        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes={i===0?'(min-width: 900px) 380px, 60vw':'(min-width: 900px) 380px, 40vw'}/></figure></li>)}</ul>
+        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes="(min-width: 900px) 380px, 34vw"/></figure></li>)}</ul>
       </section>
       {/* Film section: removed for now at the client's request. The film and its poster are still in public/img; to bring it back, remove this comment.
       <section className="home-film" aria-labelledby="film-h">
