@@ -246,6 +246,43 @@ export default function App({start=''}:{start?:string}) {
   const toSection=(id:string)=>{const el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const h=el.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
   const toMenu=(smooth=false)=>{menuHeading.current?.scrollIntoView({behavior:smooth?'smooth':'auto'});menuHeading.current?.focus({preventScroll:true})}
   useEffect(()=>{if(page==='studio')requestAnimationFrame(()=>toMenu())},[]) // opened at #book
+  // Scroll depth on the one page: the welcome photo moves at about half the scroll speed while the name
+  // drifts up and fades; the recent sets settle into line at different speeds as they come up the screen.
+  const onHome=page==='welcome'||page==='studio'
+  useEffect(()=>{
+    if(!onHome||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const pic=document.querySelector<HTMLElement>('.welcome-hero .hero picture')
+    const copy=document.querySelector<HTMLElement>('.welcome-copy')
+    const hero=document.querySelector<HTMLElement>('.welcome-hero')
+    const rail=document.querySelector<HTMLElement>('.work-rail')
+    const items=[...document.querySelectorAll<HTMLElement>('.work-rail li')]
+    let queued=false
+    const update=()=>{
+      queued=false
+      const vh=window.innerHeight
+      if(hero&&pic&&copy){
+        const top=hero.getBoundingClientRect().top,h=hero.offsetHeight
+        if(-top<h){
+          const y=Math.max(-top,0)
+          pic.style.transform=`translate3d(0,${(y*.45).toFixed(1)}px,0)`
+          const t=Math.min(y/(h*.8),1)
+          copy.style.opacity=(1-t).toFixed(3);copy.style.transform=`translate3d(0,${(-t*60).toFixed(1)}px,0)`
+        }
+      }
+      if(rail&&items.length){
+        const r=rail.getBoundingClientRect()
+        if(r.bottom>0&&r.top<vh){
+          // Below the middle of the screen the photos lag behind by different amounts; at the middle they line up.
+          const d=Math.max(r.top+r.height/2-vh/2,0)
+          const speeds=window.innerWidth>=900?[.05,.14,.09]:[.1,.03,.03] // phones: the two right-hand photos move together
+          items.forEach((li,i)=>{li.style.transform=`translate3d(0,${Math.min(d*speeds[i],64).toFixed(1)}px,0)`})
+        }
+      }
+    }
+    const on=()=>{if(!queued){queued=true;requestAnimationFrame(update)}}
+    window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);update()
+    return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);for(const el of [pic,copy,...items])if(el){el.style.transform='';el.style.opacity=''}}
+  },[onHome])
   // Back and Forward (and a typed address): show the page the address names. Time and review need a
   // service chosen first; without one they fall back a step.
   useEffect(()=>{

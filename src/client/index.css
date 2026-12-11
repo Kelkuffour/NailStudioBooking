@@ -494,3 +494,6 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .site-nav ul button:hover { color:#ebd8d9; font-style:italic; }
 .site-nav-owner { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:44px; background:transparent; color:#ebd8d9; font-size:13px; letter-spacing:.04em; border-radius:0; }
 .site-nav :focus-visible { outline:2px solid #f5ece6; outline-offset:3px; }
+/* Scroll depth: the moving parts get their own layer */
+.welcome-hero .hero picture { position:absolute; inset:0; will-change:transform; }
+.welcome-copy, .work-rail li { will-change:transform; }
