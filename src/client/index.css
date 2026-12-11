@@ -258,7 +258,7 @@
 .welcome-hero { align-items:center; }
 .welcome .hero::after { content:''; position:absolute; inset:0; background:rgb(20 14 12 / .42); }
 .welcome-copy { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; color:#fff; padding-top:18vh; }
-.welcome-copy h1 { font:400 clamp(48px,7.5vw,88px)/1.02 var(--serif); letter-spacing:-.01em; outline:none; text-shadow:0 2px 24px rgb(0 0 0 / .25); }
+.welcome-copy h1 { font:400 clamp(36px,5.5vw,64px)/1.02 var(--serif); letter-spacing:-.01em; outline:none; text-shadow:0 2px 24px rgb(0 0 0 / .25); }
 .welcome-copy p { margin-top:12px; font-size:clamp(17px,1.8vw,22px); font-style:italic; text-shadow:0 1px 12px rgb(0 0 0 / .3); }
 .welcome-book { margin-top:clamp(36px,6vh,56px); min-height:58px; padding:0 36px; border:1px solid #fff; border-radius:0; background:transparent; color:#fff; font-size:clamp(17px,1.6vw,20px); font-weight:400; letter-spacing:.01em; transition:background-color .25s,color .25s; }
 .welcome-book:hover { background:#fff; color:var(--ink); }
@@ -445,3 +445,19 @@ dialog:has(.policy-list) .dialog-body { padding-block:14px 18px; }
 .policy-list dt { font-size:13.5px; }
 dialog:has(.policy-list) .dialog-head { padding-block:8px; }
 dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
+/* The menu without its photo: one centred column. */
+.home-menu { display:block; }
+.menu-copy { max-width:760px; margin-inline:auto; padding-inline:var(--gutter) !important; }
+/* Category tabs: when more categories are off to one side, an arrow sits at that end (over a solid edge), and the next tab peeks in. */
+.tab-row { position:relative; }
+.tab-more { position:absolute; z-index:1; top:3px; bottom:3px; width:44px; display:grid; place-items:center; background:var(--blush); color:var(--wine); border-radius:3px; }
+.tab-more-right { right:3px; border-left:1px solid var(--rose); }
+.tab-more-left { left:3px; border-right:1px solid var(--rose); }
+.tab-more:hover { background:var(--wash); }
+.tab-more:focus-visible { outline-offset:-2px; }
+.tab-more { top:1px; bottom:1px; }
+.tab-more-right { right:1px; border-radius:0 4px 4px 0; }
+.tab-more-left { left:1px; border-radius:4px 0 0 4px; }
+.welcome-book { margin-top:clamp(64px,11vh,110px); } /* a little lower under the studio's name */
+.welcome-book { margin-top:clamp(24px,3.5vh,36px); } /* the name sits just above Book Now */
+.welcome-copy { padding-top:25.5vh; }

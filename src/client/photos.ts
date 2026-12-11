@@ -19,8 +19,5 @@ export const workPhotos: { name: PhotoName; caption: string }[] = [
   { name: 'gold-detail', caption: 'Long almond · gold line work' },
 ]
 
-// Beside the menu.
-export const menuPhoto: PhotoName = 'square-french'
-
-// The short film. It loads only when someone presses play.
+// The short film (its section is hidden for now). It loads only when someone presses play.
 export const film = { src: 'square-french.mp4', poster: 'square-french-poster', label: 'Short film: soft pink square French nails' }

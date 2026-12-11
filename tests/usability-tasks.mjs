@@ -186,7 +186,7 @@ await task('C6 Book a look and the gallery are hidden for now: no looks on the b
   await ctx.close();
 });
 
-await task('C6b How booking works: after the menu, with the deposit step and the full policies one tap away', async () => {
+await task('C6b How booking works: after the menu, with no deposit, and the transport policy one tap away', async () => {
   const { ctx, page } = await fresh();
   await page.goto(URL + '#book');
   await page.waitForSelector('.booking-service-list');
@@ -194,11 +194,12 @@ await task('C6b How booking works: after the menu, with the deposit step and the
   expect(await page.locator('.before-book').count() === 0, 'Before you book should be gone from the menu');
   const order = await page.evaluate(() => ['.home-how', '.booking-service-list'].map((q) => document.querySelector(q).getBoundingClientRect().top));
   expect(order[1] < order[0], 'How booking works should come after the services');
-  expect((await page.textContent('.home-how')).includes('GH₵50 deposit'), 'the deposit step should be there');
+  expect(!(await page.textContent('.home-how')).includes('deposit'), 'the old deposit step should be gone');
+  expect((await page.textContent('.home-how')).includes('Transport'), 'the transport step should be there');
   expect((await page.textContent('.menu-note')).includes('Transport'), 'the transport note should stay by the menu');
   await page.click('.home-how button:has-text("Studio policies")');
   await page.waitForSelector('dialog .policy-list');
-  expect(await page.locator('dialog .policy-list dt').count() === 8, 'all eight policies should show');
+  expect(await page.locator('dialog .policy-list dt').count() === 1 && (await page.textContent('dialog .policy-list')).includes('East Legon Hills'), 'only the transport policy should show');
   await page.click('dialog button[aria-label="Close dialog"]');
   await ctx.close();
 });
@@ -235,7 +236,7 @@ await task('C9 Heuristics: Back steps through the booking, fields explain errors
   await page.waitForSelector('.next-steps');
   expect((await page.evaluate(() => location.hash)).startsWith('#t-'), 'the address should be the ticket link');
   expect((await page.textContent('.ticket')).includes('Shape'), 'the ticket should show the shape and add-ons');
-  expect((await page.textContent('.next-steps')).includes('deposit'), 'next steps should explain the deposit');
+  expect((await page.textContent('.next-steps')).includes('Transport') && !(await page.textContent('.next-steps')).includes('deposit'), 'next steps should explain transport, with no deposit');
   expect((await saved(page, 'Esi Testa')).phone === '233245551234', 'phone should be saved as 233…');
   await page.goBack();
   expect((await page.evaluate(() => location.hash)) !== '#review', 'Back from the ticket should not reopen the sent form');
@@ -278,7 +279,7 @@ await task('C8 Only Haizel Luxe Studio: every other address opens her welcome pa
   }
   await page.goto(URL + '#dashboard');
   await page.waitForSelector('.slcal .sl-ev');
-  expect((await page.textContent('.biz-fixed')) === 'Haizel Luxe Studio', 'dashboard is not hers');
+  expect((await page.textContent('.biz-fixed')) === 'Nails Voyage', 'dashboard is not hers');
   expect((await page.getAttribute('.rail-book', 'href')) === '#haizel-luxe-studio', 'menu should lead to her booking page');
   expect(await page.locator('.topbar').count() === 0, 'the dashboard should have no top bar');
   expect(await page.evaluate(() => !/Kofi|Adjoa|Akua|Slotted home/.test(document.body.innerText)), 'another business shows on her dashboard');
@@ -344,7 +345,7 @@ await task('T11c Phone dashboard: no top bar; More holds her name, booking page,
   expect(await page.locator('.panel-bar .search').isVisible(), 'search should be in the calendar toolbar');
   await page.click('.tabs button:has-text("More")');
   await page.waitForSelector('.more');
-  expect((await page.textContent('.sheet h2, .sheet [id]')).includes('Haizel Luxe Studio'), 'More should show her name');
+  expect((await page.textContent('.sheet h2, .sheet [id]')).includes('Nails Voyage'), 'More should show her name');
   expect(await page.locator('.more a[href="#haizel-luxe-studio"]').count() === 1, 'More should link to her booking page');
   await page.click('.more .tb-mode');
   expect(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.theme === 'light'), 'mode switch did nothing');
@@ -367,7 +368,7 @@ await task('T20 Owner calendar (FullCalendar): click opens a booking, Team shows
   await page.waitForSelector('.pop[role=dialog]', { timeout: 3000 });
   await page.keyboard.press('Escape');
   await page.selectOption('.sx-view select', 'team');
-  expect(await page.locator('.wk.is-staff .wk-staff').count() === 1, 'team view should show Haizel');
+  expect(await page.locator('.wk.is-staff .wk-staff').count() === 1, 'team view should show Rose');
   await page.selectOption('.sx-view select', 'month');
   await page.waitForSelector('.slcal.is-month .sl-ev');
   const cell = page.locator('.slcal [data-date]').nth(9);

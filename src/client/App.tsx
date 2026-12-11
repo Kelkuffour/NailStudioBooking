@@ -11,7 +11,7 @@ import shot5 from './nails/work-5.webp'
 import { BUSINESSES, type Booking } from '../data'
 import { useStore, getState, freshState, getBusiness, addBooking, setStatus, addWait, removeWait } from '../lib/store'
 import { formatPhone, nationalDigits } from '../components/UI'
-import { photos, heroPhoto, workPhotos, menuPhoto, film, type PhotoName } from './photos'
+import { photos, heroPhoto, workPhotos, film, type PhotoName } from './photos'
 const shots = [shot0, shot1, shot2, shot3, shot4, shot5]
 const SLUG = BUSINESSES[0].slug
 const SERVICE_IDS = ['hz-ac1','hz-ac2','hz-ac3','hz-ac4','hz-bg1','hz-bg2','hz-bg3','hz-gx1','hz-gx2','hz-gx3','hz-pg1','hz-pg2','hz-pg3','hz-so1','hz-so2','hz-so3','hz-so4','hz-t1','hz-t2','hz-t3','hz-r1','hz-r2']
@@ -35,7 +35,7 @@ const shapes = ['Square','Round','Coffin','Almond','Stiletto']
 const extras = [['French tips + mini designs',50,'set'],['Chrome',25,'set'],['Cat-eye',5,'finger'],['3D flower',20,'pair'],['Lace design',20,'pair'],['Stones',5,'pair'],['Ombré',20,'pair'],['Encapsulation',20,'pair'],['Marble',5,'finger'],['Charms',5,'pair'],['Foils',5,'pair']] as const
 const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return `${money(amount)} ${unit==='set'?'full set':unit==='finger'?'per finger':'per 2 fingers'}`}
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location in East Legon Hills.'
-const policies = [['Transport',TRANSPORT],['Deposit','A non-refundable deposit of GH₵50 is required to secure your appointment. It is deducted from the total cost of your service.'],['Confirmation and cancellations','Please confirm your name, date and time for your appointment. Cancellations or rescheduling must be made at least 24 hours before your appointment.'],['Late arrivals','Arriving more than 20 minutes late will incur a GH₵50 late fee or may result in cancellation without refund.'],['Attendance','Please attend your appointment alone, unless an escort is absolutely necessary.'],['Services','All booked services must be completed as scheduled. No reductions or partial services once the appointment begins.'],['Press-on nail orders','Press-on orders take 3–7 days to complete. Express orders are available at an additional cost. Payment confirms your order.'],['Please read before paying','Kindly read these policies carefully before making any deposit or payment.']]
+const policies = [['Transport',TRANSPORT]] // the studio's only policy for now
 const work = ['Soft French','Pink blooms','Chocolate detail','Lavender chrome','Glazed tips','Cherry gloss']
 const periods = [['Morning',[540,585,630,675]],['Afternoon',[720,765,810,855,900,945]],['Evening',[960,990,1020,1050,1080]]] as const
 type Selection = {service:number; shape:number; extras:number[]; qty?:Record<number,number>} // qty: fingers for per-finger add-ons
@@ -63,7 +63,7 @@ const phoneOk=(p:string)=>/^[235]\d{8}$/.test(nationalDigits(p))
 const toIntl=(p:string)=>`233${nationalDigits(p)}`
 const typePhone=(raw:string)=>{const d=raw.replace(/\D/g,'');if(d.length<=1)return raw;if((raw.trim().startsWith('+')||d.startsWith('233'))&&d.length<12)return raw;return formatPhone(raw)}
 type Field='name'|'phone'|'policy'
-const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so Haizel knows who is coming.'):k==='phone'?(!v.trim()?'Enter your phone number. Haizel confirms on WhatsApp.':phoneOk(v)?'':'Enter a Ghana number, like 024 555 1234 or +233 24 555 1234.'):''
+const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so Rose knows who is coming.'):k==='phone'?(!v.trim()?'Enter your phone number. Rose confirms on WhatsApp.':phoneOk(v)?'':'Enter a Ghana number, like 024 555 1234 or +233 24 555 1234.'):''
 // Each page has its own address, so the phone's Back button steps back through the booking.
 const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
 const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':/* h==='gallery'?'gallery': (gallery hidden for now) */h==='time'?'time':h==='review'?'review':'welcome'
@@ -116,7 +116,7 @@ function BookingHeader({step,backLabel,onBack}:{step:number;backLabel:string;onB
   return <>
     <header className="booking-header">
       <button className="quiet" onClick={onBack}><Icon name="back" size={17}/>{backLabel}</button>
-      <p className="booking-brand">Studio Name</p>
+      <p className="booking-brand">Nails Voyage</p>
       <span className="booking-city"><Icon name="pin" size={16}/>Accra</span>
     </header>
     <ol className="booking-progress" aria-label="Booking progress">
@@ -214,6 +214,12 @@ export default function App({start=''}:{start?:string}) {
   const [filter,setFilter]=useState('All bookings')
   const heading=useRef<HTMLHeadingElement>(null)
   const menuHeading=useRef<HTMLHeadingElement>(null)
+  // Category tabs: arrows at either end show there is more to swipe to, and step the row along.
+  const tabs=useRef<HTMLDivElement>(null)
+  const [edge,setEdge]=useState({left:false,right:false})
+  const edges=()=>{const el=tabs.current;if(!el)return;const left=el.scrollLeft>4,right=el.scrollLeft+el.clientWidth<el.scrollWidth-4;setEdge(e=>e.left===left&&e.right===right?e:{left,right})}
+  useEffect(()=>{edges();window.addEventListener('resize',edges);return()=>window.removeEventListener('resize',edges)},[page])
+  const stepTabs=(dir:number)=>{const el=tabs.current;if(el)el.scrollBy({left:dir*el.clientWidth*.7,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
   const sent=entries.find(e=>e.code===code)
   const [galleryFrom,setGalleryFrom]=useState<Page>('welcome') // the gallery's back button returns here
   const go=(next:Page,opts:{replace?:boolean;code?:string}={})=>{
@@ -271,7 +277,7 @@ export default function App({start=''}:{start?:string}) {
   const update=(id:string,status:Status)=>{const b=mine.find(e=>e.code===id);if(b)setStatus(b.id,status==='Pending'?'pending':status==='Confirmed'?'confirmed':'cancelled');setModal(null);setNotice(`Booking ${id} ${status.toLowerCase()}.`)}
   const calendar=(entry:Entry)=>{
     const fmt=(value:number)=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z')
-    const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Haizel Luxe Studio//Booking//EN','BEGIN:VEVENT',`UID:${entry.code}@haizel-luxe`,`DTSTAMP:${fmt(Date.now())}`,`DTSTART:${fmt(stamp(entry.day,entry.time))}`,`DTEND:${fmt(stamp(entry.day,entry.time+services[entry.service].min))}`,'SUMMARY:Haizel Luxe Studio appointment','LOCATION:Accra',`STATUS:${entry.status==='Confirmed'?'CONFIRMED':'TENTATIVE'}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}))
+    const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nails Voyage//Booking//EN','BEGIN:VEVENT',`UID:${entry.code}@haizel-luxe`,`DTSTAMP:${fmt(Date.now())}`,`DTSTART:${fmt(stamp(entry.day,entry.time))}`,`DTEND:${fmt(stamp(entry.day,entry.time+services[entry.service].min))}`,'SUMMARY:Nail appointment','LOCATION:Accra',`STATUS:${entry.status==='Confirmed'?'CONFIRMED':'TENTATIVE'}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}))
     const link=document.createElement('a');link.href=url;link.download=`haizel-${entry.code}.ics`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
   const back=(text:string,to:Page,step?:string)=><div className="top"><button className="quiet" onClick={()=>go(to)}><Icon name="back"/>{text}</button>{step&&<span className="muted">{step}</span>}</div>
@@ -288,8 +294,7 @@ export default function App({start=''}:{start?:string}) {
       <section className="welcome-hero">
         <div className="hero"><StudioPhoto name={heroPhoto} art priority sizes="100vw"/></div>
         <div className="welcome-copy">
-        <h1 ref={heading} tabIndex={-1}>Studio Name</h1>
-        <p>Luxury nails in Accra</p>
+        <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
         <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book Now</button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
@@ -298,6 +303,7 @@ export default function App({start=''}:{start?:string}) {
         <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
         <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes={i===0?'(min-width: 900px) 380px, 60vw':'(min-width: 900px) 380px, 40vw'}/><figcaption>{w.caption}</figcaption></figure></li>)}</ul>
       </section>
+      {/* Film section: removed for now at the client's request. The film and its poster are still in public/img; to bring it back, remove this comment.
       <section className="home-film" aria-labelledby="film-h">
         <Film/>
         <div className="film-copy">
@@ -305,16 +311,19 @@ export default function App({start=''}:{start?:string}) {
           <p>Not every set needs length. A short square French in blush pink, finished with a single flower.</p>
           <button className="quiet on-dark" onClick={()=>{setGroup('Acrylic');go('studio')}}>Book a short set <Icon name="arrow" size={16}/></button>
         </div>
-      </section>
+      </section> */}
       <section className="home-menu" id="menu" aria-labelledby="menu-h">
-        <figure className="menu-photo"><StudioPhoto name={menuPhoto} wide sizes="(min-width: 900px) 42vw, 100vw"/></figure>
         <div className="menu-copy">
           <h2 id="menu-h" ref={menuHeading} tabIndex={-1}>The <em>menu</em></h2>
           <p className="menu-lede">Choose a service, then its shape, add-ons and a time.</p>
           {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
-          <div className="service-switch" role="group" aria-label="Service category">
+          <div className="tab-row">
+          {edge.left&&<button type="button" className="tab-more tab-more-left" aria-label="Previous categories" onClick={()=>stepTabs(-1)}><Icon name="back" size={16}/></button>}
+          <div ref={tabs} onScroll={edges} className="service-switch" role="group" aria-label="Service category">
                 {groups.map(item=><button key={item} type="button" aria-pressed={item===group} onClick={e=>{setGroup(item);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}>{item}</button>)}
               </div>
+          {edge.right&&<button type="button" className="tab-more tab-more-right" aria-label="More categories" onClick={()=>stepTabs(1)}><Icon name="arrow" size={16}/></button>}
+          </div>
           <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
                 <button className="booking-service" onClick={()=>{setDraftLook(null);if(!hasExtras(i)){chooseOptions({service:i,shape:0,extras:[]});return}setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
@@ -330,13 +339,13 @@ export default function App({start=''}:{start?:string}) {
       <section className="home-how" aria-labelledby="how-h">
         <h2 id="how-h">How booking <em>works</em></h2>
         <ol>
-          <li><strong>Send a request</strong><span>Choose a set and a free time. Nothing to pay yet.</span></li>
-          <li><strong>Haizel confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
-          <li><strong>Pay the GH₵50 deposit</strong><span>It secures your time and comes off your total. It’s non-refundable.</span></li>
+          <li><strong>Send a request</strong><span>Choose a set and a free time.</span></li>
+          <li><strong>Rose confirms</strong><span>She checks your request and confirms it on WhatsApp.</span></li>
+          <li><strong>Transport is separate</strong><span>It’s charged at the round-trip Uber fare from East Legon Hills.</span></li>
         </ol>
         <div className="how-foot"><button className="btn light" onClick={()=>go('studio')}>Book now <Icon name="arrow"/></button><button className="quiet on-dark" onClick={()=>setModal('policies')}>Studio policies</button></div>
       </section>
-      <footer className="home-foot"><p className="home-foot-name">Studio Name</p><p>Accra, Ghana · Appointments by request, confirmed on WhatsApp</p><p className="home-foot-owner"><button className="quiet on-dark" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></p></footer>
+      <footer className="home-foot"><p className="home-foot-name">Nails Voyage</p><p>Accra, Ghana · Appointments by request, confirmed on WhatsApp</p><p className="home-foot-owner"><button className="quiet on-dark" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></p></footer>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
       {/* Gallery page: hidden for now at the client's request, with Book a look above.
       {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>} */}
@@ -360,7 +369,6 @@ export default function App({start=''}:{start?:string}) {
           <h2>Your appointment</h2>
           <p className="appointment-date">{date(days[day])} · {clock(time)}</p>
           <Summary rows={[...details(selection),['Duration',length(services[selection.service].min)],['Total',money(total(selection))]]}/>
-                    <p className="booking-deposit">A GH₵50 deposit secures your appointment. It comes off your total.</p>
           <p className="muted mt-3">{TRANSPORT}</p>
         </section>
         <form noValidate className="form booking-panel appointment-panel" onSubmit={e=>{
@@ -382,12 +390,11 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </>}
       {page==='sent'&&sent&&<>{back('Book another appointment','studio')}{intro(sent.status==='Cancelled'?'Booking cancelled':'Request sent',sent.status==='Cancelled'?'Your time has been released.':'Your appointment request is in.')}
-        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Haizel to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/><p className="muted mt-2">Total excludes transport, which is charged separately.</p></section>
+        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Rose to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/><p className="muted mt-2">Total excludes transport, which is charged separately.</p></section>
         {sent.status!=='Cancelled'&&<section className="card next-steps mt-4" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
-          <li>{sent.status==='Pending'?'Haizel checks your request and confirms it on WhatsApp.':'Your appointment is confirmed.'}</li>
-          <li>Pay the GH₵50 deposit to secure your time. Haizel sends the payment details when she confirms. It comes off your total.</li>
-          <li>Arrive on time. More than 20 minutes late means a GH₵50 fee, or the appointment may be cancelled.</li>
-          <li>Need to change it? Cancel or reschedule at least 24 hours before. This ticket stays on this phone, and your code is {sent.code}.</li>
+          <li>{sent.status==='Pending'?'Rose checks your request and confirms it on WhatsApp.':'Your appointment is confirmed.'}</li>
+          <li>{TRANSPORT}</li>
+          <li>Need to change it? Message Rose on WhatsApp. This ticket stays on this phone, and your code is {sent.code}.</li>
         </ol></section>}
         {sent.status!=='Cancelled'&&<><div className="chips mt-4"><button className="btn outline" onClick={()=>calendar(sent)}>Add to calendar</button><button className="btn outline" onClick={()=>setModal('chat')}><Icon name="chat"/>Message on WhatsApp</button></div><button className="quiet underline mt-2" onClick={()=>setModal('cancel')}>Cancel booking</button></>}
       </>}
@@ -413,11 +420,11 @@ export default function App({start=''}:{start?:string}) {
     {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form noValidate className="dialog-body form" onSubmit={e=>{e.preventDefault();if(!check())return
       const item={biz:SLUG,day:days[day],serviceId:SERVICE_IDS[selection.service],client:name.trim(),phone:toIntl(phone)}
       if(getState().waitlist.some(w=>w.biz===SLUG&&w.day===item.day&&w.phone===item.phone&&w.serviceId===item.serviceId))setNotice('You’re already on the waitlist for this day.')
-      else{addWait(item);keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Haizel will message you on WhatsApp if a time opens up.`)}
+      else{addWait(item);keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Rose will message you on WhatsApp if a time opens up.`)}
       setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
-    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released. The studio’s non-refundable deposit policy applies.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
+    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
     {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
-    {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body"><p>No studio number is connected to this prototype. Open a draft in WhatsApp and choose a recipient there.</p><a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(page==='sent'&&sent?`Hi Haizel, I’m checking on appointment ${sent.code}.`:'Hi Haizel, I have a question about booking at Haizel Luxe Studio.')}`}>Open WhatsApp draft <Icon name="up"/></a></div></Dialog>}
+    {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body"><p>No studio number is connected to this prototype. Open a draft in WhatsApp and choose a recipient there.</p><a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(page==='sent'&&sent?`Hi Rose, I’m checking on appointment ${sent.code}.`:'Hi Rose, I have a question about booking.')}`}>Open WhatsApp draft <Icon name="up"/></a></div></Dialog>}
   </>
 }

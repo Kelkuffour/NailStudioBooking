@@ -24,8 +24,8 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Haizel Luxe Studio booking demo</title>
-<meta name="description" content="Sample booking page and owner dashboard for Haizel Luxe Studio, nails in Accra. Demo data only.">
+<title>Nails Voyage booking</title>
+<meta name="description" content="Book a nail appointment with Nails Voyage in Accra.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- The dashboard's fonts load without holding up the booking page. -->

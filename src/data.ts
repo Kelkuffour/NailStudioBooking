@@ -60,8 +60,8 @@ const H = (h: number, m = 0) => h * 60 + m;
 export const BUSINESSES: Business[] = [
   {
     slug: 'haizel-luxe-studio',
-    name: 'Haizel Luxe Studio',
-    owner: 'Haizel',
+    name: 'Nails Voyage',
+    owner: 'Rose',
     trade: 'nails',
     tradeLabel: 'Nail studio',
     tagline: 'Luxury nails, by appointment.',
@@ -71,7 +71,7 @@ export const BUSINESSES: Business[] = [
     autoConfirm: false,
     sample: true,
     hours: { 0: null, 1: null, 2: [H(9), H(19)], 3: [H(9), H(19)], 4: [H(9), H(19)], 5: [H(9), H(20)], 6: [H(8), H(20)] },
-    staff: [{ id: 'h1', name: 'Haizel', tone: 'rose' }],
+    staff: [{ id: 'h1', name: 'Rose', tone: 'rose' }],
     // Prices from the studio's price list; durations are estimates.
     services: [
       { id: 'hz-ac1', group: 'Acrylic', short: 'Short', name: 'Acrylic, short', mins: 90, price: 120 },
@@ -117,16 +117,8 @@ export const BUSINESSES: Business[] = [
       { id: 'charms', name: 'Charms', price: 5, mins: 5, note: 'per 2 fingers' },
       { id: 'foils', name: 'Foils', price: 5, mins: 5, note: 'per 2 fingers' },
     ],
-    deposit: 50,
     policies: [
       'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location in East Legon Hills.',
-      'A non-refundable GH₵50 deposit is required to secure your appointment. It is deducted from the total cost of your service.',
-      'Please confirm your name, date and time. Cancellations or rescheduling must be made at least 24 hours before your appointment.',
-      'Arriving more than 20 minutes late incurs a GH₵50 late fee or may result in cancellation without refund.',
-      'Please attend alone, unless an escort is absolutely necessary.',
-      'All booked services must be completed as scheduled. No reductions or partial services once the appointment begins.',
-      'Press-on orders take 3–7 days. Express orders are available at an additional cost. Payment confirms your order.',
-      'Kindly read these policies carefully before making any deposit or payment.',
     ],
   },
 ];
