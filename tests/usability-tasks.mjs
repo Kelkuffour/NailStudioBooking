@@ -199,7 +199,7 @@ await task('C6b How booking works: after the menu, with no deposit, and the tran
   expect((await page.textContent('.home-how')).includes('Transport'), 'the transport step should be there');
   expect((await page.textContent('.menu-note')).includes('Transport'), 'the transport note should stay by the menu');
   expect(await page.locator('.home-how button:has-text("Studio policies")').count() === 0, 'the Studio policies button should be gone');
-  expect((await page.textContent('.home-how')).includes('East Legon Hills'), 'the transport step should name East Legon Hills');
+  expect((await page.textContent('.home-how')).includes('Bubuashie, Accents and Arts'), 'the transport step should name the starting point');
   await ctx.close();
 });
 
@@ -279,7 +279,7 @@ await task('C8 Only Haizel Luxe Studio: every other address opens her welcome pa
   // The welcome photo: no Book Now on it; Discover scrolls to the recent sets; the menu closes with Escape.
   await page.goto(URL);
   expect(await page.locator('.welcome-hero button:has-text("Book now")').count() === 0, 'Book Now should be off the photo');
-  expect((await page.textContent('.welcome-copy')).includes('East Legon Hills'), 'the place line should show');
+  expect((await page.textContent('.welcome-copy')).includes('Bubuashie, Accents and Arts'), 'the place line should show');
   await page.click('.welcome-discover');
   await page.waitForFunction(() => Math.abs(document.getElementById('work').getBoundingClientRect().top) < 4);
   await page.evaluate(() => window.scrollTo(0, 0));

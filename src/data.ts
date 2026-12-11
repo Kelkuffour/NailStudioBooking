@@ -118,7 +118,7 @@ export const BUSINESSES: Business[] = [
       { id: 'foils', name: 'Foils', price: 5, mins: 5, note: 'per 2 fingers' },
     ],
     policies: [
-      'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location in East Legon Hills.',
+      'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.',
     ],
   },
 ];

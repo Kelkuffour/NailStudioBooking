@@ -11,7 +11,8 @@ const r = await build({
   target: 'es2020',
   write: false,
   jsx: 'automatic',
-  loader: { '.webp': 'dataurl' },
+  // Component CSS imported from .tsx files is pulled into the client CSS by index.css instead (one inline stylesheet).
+  loader: { '.webp': 'dataurl', '.css': 'empty' },
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
 });

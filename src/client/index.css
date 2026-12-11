@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Italianno&display=swap');
+@import './components/JellyRadio.css';
 @import 'tailwindcss';
 
 @layer base {
@@ -506,3 +507,41 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 /* Room for the photos' scroll movement above and below the row */
 .home-work { padding-bottom:clamp(140px,14vw,190px); }
 .work-rail { margin-top:clamp(84px,9vw,104px); }
+/* Menu categories: JellyRadio chips inside the swipe row (the arrows and swipe still work) */
+.home-menu .service-switch { display:block; padding:0; scroll-snap-type:none; }
+.home-menu .service-switch .jelly-radio { min-width:100%; justify-content:space-between; }
+.home-menu .service-switch .jelly-radio__chip { flex:1 0 auto; min-height:0; padding:0; border:0; border-radius:0; background:none; }
+.home-menu .service-switch .jelly-radio__skin { width:100%; font-weight:600; }
+.home-menu .service-switch .jelly-radio__chip:focus-visible .jelly-radio__skin { outline:2px solid #612b40; outline-offset:2px; }
+@media (max-width:380px) { .home-menu .service-switch .jelly-radio__skin { padding:0 14px; } }
+/* Menu categories as a carousel of rounded chips: no bar behind them, swipe sideways, soft fade and round arrows at the edges */
+.home-menu .service-switch { background:none; border:0; border-radius:0; margin-inline:-4px; }
+.home-menu .service-switch .jelly-radio { min-width:0; justify-content:flex-start; }
+.home-menu .service-switch .jelly-radio__chip { flex:none; }
+.home-menu .service-switch .jelly-radio__skin { width:auto; }
+.home-menu .service-switch .jelly-radio__chip:focus-visible .jelly-radio__skin { outline-offset:3px; border-radius:18px; }
+.tab-row[data-right] .service-switch { mask-image:linear-gradient(to right,#000 calc(100% - 64px),transparent); }
+.tab-row[data-left] .service-switch { mask-image:linear-gradient(to left,#000 calc(100% - 64px),transparent); }
+.tab-row[data-left][data-right] .service-switch { mask-image:linear-gradient(to right,transparent,#000 64px,#000 calc(100% - 64px),transparent); }
+.home-menu .tab-more { top:50%; bottom:auto; translate:0 -50%; width:36px; height:36px; border:0; border-radius:50%; background:#fff; color:var(--wine); box-shadow:0 2px 10px rgb(41 35 33 / .14); }
+.home-menu .tab-more-right { right:0; border:0; border-radius:50%; }
+.home-menu .tab-more-left { left:0; border:0; border-radius:50%; }
+.home-menu .tab-more:hover { background:var(--cream); }
+@media (max-width:380px) { .home-menu .service-switch .jelly-radio__skin { padding:0 14px; } }
+/* Carousel arrows: plain arrows (no circle) in a small row under the chips; the one that can't go further fades */
+.tab-nav { display:flex; justify-content:flex-end; gap:4px; margin-top:2px; }
+.home-menu .tab-nav .tab-more { position:static; translate:none; width:44px; height:36px; background:none; box-shadow:none; border:0; border-radius:0; color:var(--wine); }
+.home-menu .tab-nav .tab-more:hover:not(:disabled) { background:none; color:var(--espresso,#292321); }
+.home-menu .tab-nav .tab-more:disabled { opacity:.3; cursor:default; }
+/* Prices: the figure in the display serif, larger and in wine, with a small raised currency mark */
+.price { font:400 26px/1 var(--serif); color:#612b40; letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:lining-nums; }
+.price-cur { font:600 11px/1 'DM Sans',sans-serif; letter-spacing:.06em; vertical-align:.95em; margin-right:2px; }
+.home-menu .service-facts { align-self:center; }
+.home-menu .service-facts .price { font-size:clamp(26px,3vw,30px); }
+.option-service { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.option-service .price { font-size:24px; }
+.running-total .price { font-size:32px; }
+.running-total .price-cur { font-size:12px; }
+.summary dd .price { font-size:26px; }
+/* The longer place name stays on one line on small phones */
+@media (max-width:380px) { .welcome-place { letter-spacing:.18em; gap:10px; font-size:10.5px; } .welcome-place span { width:18px; } .welcome-place span:last-child { margin-left:-.18em; } }

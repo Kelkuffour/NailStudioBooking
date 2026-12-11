@@ -7,6 +7,7 @@
     "dev": "node scripts/dev.mjs"
   },
   "dependencies": {
+    "motion": "^15.0.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

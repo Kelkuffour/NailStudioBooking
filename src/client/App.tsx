@@ -12,6 +12,7 @@ import { BUSINESSES, type Booking } from '../data'
 import { useStore, getState, freshState, getBusiness, addBooking, setStatus, addWait, removeWait } from '../lib/store'
 import { formatPhone, nationalDigits } from '../components/UI'
 import { photos, heroPhoto, workPhotos, film, type PhotoName } from './photos'
+import JellyRadio from './components/JellyRadio'
 const shots = [shot0, shot1, shot2, shot3, shot4, shot5]
 const SLUG = BUSINESSES[0].slug
 const SERVICE_IDS = ['hz-ac1','hz-ac2','hz-ac3','hz-ac4','hz-bg1','hz-bg2','hz-bg3','hz-gx1','hz-gx2','hz-gx3','hz-pg1','hz-pg2','hz-pg3','hz-so1','hz-so2','hz-so3','hz-so4','hz-t1','hz-t2','hz-t3','hz-r1','hz-r2']
@@ -34,7 +35,7 @@ const shapes = ['Square','Round','Coffin','Almond','Stiletto']
 // Add-ons are priced for the full set, per finger, or per 2 fingers ('pair').
 const extras = [['French tips + mini designs',50,'set'],['Chrome',25,'set'],['Cat-eye',5,'finger'],['3D flower',20,'pair'],['Lace design',20,'pair'],['Stones',5,'pair'],['Ombré',20,'pair'],['Encapsulation',20,'pair'],['Marble',5,'finger'],['Charms',5,'pair'],['Foils',5,'pair']] as const
 const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return `${money(amount)} ${unit==='set'?'full set':unit==='finger'?'per finger':'per 2 fingers'}`}
-const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location in East Legon Hills.'
+const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
 const policies = [['Transport',TRANSPORT]] // the studio's only policy for now
 const work = ['Soft French','Pink blooms','Chocolate detail','Lavender chrome','Glazed tips','Cherry gloss']
 const periods = [['Morning',[540,585,630,675]],['Afternoon',[720,765,810,855,900,945]],['Evening',[960,990,1020,1050,1080]]] as const
@@ -44,6 +45,8 @@ type Entry = Selection & {day:number; time:number; name:string; phone:string; co
 type Wait = Pick<Entry,'day'|'name'|'phone'|'service'> & {id:string}
 type Page = 'welcome'|'studio'|'gallery'|'time'|'review'|'sent'|'owner'
 const money = (n:number)=>`GH₵${n}`
+// A price set to stand out: a small currency mark and a large figure. Screen readers hear "GH₵150".
+const Price = ({n}:{n:number})=><span className="price"><span className="price-cur">GH₵</span>{n}</span>
 const length = (n:number)=>n<60?`${n} min`:`${Math.floor(n/60)} hr${n%60?` ${n%60}`:''}`
 const label = (i:number)=>['Toes','Removal'].includes(services[i].group)?services[i].name:`${services[i].name} · ${services[i].group}`
 const fingers = (s:Selection,i:number)=>s.qty?.[i]??(extras[i][2]==='pair'?2:1)
@@ -348,7 +351,7 @@ export default function App({start=''}:{start?:string}) {
         <div className="welcome-copy">
         <p className="welcome-eyebrow">Mobile nail service</p>
         <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
-        <p className="welcome-place"><span aria-hidden="true"/>East Legon Hills<span aria-hidden="true"/></p>
+        <p className="welcome-place"><span aria-hidden="true"/>Bubuashie, Accents and Arts<span aria-hidden="true"/></p>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
         <button className="welcome-discover" onClick={()=>{setIntro0(false);toSection('work')}}>Discover<span aria-hidden="true"/></button>
@@ -371,18 +374,22 @@ export default function App({start=''}:{start?:string}) {
           <h2 id="menu-h" ref={menuHeading} tabIndex={-1}>The <em>menu</em></h2>
           <p className="menu-lede">Choose a service, then its shape, add-ons and a time.</p>
           {upcoming&&<p className="my-booking"><span>You have a booking on {when(upcoming)}.</span><button className="quiet" onClick={()=>openTicket(upcoming.code)}>View ticket <Icon name="arrow" size={15}/></button></p>}
-          <div className="tab-row">
-          {edge.left&&<button type="button" className="tab-more tab-more-left" aria-label="Previous categories" onClick={()=>stepTabs(-1)}><Icon name="back" size={16}/></button>}
-          <div ref={tabs} onScroll={edges} className="service-switch" role="group" aria-label="Service category">
-                {groups.map(item=><button key={item} type="button" aria-pressed={item===group} onClick={e=>{setGroup(item);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}>{item}</button>)}
+          <div className="tab-row" data-left={edge.left||undefined} data-right={edge.right||undefined}>
+          <div ref={tabs} onScroll={edges} className="service-switch">
+                <JellyRadio items={groups} value={group} ariaLabel="Service category" size="md" gap={8} radius={18} swell={0.14} barge={4} shrink={0.04}
+                  chipColor="#ebd8d9" activeColor="#612b40" textColor="#612b40" activeTextColor="#f5ece6"
+                  onChange={(item,i)=>{setGroup(item);tabs.current?.querySelectorAll<HTMLElement>('.jelly-radio__chip')[i]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}/>
               </div>
-          {edge.right&&<button type="button" className="tab-more tab-more-right" aria-label="More categories" onClick={()=>stepTabs(1)}><Icon name="arrow" size={16}/></button>}
           </div>
+          {(edge.left||edge.right)&&<div className="tab-nav">
+            <button type="button" className="tab-more" aria-label="Previous categories" disabled={!edge.left} onClick={()=>stepTabs(-1)}><Icon name="back" size={18}/></button>
+            <button type="button" className="tab-more" aria-label="More categories" disabled={!edge.right} onClick={()=>stepTabs(1)}><Icon name="arrow" size={18}/></button>
+          </div>}
           <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
                 <button className="booking-service" onClick={()=>{setDraftLook(null);if(!hasExtras(i)){chooseOptions({service:i,shape:0,extras:[]});return}setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
                   <span><strong className="service-name">{s.name}</strong><span className="service-description">{s.desc}</span></span>
-                  <span className="service-facts"><strong>{money(s.price)}</strong><span>{length(s.min)}</span></span>
+                  <span className="service-facts"><Price n={s.price}/></span>
                   <span className="service-arrow"><Icon name="arrow" size={17}/></span>
                 </button>
               </li>)}
@@ -395,7 +402,7 @@ export default function App({start=''}:{start?:string}) {
         <ol>
           <li><strong>Send a request</strong><span>Choose a set and a free time.</span></li>
           <li><strong>Rose confirms</strong><span>Checks your request and confirms it.</span></li>
-          <li><strong>Transport is separate</strong><span>It’s charged at the round-trip Uber fare from East Legon Hills.</span></li>
+          <li><strong>Transport is separate</strong><span>It’s charged at the round-trip Uber fare from Bubuashie, Accents and Arts.</span></li>
         </ol>
       </section>
       <footer className="home-foot"><p className="home-foot-name">Nails Voyage</p><p>Accra, Ghana · Appointments by request, confirmed on WhatsApp</p><p className="home-foot-owner"><button className="quiet on-dark" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></p></footer>
@@ -421,7 +428,7 @@ export default function App({start=''}:{start?:string}) {
         <section className="booking-panel appointment-panel">
           <h2>Your appointment</h2>
           <p className="appointment-date">{date(days[day])} · {clock(time)}</p>
-          <Summary rows={[...details(selection),['Duration',length(services[selection.service].min)],['Total',money(total(selection))]]}/>
+          <Summary rows={[...details(selection),['Total',<Price n={total(selection)}/>]]}/>
           <p className="muted mt-3">{TRANSPORT}</p>
         </section>
         <form noValidate className="form booking-panel appointment-panel" onSubmit={e=>{
@@ -443,7 +450,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </>}
       {page==='sent'&&sent&&<>{back('Book another appointment','studio')}{intro(sent.status==='Cancelled'?'Booking cancelled':'Request sent',sent.status==='Cancelled'?'Your time has been released.':'Your appointment request is in.')}
-        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Rose to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',money(total(sent))],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/><p className="muted mt-2">Total excludes transport, which is charged separately.</p></section>
+        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Rose to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',<Price n={total(sent)}/>],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/><p className="muted mt-2">Total excludes transport, which is charged separately.</p></section>
         {sent.status!=='Cancelled'&&<section className="card next-steps mt-4" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
           <li>{sent.status==='Pending'?'Rose checks your request and confirms it on WhatsApp.':'Your appointment is confirmed.'}</li>
           <li>{TRANSPORT}</li>
@@ -463,10 +470,10 @@ export default function App({start=''}:{start?:string}) {
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
     {draft&&<Dialog title="Customize your set" sheet close={()=>{setDraft(null);setDraftLook(null)}}>
-      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}<p className="option-service">{label(draft.service)} · {length(services[draft.service].min)}</p>{hasShape(draft.service)&&<><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div></>}
+      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}<p className="option-service"><span>{label(draft.service)}</span><Price n={services[draft.service].price}/></p>{hasShape(draft.service)&&<><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div></>}
       <h3 className="mt-5 mb-2">Optional add-ons</h3>{extras.map(([title,,unit],i)=>{const on=draft.extras.includes(i),step=unit==='pair'?2:1,n=fingers(draft,i),setN=(v:number)=>setDraft({...draft,qty:{...draft.qty,[i]:v}});return <div key={title} className="addon-row"><label className="addon"><span><input type="checkbox" checked={on} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/>{title}</span><span className="muted">{perUnit(i)}</span></label>
         {on&&unit!=='set'&&<div className="fingers" role="group" aria-label={`${title}: number of fingers`}><span className="muted">Fingers</span><button type="button" className="icon" aria-label={`Fewer fingers for ${title}`} disabled={n<=step} onClick={()=>setN(n-step)}>−</button><output aria-live="polite">{n}</output><button type="button" className="icon" aria-label={`More fingers for ${title}`} disabled={n+step>10} onClick={()=>setN(n+step)}>+</button><span className="fingers-cost">+{money(cost(draft,i))}</span></div>}</div>})}</div>
-      <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block text-xl" aria-live="polite">{money(total(draft))}</strong><span className="muted">Plus transport</span></div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
+      <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block running-total" aria-live="polite"><Price n={total(draft)}/></strong><span className="muted">Plus transport</span></div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
     </Dialog>}
     {/* Gallery viewer: hidden for now with the gallery page.
     {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>} */}
