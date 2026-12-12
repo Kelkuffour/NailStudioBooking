@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/panelo/index.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/components/panelo-ui/lib/utils",
+    "ui": "@/components/panelo-ui/ui",
+    "lib": "@/components/panelo-ui/lib",
+    "hooks": "@/components/panelo-ui/hooks"
+  },
+  "iconLibrary": "lucide",
+  "registries": {
+    "@panelo": "https://www.paneloui.com/r/{name}.json"
+  }
+}

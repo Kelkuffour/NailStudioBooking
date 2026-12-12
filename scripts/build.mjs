@@ -20,6 +20,8 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = readFileSync('vendor/fullcalendar/fullcalendar.css', 'utf8') + '\n' + readFileSync('src/styles.css', 'utf8');
 // The client side is Figma Make's design: its Tailwind CSS, compiled from src/client only.
 const clientCss = execFileSync(process.execPath, ['../../node_modules/@tailwindcss/cli/dist/index.mjs', '-i', 'index.css', '--minify'], { cwd: 'src/client', encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+// The owner's schedule (Panelo UI, added with shadcn): its own Tailwind build from src/panelo.
+const paneloCss = execFileSync(process.execPath, ['../../node_modules/@tailwindcss/cli/dist/index.mjs', '-i', 'index.css', '--minify'], { cwd: 'src/panelo', encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,6 +34,7 @@ const html = `<!DOCTYPE html>
 <!-- The dashboard's fonts load without holding up the booking page. -->
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style id="css-dash" media="not all">${css}</style>
+<style id="css-panelo" media="not all">${paneloCss.replace(/<\/style/gi, '<\\/style')}</style>
 <style id="css-client">${clientCss.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>

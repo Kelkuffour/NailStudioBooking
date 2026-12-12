@@ -294,6 +294,10 @@ export function Dashboard() {
             <IconBolt size={18} />
             <span className="rail-label">Simulate a booking</span>
           </button>
+          <a className="rail-btn rail-new-schedule" href="#schedule" title="Try the new schedule board (Panelo UI)">
+            <IconCalendar size={18} />
+            <span className="rail-label">New schedule (preview)</span>
+          </a>
           <a className="rail-btn rail-book" href={`#${slug}`}>
             <IconExternal size={18} />
             <span className="rail-label">Booking page</span>
