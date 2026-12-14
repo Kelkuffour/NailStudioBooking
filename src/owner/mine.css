@@ -36,14 +36,14 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-menu-sep { height:1px; background:var(--line); margin:6px 4px; }
 
 /* Search */
-.mine-search { display:flex; align-items:center; gap:10px; height:48px; margin:14px 0 12px; padding:0 6px 0 14px; border-radius:14px; background:#f3f4f6; color:#8a9099; border:1px solid transparent; transition:background .15s, border-color .15s, box-shadow .15s; }
+.mine-search { display:flex; align-items:center; gap:10px; height:48px; margin:14px 0 12px; padding:0 6px 0 14px; border-radius:14px; background:#fff; color:#a38d94; border:1px solid #e8dcdf; transition:background .15s, border-color .15s, box-shadow .15s; }
 .mine-search:focus-within { background:#fff; border-color:var(--ink); box-shadow:0 0 0 4px #eef0f2; color:var(--ink); }
 .mine-search input:focus-visible { outline:0; }
 .mine-search input { flex:1; min-width:0; height:100%; border:0; outline:0; background:none; font:inherit; font-size:16px; color:var(--ink); }
-.mine-search input::placeholder { color:#8a9099; }
+.mine-search input::placeholder { color:#a38d94; }
 .mine-search input::-webkit-search-cancel-button { display:none; }
 .mine-search-clear { flex:none; width:44px; height:44px; border:0; border-radius:10px; background:none; color:#4b5058; display:grid; place-items:center; cursor:pointer; }
-.mine-search-clear:hover { background:#eceef1; }
+.mine-search-clear:hover { background:#f7f1f2; }
 .mine-kbd { display:none; margin-right:8px; font:500 12px 'DM Sans',sans-serif; color:#8a9099; border:1px solid #dde0e4; border-radius:6px; padding:1px 6px; }
 @media (hover:hover) and (pointer:fine) { .mine-kbd { display:inline-block; } }
 .mine-results h2 { font-size:13px; font-weight:600; color:var(--muted); margin:2px 0 8px; }
@@ -56,12 +56,13 @@ button.mine-avatar:active { transform:scale(.96); }
 
 /* Today and Waiting for you: tap either to open its tab */
 .mine-cards { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding-bottom:16px; border-bottom:1px solid var(--line); }
-.mine-stat { display:flex; flex-direction:column; justify-content:center; gap:2px; min-height:76px; padding:12px 14px; border:0; border-radius:16px; background:#f7f8fa; text-align:left; font:inherit; color:var(--ink); cursor:pointer; transition:background .15s, transform .1s; }
-.mine-stat:hover { background:#f0f2f5; }
+.mine-stat { display:flex; flex-direction:column; justify-content:center; gap:2px; min-height:76px; padding:12px 14px; border:0; border-radius:16px; background:#fff; box-shadow:inset 0 0 0 1px #e8dcdf; text-align:left; font:inherit; color:var(--ink); cursor:pointer; transition:background .15s, transform .1s; }
+.mine-stat:hover { background:#fdfafa; }
+.mine-stat:not(.wait) small { color:#8a6a74; }
 .mine-stat:active { transform:scale(.99); }
 .mine-stat small { font-size:12.5px; color:var(--muted); }
 .mine-stat strong { font-size:17px; font-weight:600; line-height:1.2; }
-.mine-stat.wait { background:var(--wait-bg); }
+.mine-stat.wait { background:var(--wait-bg); box-shadow:none; }
 .mine-stat.wait:hover { background:#fbebc8; }
 .mine-stat.wait small { color:var(--wait); }
 .mine-stat.wait strong { color:#5c3a00; }
