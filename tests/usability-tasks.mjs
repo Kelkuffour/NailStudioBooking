@@ -149,7 +149,7 @@ await task('C4 Ticket: a #t- link opens it, and cancelling takes it off her requ
   await page.goto(URL + '#t-' + code);
   await page.waitForSelector(`.ticket:has-text("${code}")`);
   await page.click('button.quiet:has-text("Cancel booking")');
-  await page.click('dialog .btn.primary:has-text("Cancel booking")');
+  await page.click('dialog button:has-text("Yes, cancel")');
   await page.waitForSelector('h1:has-text("Booking cancelled")');
   expect((await saved(page, 'Abla Testa')).status === 'cancelled', 'cancel did not reach her store');
   await page.goto(URL + 'admin/');
@@ -236,10 +236,10 @@ await task('C9 Heuristics: Back steps through the booking, fields explain errors
   expect((await page.inputValue('#f-phone')) === '024 555 1234', `number should be formatted, got ${await page.inputValue('#f-phone')}`);
   await page.check('#f-policy');
   await page.click('form.form button[type=submit]');
-  await page.waitForSelector('.next-steps');
+  await page.waitForSelector('.after-steps');
   expect((await page.evaluate(() => location.hash)).startsWith('#t-'), 'the address should be the ticket link');
   expect((await page.textContent('.ticket')).includes('Shape'), 'the ticket should show the shape and add-ons');
-  expect((await page.textContent('.next-steps')).includes('Transport') && !(await page.textContent('.next-steps')).includes('deposit'), 'next steps should explain transport, with no deposit');
+  expect((await page.textContent('.after-steps')).includes('Transport') && !(await page.textContent('.after-steps')).includes('deposit'), 'next steps should explain transport, with no deposit');
   expect((await saved(page, 'Esi Testa')).phone === '233245551234', 'phone should be saved as 233…');
   await page.goBack();
   expect((await page.evaluate(() => location.hash)) !== '#review', 'Back from the ticket should not reopen the sent form');
