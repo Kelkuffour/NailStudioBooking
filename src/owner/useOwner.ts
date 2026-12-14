@@ -1,6 +1,6 @@
 // Rose's bookings, requests, waitlist and time off, from the real database when it is on
 // (signed in, with live updates) or from this browser's demo store when it is not.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
 import { resetLink } from './reset';
@@ -10,8 +10,31 @@ import { useStore, setStatus, addBlock, removeBlock, removeWait, type Block } fr
 const SLUG = BUSINESSES[0].slug;
 const DAY = 86400000;
 
+// Why a sign-in, reset or password change failed, in Rose's words. Supabase's error code and status
+// tell the cases apart; an unknown one is named so a screenshot shows the cause.
+type AuthFailure = { status?: number; code?: string; message: string };
+function authProblem(e: AuthFailure, what: string, step: string): string {
+  console.warn(`[Nails Voyage] ${step} failed`, e.status, e.code, e.message);
+  const code = e.code || '';
+  if (e.status === 429 || /rate_limit/.test(code) || /rate limit|after \d+ seconds/i.test(e.message)) return 'Too many tries. Wait a few minutes, then try again.';
+  if (!e.status) return 'Can’t reach the booking database. If your internet works, the database may be paused: open the Supabase dashboard and restore the project.';
+  if (e.status >= 500) return 'The booking database isn’t answering right now. If this keeps happening, check the Supabase dashboard.';
+  if (/invalid api key|no api key/i.test(e.message)) return 'The site’s database key is wrong. Check SUPABASE_ANON_KEY in Vercel’s settings.';
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(e.message)) return 'This email isn’t confirmed yet. Open the confirmation email from Supabase, then sign in.';
+  return `${what} (${code || `error ${e.status}`}). Try again, or send this message to your developer.`;
+}
+
+/** How fresh the lists are: live updates on, no internet, still connecting, or sample data. */
+export type LiveState = 'live' | 'offline' | 'connecting' | 'demo';
+
 export type OwnerData = {
   mode: 'demo' | 'live';
+  live: LiveState;
+  /** when the lists last loaded */
+  syncedAt: number;
+  /** requests that arrived while the page was open, until Rose looks at them */
+  newIds: string[];
+  seenRequests: () => void;
   // live only: undefined while checking, null when signed out
   session?: Session | null;
   linked: boolean; // the signed-in login runs this business
@@ -38,14 +61,50 @@ export function useOwner(): OwnerData {
   return remote ? useLive() : useDemo();
 }
 
+// The browser's own online flag, kept current.
+const onlineEvents = (fn: () => void) => {
+  addEventListener('online', fn);
+  addEventListener('offline', fn);
+  return () => {
+    removeEventListener('online', fn);
+    removeEventListener('offline', fn);
+  };
+};
+const useOnline = () => useSyncExternalStore(onlineEvents, () => navigator.onLine);
+
+// Pending requests that weren't there when the page first loaded.
+function useNewRequests(bookings: Booking[], ready: boolean) {
+  const known = useRef<Set<string> | null>(null);
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!ready) return;
+    const pending = bookings.filter((b) => b.status === 'pending').map((b) => b.id);
+    if (!known.current) {
+      known.current = new Set(pending);
+      return;
+    }
+    const added = pending.filter((id) => !known.current!.has(id));
+    added.forEach((id) => known.current!.add(id));
+    if (added.length) setIds((l) => [...l, ...added]);
+  }, [bookings, ready]);
+  return [ids, useCallback(() => setIds((l) => (l.length ? [] : l)), [])] as const;
+}
+
 function useDemo(): OwnerData {
   const s = useStore();
+  const bookings = s.bookings.filter((b) => b.biz === SLUG);
+  const [newIds, seenRequests] = useNewRequests(s.bookings, true);
+  const [syncedAt] = useState(Date.now);
   return {
     mode: 'demo',
+    live: 'demo',
+    syncedAt,
+    newIds,
+    seenRequests,
     linked: true,
     loading: false,
     error: '',
-    bookings: s.bookings.filter((b) => b.biz === SLUG),
+    bookings,
     blocks: s.blocks,
     waitlist: s.waitlist.filter((w) => w.biz === SLUG),
     setStatus: async (id, st) => void setStatus(id, st),
@@ -72,6 +131,10 @@ function useLive(): OwnerData {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [waitlist, setWaitlist] = useState<WaitEntry[]>([]);
   const [recovering, setRecovering] = useState(resetLink === 'recovery');
+  const [channel, setChannel] = useState<'connecting' | 'live'>('connecting');
+  const [syncedAt, setSyncedAt] = useState(0);
+  const online = useOnline();
+  const [newIds, seenRequests] = useNewRequests(bookings, !loading && !!session);
 
   useEffect(() => {
     db.auth.getSession().then(({ data }) => setSession(data.session));
@@ -113,6 +176,7 @@ function useLive(): OwnerData {
         })),
       );
       setError('');
+      setSyncedAt(Date.now());
     } catch (e) {
       setError('Couldn’t load your bookings. Check your connection and pull down to try again.');
       console.warn(e);
@@ -135,12 +199,15 @@ function useLive(): OwnerData {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `business_id=eq.${bid}` }, () => load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'blocks', filter: `business_id=eq.${bid}` }, () => load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'waitlist', filter: `business_id=eq.${bid}` }, () => load())
-      .subscribe();
+      .subscribe((status) => setChannel(status === 'SUBSCRIBED' ? 'live' : 'connecting'));
     const onShow = () => document.visibilityState === 'visible' && load();
     document.addEventListener('visibilitychange', onShow);
+    addEventListener('online', load);
     return () => {
       db.removeChannel(ch);
+      setChannel('connecting');
       document.removeEventListener('visibilitychange', onShow);
+      removeEventListener('online', load);
     };
   }, [db, bid, load]);
 
@@ -155,6 +222,10 @@ function useLive(): OwnerData {
 
   return {
     mode: 'live',
+    live: !online ? 'offline' : channel,
+    syncedAt,
+    newIds,
+    seenRequests,
     session,
     linked,
     loading,
@@ -172,7 +243,8 @@ function useLive(): OwnerData {
     signIn: async (email, password) => {
       const { error: e } = await db.auth.signInWithPassword({ email: email.trim(), password });
       if (!e) return '';
-      return /invalid/i.test(e.message) ? 'That email and password don’t match. Check them and try again.' : 'Couldn’t sign in. Check your connection and try again.';
+      if (e.code === 'invalid_credentials' || /invalid login credentials/i.test(e.message)) return 'That email and password don’t match. Check them and try again.';
+      return authProblem(e, 'Couldn’t sign in', 'sign-in');
     },
     signOut: async () => {
       await db.auth.signOut();
@@ -185,9 +257,7 @@ function useLive(): OwnerData {
     sendReset: async (email) => {
       const { error: e } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/admin/` });
       if (!e) return '';
-      return e.status === 429 || /rate|seconds/i.test(e.message)
-        ? 'Too many tries. Wait a minute, then send it again.'
-        : 'Couldn’t send the link. Check your connection and try again.';
+      return authProblem(e, 'Couldn’t send the link', 'password reset');
     },
     setPassword: async (password) => {
       const { error: e } = await db.auth.updateUser({ password });
@@ -198,7 +268,7 @@ function useLive(): OwnerData {
       if (e.code === 'same_password') return 'That’s your current password. Choose a new one.';
       if (e.code === 'weak_password') return 'Choose a longer password, with letters and numbers.';
       if (e.status === 401 || e.code === 'session_not_found') return 'This reset link has run out. Send yourself a new one.';
-      return 'Couldn’t save the password. Check your connection and try again.';
+      return authProblem(e, 'Couldn’t save the password', 'password change');
     },
   };
 }

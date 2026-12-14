@@ -1,12 +1,13 @@
-// Rose's phone page (#mine): requests to confirm, what's coming up, and time off.
+// Rose's admin page (/admin): requests to confirm, what's coming up, and time off.
 // One column, big buttons, nothing to pinch or scroll sideways.
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
 import { prettyPhone, waLink } from '../lib/time';
 import { remoteProblem } from '../lib/remote';
 import { useOwner, type OwnerData } from './useOwner';
 import Insights from './Insights';
-import { priceOf } from './summarise';
+import { priceOf, searchClients, type ClientHit } from './summarise';
+import { formatPhone } from '../lib/phone';
 
 const BIZ = BUSINESSES[0];
 const DAY = 86400000;
@@ -58,28 +59,236 @@ const greeting = (ms: number) => {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-function Shell({ o, children, tabs, today }: { o?: OwnerData; children: ReactNode; tabs?: ReactNode; today?: ReactNode }) {
+function Shell({ o, children, tabs, top }: { o?: OwnerData; children: ReactNode; tabs?: ReactNode; top?: ReactNode }) {
   const signedIn = o && (o.mode === 'demo' || o.session);
   return (
     <div className={`mine${tabs ? ' has-tabs' : ''}`}>
       <header className="mine-top">
-        <div>
-          <p className="mine-date">{fmt(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <div className="mine-top-text">
+          <p className="mine-date">
+            {/* short date while offline, so the warning stays on this line */}
+            {fmt(Date.now(), o?.live === 'offline' ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long' })}
+            {o && signedIn && o.live !== 'demo' ? <Synced o={o} /> : null}
+          </p>
           <h1>{signedIn ? `${greeting(Date.now())}, Rose` : 'Nails Voyage'}</h1>
         </div>
-        <div className="mine-top-actions">
-          <a className="mine-link" href="../">Booking page</a>
-          {o?.mode === 'live' && o.session ? (
-            <button type="button" className="mine-link" onClick={() => o.signOut()}>Sign out</button>
-          ) : null}
-        </div>
+        {o && signedIn ? <Profile o={o} /> : null}
       </header>
-      {today}
+      {top}
       {remoteProblem ? <p className="mine-error" role="alert">Not connected to the database: {remoteProblem} Bookings below are samples.</p> : null}
       {o?.mode === 'demo' ? <p className="mine-demo">Demo with sample bookings. Real requests show here once the database is connected.</p> : null}
       <main className="mine-body">{children}</main>
       {tabs}
     </div>
+  );
+}
+
+const useNow = (every = 60000) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(t);
+  }, [every]);
+  return now;
+};
+
+const ago = (ms: number, now: number) => {
+  const m = Math.max(0, Math.round((now - ms) / 60000));
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`;
+  const d = Math.round(h / 24);
+  return `${d} ${d === 1 ? 'day' : 'days'} ago`;
+};
+
+// How fresh the lists are, as quiet text after the date. Colour only when something is wrong.
+function Synced({ o }: { o: OwnerData }) {
+  const now = useNow();
+  const at = o.syncedAt ? time(o.syncedAt) : '';
+  const [text, tone] =
+    o.live === 'offline' ? [at ? `Offline since ${at}` : 'Offline', 'off']
+    : !o.syncedAt ? ['updating…', '']
+    : o.live === 'connecting' ? [`updated ${at} · reconnecting…`, '']
+    : [now - o.syncedAt < 60000 ? 'updated just now' : `updated ${at}`, ''];
+  return (
+    <span className={`mine-synced ${tone}`} role="status">
+      {tone ? <OffIcon /> : <span className="mine-dot" aria-hidden="true">·</span>}
+      {text}
+    </span>
+  );
+}
+
+const OffIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 3l18 18" /><path d="M8.5 8.5A5 5 0 0 0 6 18h11" /><path d="M10 6.2A6 6 0 0 1 17.6 11 4 4 0 0 1 20 17.3" />
+  </svg>
+);
+
+const MenuIcon = ({ d }: { d: ReactNode }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+);
+const MENU_ICON = {
+  open: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  done: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  out: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  x: <path d="m7 7 10 10M17 7 7 17" />,
+};
+
+const bookingLink = () => new URL('../', location.href).href;
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const t = document.createElement('textarea');
+    t.value = text;
+    t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  }
+}
+
+// Rose's round initial, opening her menu: the booking page, its link, and Sign out apart at the end.
+function Profile({ o }: { o: OwnerData }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<'' | 'ok' | 'no'>('');
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const close = (focus = true) => {
+    setOpen(false);
+    setCopied('');
+    if (focus) button.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return close();
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [open]);
+  const signedIn = o.mode === 'live' && o.session;
+  return (
+    <div className="mine-profile">
+      <button ref={button} type="button" className="mine-avatar" aria-haspopup="menu" aria-expanded={open} aria-label="Rose’s menu" onClick={() => (open ? close() : setOpen(true))}>
+        R
+      </button>
+      {open ? (
+        <>
+          <div className="mine-scrim" onClick={() => close(false)} />
+          <div ref={menu} className="mine-menu" role="menu" aria-label="Rose’s menu">
+            <div className="mine-menu-who">
+              <span className="mine-avatar" aria-hidden="true">R</span>
+              <div>
+                <strong>Rose</strong>
+                <span>{signedIn ? o.session!.user.email || 'Signed in' : 'Nails Voyage · demo'}</span>
+              </div>
+            </div>
+            <a role="menuitem" className="mine-menu-item" href="../"><MenuIcon d={MENU_ICON.open} />View booking page</a>
+            <button role="menuitem" type="button" className="mine-menu-item" onClick={async () => setCopied((await copyText(bookingLink())) ? 'ok' : 'no')}>
+              <MenuIcon d={copied === 'ok' ? MENU_ICON.done : MENU_ICON.link} />
+              {copied === 'ok' ? 'Link copied' : 'Copy booking link'}
+            </button>
+            {copied ? (
+              <p className="mine-menu-hint" role="status">
+                {copied === 'ok' ? 'Paste it in WhatsApp or your bio.' : `Couldn’t copy. The link is ${bookingLink()}`}
+              </p>
+            ) : null}
+            {signedIn ? (
+              <>
+                <div className="mine-menu-sep" />
+                <button role="menuitem" type="button" className="mine-menu-item out" onClick={() => { close(false); o.signOut(); }}>
+                  <MenuIcon d={MENU_ICON.out} />Sign out
+                </button>
+              </>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function Search({ q, setQ }: { q: string; setQ: (q: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // "/" jumps to search from anywhere but a field.
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
+  return (
+    <div className="mine-search" role="search">
+      <MenuIcon d={MENU_ICON.search} />
+      <input ref={input} type="search" enterKeyHint="search" aria-label="Search clients by name or phone" placeholder="Search clients by name or phone" value={q}
+        onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQ('')} />
+      {q ? (
+        <button type="button" className="mine-search-clear" aria-label="Clear search" onClick={() => { setQ(''); input.current?.focus(); }}>
+          <MenuIcon d={MENU_ICON.x} />
+        </button>
+      ) : <kbd className="mine-kbd" aria-hidden="true">/</kbd>}
+    </div>
+  );
+}
+
+const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+const when = (ms: number) => `${dayKey(ms) === dayKey(Date.now()) ? 'today' : dayKey(ms) === dayKey(Date.now() + DAY) ? 'tomorrow' : fmt(ms, { weekday: 'short', day: 'numeric', month: 'short' })}, ${time(ms)}`;
+
+function Mark({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.trim().toLowerCase()) : -1;
+  if (i < 0) return <>{text}</>;
+  const n = q.trim().length;
+  return <>{text.slice(0, i)}<mark>{text.slice(i, i + n)}</mark>{text.slice(i + n)}</>;
+}
+
+function ClientResults({ hits, q }: { hits: ClientHit[]; q: string }) {
+  if (!hits.length)
+    return <p className="mine-empty" role="status">No clients match “{q.trim()}”. Check the spelling, or search by phone number.</p>;
+  return (
+    <section className="mine-results" aria-labelledby="results-h">
+      <h2 id="results-h" role="status">{hits.length} {hits.length === 1 ? 'client' : 'clients'}</h2>
+      <ul className="mine-list">
+        {hits.map((h) => {
+          const status = h.next
+            ? `${h.next.status === 'pending' ? 'Request' : 'Booked'} ${when(h.next.start)}`
+            : h.waiting ? `Waiting for a space ${fmt(h.waiting.day, { weekday: 'short', day: 'numeric' })}`
+            : h.last ? `Last visit ${short(h.last.start)}` : '';
+          return (
+            <li key={h.key} className="mine-client">
+              <span className="mine-avatar quiet" aria-hidden="true">{initials(h.client)}</span>
+              <div className="mine-client-info">
+                <h3><Mark text={h.client} q={q} /></h3>
+                <p>{h.phone ? <a href={`tel:+${h.phone.replace(/\D/g, '')}`}>{formatPhone(h.phone)}</a> : 'No phone'}{h.visits ? ` · ${h.visits} ${h.visits === 1 ? 'visit' : 'visits'}` : ''}</p>
+                {status ? <p>{status}</p> : null}
+              </div>
+              {h.phone ? (
+                <a className="mine-btn icon" href={waLink(h.phone, `Hi ${first(h.client)}, this is Rose from Nails Voyage.`)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${h.client}`}>
+                  <Wa />
+                </a>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -214,21 +423,44 @@ function SignIn({ o }: { o: OwnerData }) {
 }
 
 function Board({ o }: { o: OwnerData }) {
-  const [tab, setTab] = useState<Tab>(() => (location.hash.includes('upcoming') ? 'upcoming' : location.hash.includes('insights') ? 'insights' : 'requests'));
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60000);
-    return () => clearInterval(t);
-  }, []);
+  const [tab, setTabState] = useState<Tab>(() => (location.hash.includes('upcoming') ? 'upcoming' : location.hash.includes('insights') ? 'insights' : 'requests'));
+  const [q, setQ] = useState('');
+  const now = useNow();
   const requests = useMemo(() => o.bookings.filter((b) => b.status === 'pending' && b.end > now).sort((a, b) => a.start - b.start), [o.bookings, now]);
-  const todays = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && dayKey(b.start) === dayKey(now)).sort((a, b) => a.start - b.start);
-  const next = todays.find((b) => b.end > now);
-  const today = o.loading ? null : (
-    <p className="mine-today">
-      <strong>{todays.length ? `${todays.length} ${todays.length === 1 ? 'visit' : 'visits'} today` : 'Nothing booked today'}</strong>
-      {next ? <span>Next {time(next.start)}, {first(next.client)}</span> : null}
-      {requests.length ? <span>{requests.length} {requests.length === 1 ? 'request' : 'requests'} waiting</span> : null}
-    </p>
+  const fresh = o.newIds.filter((id) => requests.some((b) => b.id === id));
+  const setTab = (t: Tab) => {
+    if (t === 'requests' || tab === 'requests') o.seenRequests(); // she has looked at the list
+    setTabState(t);
+    setQ('');
+    window.scrollTo(0, 0);
+  };
+  const hits = useMemo(() => searchClients(o.bookings, o.waitlist, q, now), [o.bookings, o.waitlist, q, now]);
+  const off = o.live === 'offline';
+  const todays = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && dayKey(b.start) === dayKey(now));
+  const next = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.start > now).sort((a, b) => a.start - b.start)[0];
+  const oldest = requests.reduce((m, b) => Math.min(m, b.createdAt || m), Infinity);
+  const top = (
+    <>
+      <Search q={q} setQ={setQ} />
+      {!q && !o.loading ? (
+        <div className="mine-cards">
+          <button type="button" className="mine-stat" onClick={() => setTab('upcoming')}>
+            <small>Today</small>
+            <strong>{todays.length ? `${todays.length} ${todays.length === 1 ? 'visit' : 'visits'}` : 'Nothing booked'}</strong>
+            <small>{next ? `Next: ${when(next.start)}` : 'Nothing ahead'}</small>
+          </button>
+          <button type="button" className={`mine-stat ${requests.length ? 'wait' : ''}`} onClick={() => setTab('requests')}>
+            <small>Waiting for you</small>
+            <strong>
+              {requests.length ? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}` : 'All caught up'}
+              {fresh.length ? <span className="mine-new">{fresh.length} new</span> : null}
+            </strong>
+            <small>{requests.length && oldest < Infinity ? `Oldest sent ${ago(oldest, now)}` : 'New ones show here'}</small>
+          </button>
+        </div>
+      ) : null}
+      {off ? <p className="mine-offline" role="status">No connection. You can read your bookings, but changes are off until you’re back online.</p> : null}
+    </>
   );
   const tabs = (
     <nav className="mine-tabs" role="tablist" aria-label="Sections">
@@ -238,7 +470,7 @@ function Board({ o }: { o: OwnerData }) {
         ['off', 'Time off', 0],
         ['insights', 'Insights', 0],
       ] as const).map(([id, label, n]) => (
-        <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => { setTab(id); window.scrollTo(0, 0); }}>
+        <button key={id} role="tab" type="button" aria-selected={!q && tab === id} onClick={() => setTab(id)}>
           <span className="mine-tab-icon">
             <TabIcon id={id} />
             {n ? <span className="mine-count" aria-label={`, ${n} waiting`}>{n}</span> : null}
@@ -249,16 +481,21 @@ function Board({ o }: { o: OwnerData }) {
     </nav>
   );
   return (
-    <Shell o={o} tabs={tabs} today={today}>
+    <Shell o={o} tabs={tabs} top={top}>
       {o.error ? <p className="mine-error" role="alert">{o.error}</p> : null}
-      {o.loading ? <p className="mine-quiet">Loading…</p> : tab === 'requests' ? <Requests o={o} list={requests} /> : tab === 'upcoming' ? <Upcoming o={o} now={now} /> : tab === 'off' ? <TimeOff o={o} /> : <Insights bookings={o.bookings} now={now} />}
+      {q ? <ClientResults hits={hits} q={q} />
+        : o.loading ? <p className="mine-quiet">Loading…</p>
+        : tab === 'requests' ? <Requests o={o} list={requests} fresh={fresh} off={off} />
+        : tab === 'upcoming' ? <Upcoming o={o} now={now} off={off} />
+        : tab === 'off' ? <TimeOff o={o} off={off} />
+        : <Insights bookings={o.bookings} now={now} />}
     </Shell>
   );
 }
 
 /* --------------------------------- Requests -------------------------------- */
 
-function Requests({ o, list }: { o: OwnerData; list: Booking[] }) {
+function Requests({ o, list, fresh, off }: { o: OwnerData; list: Booking[]; fresh: string[]; off: boolean }) {
   // After Confirm or Decline the card stays for a moment with the next step and an Undo.
   const [done, setDone] = useState<Record<string, 'confirmed' | 'cancelled'>>({});
   const kept = o.bookings.filter((b) => done[b.id] && !list.includes(b));
@@ -291,6 +528,7 @@ function Requests({ o, list }: { o: OwnerData; list: Booking[] }) {
             const d = done[b.id];
             return (
               <li key={b.id} className={`mine-card ${d ? 'is-done' : ''}`}>
+                {fresh.includes(b.id) && !d ? <span className="mine-new">New</span> : null}
                 <Card b={b} status={false} />
                 {d ? (
                   <div className="mine-after" role="status">
@@ -301,13 +539,13 @@ function Requests({ o, list }: { o: OwnerData; list: Booking[] }) {
                           <Wa /> Send on WhatsApp
                         </a>
                       ) : null}
-                      <button type="button" className="mine-btn" onClick={() => undo(b)}>Undo</button>
+                      <button type="button" className="mine-btn" disabled={off} onClick={() => undo(b)}>Undo</button>
                     </div>
                   </div>
                 ) : (
                   <div className="mine-actions">
-                    <button type="button" className="mine-btn primary" onClick={() => act(b, 'confirmed')}>Confirm</button>
-                    <button type="button" className="mine-btn" onClick={() => act(b, 'cancelled')}>Decline</button>
+                    <button type="button" className="mine-btn primary" disabled={off} onClick={() => act(b, 'confirmed')}>Confirm</button>
+                    <button type="button" className="mine-btn" disabled={off} onClick={() => act(b, 'cancelled')}>Decline</button>
                     {b.phone ? (
                       <a className="mine-btn icon" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${b.client}`}>
                         <Wa />
@@ -322,12 +560,12 @@ function Requests({ o, list }: { o: OwnerData; list: Booking[] }) {
       ) : (
         <p className="mine-empty">No requests waiting. New ones appear here as soon as a client sends them.</p>
       )}
-      <Waitlist o={o} />
+      <Waitlist o={o} off={off} />
     </>
   );
 }
 
-function Waitlist({ o }: { o: OwnerData }) {
+function Waitlist({ o, off }: { o: OwnerData; off: boolean }) {
   const list = o.waitlist.filter((w) => w.day + DAY > Date.now()).sort((a, b) => a.day - b.day);
   if (!list.length) return null;
   return (
@@ -347,7 +585,7 @@ function Waitlist({ o }: { o: OwnerData }) {
               <a className="mine-btn" href={waLink(w.phone, `Hi ${first(w.client)}, this is Rose from Nails Voyage. A space has opened on ${fmt(w.day, { weekday: 'long', day: 'numeric', month: 'long' })}. Would you like it?`)} target="_blank" rel="noreferrer">
                 <Wa /> Offer a time
               </a>
-              <button type="button" className="mine-btn" onClick={() => o.removeWait(w.id)}>Remove</button>
+              <button type="button" className="mine-btn" disabled={off} onClick={() => o.removeWait(w.id)}>Remove</button>
             </div>
           </li>
         ))}
@@ -358,7 +596,7 @@ function Waitlist({ o }: { o: OwnerData }) {
 
 /* --------------------------------- Upcoming -------------------------------- */
 
-function Upcoming({ o, now }: { o: OwnerData; now: number }) {
+function Upcoming({ o, now, off }: { o: OwnerData; now: number; off: boolean }) {
   // Past visits from the last week that still need an outcome, then everything ahead by day.
   const toMark = o.bookings.filter((b) => b.status === 'confirmed' && b.end <= now && b.end > now - 7 * DAY).sort((a, b) => b.start - a.start);
   const ahead = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.end > now).sort((a, b) => a.start - b.start);
@@ -380,8 +618,8 @@ function Upcoming({ o, now }: { o: OwnerData; now: number }) {
               <li key={b.id} className="mine-card">
                 <Card b={b} status={false} />
                 <div className="mine-actions">
-                  <button type="button" className="mine-btn primary" onClick={() => o.setStatus(b.id, 'done')}>Done</button>
-                  <button type="button" className="mine-btn" onClick={() => o.setStatus(b.id, 'noshow')}>No-show</button>
+                  <button type="button" className="mine-btn primary" disabled={off} onClick={() => o.setStatus(b.id, 'done')}>Done</button>
+                  <button type="button" className="mine-btn" disabled={off} onClick={() => o.setStatus(b.id, 'noshow')}>No-show</button>
                 </div>
               </li>
             ))}
@@ -519,7 +757,7 @@ function Card({ b, withTime, status = true }: { b: Booking; showDay?: boolean; w
 const HOURS = Array.from({ length: 29 }, (_, i) => 7 * 60 + i * 30); // 7:00am → 9:00pm
 const hm = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}${m < 720 ? 'am' : 'pm'}`;
 
-function TimeOff({ o }: { o: OwnerData }) {
+function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
   const todayKey = new Date().toISOString().slice(0, 10);
   const [day, setDay] = useState(todayKey);
   const [whole, setWhole] = useState(true);
@@ -580,7 +818,7 @@ function TimeOff({ o }: { o: OwnerData }) {
           <input value={reason} maxLength={80} placeholder="e.g. Wedding" onChange={(e) => setReason(e.target.value)} />
         </label>
         {msg ? <p className="mine-note" role="status">{msg}</p> : null}
-        <button className="mine-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Block this time'}</button>
+        <button className="mine-btn primary" disabled={busy || off}>{busy ? 'Saving…' : 'Block this time'}</button>
       </form>
       <section className="mine-section" aria-labelledby="off-h">
         <h2 id="off-h">Coming up</h2>
@@ -597,7 +835,7 @@ function TimeOff({ o }: { o: OwnerData }) {
                       {b.reason ? <p className="mine-what">{b.reason}</p> : null}
                     </div>
                   </div>
-                  <button type="button" className="mine-btn" onClick={() => o.removeBlock(b.id)}>Remove</button>
+                  <button type="button" className="mine-btn" disabled={off} onClick={() => o.removeBlock(b.id)}>Remove</button>
                 </li>
               );
             })}

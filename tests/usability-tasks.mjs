@@ -36,7 +36,7 @@ async function task(name, fn) {
     await fn();
     results.push(['PASS', name]);
   } catch (e) {
-    results.push(['FAIL', name, e.message.split('\n')[0]]);
+    results.push(["FAIL", name, e.message.split("\n").slice(0,6).join(" | ")]);
   }
 }
 const expect = (cond, msg) => {
@@ -269,7 +269,8 @@ await task('C7 Client and admin are separate pages: the old #mine forwards, and 
   await page.goto(URL + '#mine-upcoming');
   await page.waitForURL('**/admin/#upcoming');
   expect(await page.getAttribute('.mine-tabs button:has-text("Upcoming")', 'aria-selected') === 'true', 'the Upcoming tab should open');
-  await page.click('.mine-link:has-text("Booking page")');
+  await page.click('.mine-avatar');
+  await page.click('[role=menuitem]:has-text("View booking page")');
   await page.waitForSelector('main.welcome');
   expect(new globalThis.URL(page.url()).pathname === '/', 'Booking page should go back to the site');
   // The footer link and the menu both lead to the admin.
@@ -319,6 +320,63 @@ await task('A1 Admin: Rose confirms a request, gets the WhatsApp message, and ca
   await efua.locator('button:has-text("Undo")').click();
   await efua.locator('button:has-text("Confirm")').waitFor();
   expect((await saved(page, 'Efua Testa')).status === 'pending', 'undo did not put the request back');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the admin scrolls sideways on a phone');
+  await ctx.close();
+});
+
+await task('A2 Admin: status cards, a request arriving, the profile menu and client search', async () => {
+  const { ctx, page } = await fresh({ width: 390, height: 844 });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await startBooking(page);
+  await send(page, 'Akos Testa', '0241112222');
+  await page.waitForSelector('h1:has-text("Request sent")');
+  await page.goto(URL + 'admin/');
+  const wait = page.locator('.mine-stat.wait');
+  await wait.locator('text=Oldest sent').waitFor();
+  const count = async () => Number((await wait.locator('strong').innerText()).match(/\d+/)[0]);
+  const before = await count();
+  expect(!(await page.locator('.mine-new').count()), 'nothing is new when the page opens');
+  // A second request sent from another tab shows up as new without a reload.
+  const other = await ctx.newPage();
+  await other.clock.setFixedTime(NOW);
+  await other.goto(URL);
+  await startBooking(other, 0, 1);
+  await send(other, 'Efua Testa', '0243334444');
+  await other.waitForSelector('h1:has-text("Request sent")');
+  await other.close();
+  await wait.locator('.mine-new:has-text("1 new")').waitFor();
+  expect((await count()) === before + 1, 'the new request should add to the count');
+  expect(await page.locator('.mine-card:has-text("Efua Testa") > .mine-new').count() === 1, 'the new request should be marked in the list');
+  await page.click('.mine-tabs button:has-text("Upcoming")');
+  await wait.click();
+  expect(await page.getAttribute('.mine-tabs button:has-text("Requests")', 'aria-selected') === 'true', 'the requests card should open Requests');
+  expect(!(await page.locator('.mine-stat .mine-new').count()), 'opening Requests should clear the new tag');
+  // Profile menu: opens, closes with Escape, copies the booking link.
+  await page.click('.mine-avatar');
+  await page.waitForSelector('[role=menu]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=menu]', { state: 'detached' });
+  expect(await page.evaluate(() => document.activeElement?.classList.contains('mine-avatar')), 'focus should go back to the avatar');
+  await page.click('.mine-avatar');
+  await page.click('[role=menuitem]:has-text("Copy booking link")');
+  await page.waitForSelector('text=Paste it in WhatsApp or your bio.');
+  expect((await page.evaluate(() => navigator.clipboard.readText())) === URL, 'the copied link should be the booking page');
+  await page.click('.mine-scrim', { position: { x: 20, y: 600 } });
+  await page.waitForSelector('[role=menu]', { state: 'detached' });
+  // Search by name, by phone in another format, and with no match.
+  const search = page.getByRole('searchbox', { name: 'Search clients by name or phone' });
+  await search.fill('akos tes');
+  await page.locator('.mine-client:has-text("Akos Testa")').waitFor();
+  expect(await page.locator('.mine-client').count() === 1, 'one client should match "akos tes"');
+  expect(await page.locator('.mine-client mark').innerText() === 'Akos Tes', 'the match should be marked');
+  await search.fill('+233 24 333');
+  await page.locator('.mine-client:has-text("Efua Testa")').waitFor();
+  await search.fill('zzz');
+  await page.waitForSelector('text=No clients match');
+  await page.click('button[aria-label="Clear search"]');
+  await page.locator('.mine-stat.wait').waitFor();
+  await page.keyboard.press('/');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('type') === 'search'), '"/" should focus search');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the admin scrolls sideways on a phone');
   await ctx.close();
 });

@@ -1,6 +1,7 @@
 // Numbers for Rose's Insights tab, worked out from the bookings the page already has.
 // Pure: same bookings, period and clock in, same numbers out. Accra runs on UTC, so days are UTC days.
-import { BUSINESSES, type Booking } from '../data';
+import { BUSINESSES, type Booking, type WaitEntry } from '../data';
+import { nationalDigits } from '../lib/phone';
 
 export const BIZ = BUSINESSES[0];
 const DAY = 86400000;
@@ -145,4 +146,44 @@ export function change(now: number, before: number) {
   if (!before) return null;
   const p = Math.round(((now - before) / before) * 100);
   return p === 0 ? 'Same as' : `${p > 0 ? '+' : '−'}${Math.abs(p)}% on`;
+}
+
+export type ClientHit = {
+  key: string;
+  client: string;
+  phone: string;
+  visits: number; // completed visits
+  next?: Booking; // the next request or booking ahead
+  last?: Booking; // the last completed visit
+  waiting?: WaitEntry; // on the waitlist for a day ahead
+};
+
+/** Rose's clients matching a name or a phone number in any format (0555…, 555…, +233 55…), one entry per phone. */
+export function searchClients(bookings: Booking[], waitlist: WaitEntry[], query: string, now = Date.now()): ClientHit[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const digits = /^[\d\s+()-]+$/.test(q) ? nationalDigits(q) : '';
+  const people = new Map<string, ClientHit & { seen: number }>();
+  const person = (client: string, phone: string, at: number) => {
+    const key = nationalDigits(phone) || client.trim().toLowerCase();
+    let p = people.get(key);
+    if (!p) people.set(key, (p = { key, client, phone, visits: 0, seen: at }));
+    if (at >= p.seen) Object.assign(p, { client, phone: phone || p.phone, seen: at }); // the name they gave last
+    return p;
+  };
+  for (const b of bookings) {
+    const p = person(b.client, b.phone, b.createdAt || b.start);
+    if (b.status === 'done') {
+      p.visits++;
+      if (!p.last || b.start > p.last.start) p.last = b;
+    }
+    if ((b.status === 'pending' || b.status === 'confirmed') && b.end > now && (!p.next || b.start < p.next.start)) p.next = b;
+  }
+  for (const w of waitlist) if (w.day + DAY > now) person(w.client, w.phone, w.createdAt).waiting ??= w;
+  const hits = [...people.values()].filter((p) => (digits ? nationalDigits(p.phone).includes(digits) : p.client.toLowerCase().includes(q)));
+  const when = (p: ClientHit) => p.next?.start ?? (p.waiting ? p.waiting.day : Infinity);
+  return hits
+    .sort((a, b) => when(a) - when(b) || (b.last?.start ?? 0) - (a.last?.start ?? 0) || a.client.localeCompare(b.client))
+    .slice(0, 20)
+    .map(({ seen: _, ...p }) => p);
 }

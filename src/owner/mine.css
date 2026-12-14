@@ -8,16 +8,66 @@
 .mine > :not(.mine-tabs) { width:min(100% - 32px, 620px); margin-inline:auto; }
 .mine h1, .mine h2, .mine h3 { font-family:inherit; letter-spacing:-.01em; }
 
-/* Header */
-.mine-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 0 6px; }
-.mine-date { font-size:13.5px; color:var(--muted); }
-.mine h1 { font-size:24px; font-weight:600; line-height:1.2; margin-top:2px; }
-.mine-top-actions { display:flex; gap:2px; flex-wrap:wrap; justify-content:flex-end; margin-right:-8px; }
-.mine-link { min-height:44px; display:inline-flex; align-items:center; padding:0 8px; color:var(--accent); font-weight:500; font-size:14px; text-decoration:none; background:none; border:0; }
-.mine-link:hover { text-decoration:underline; text-underline-offset:3px; }
-.mine-today { display:flex; flex-wrap:wrap; gap:2px 14px; font-size:14.5px; color:var(--muted); padding-bottom:14px; border-bottom:1px solid var(--line); }
-.mine-today strong { font-weight:600; color:var(--ink); }
-.mine-today > * + *::before { content:''; display:inline-block; width:3px; height:3px; border-radius:50%; background:var(--faint); vertical-align:middle; margin-right:14px; }
+/* Header: date and how fresh the lists are, the greeting, Rose's round initial */
+.mine-top { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 4px; }
+.mine-top-text { min-width:0; }
+.mine-date { font-size:13.5px; color:var(--muted); display:flex; flex-wrap:wrap; align-items:center; }
+.mine-synced { display:inline-flex; align-items:center; gap:5px; }
+.mine-dot { margin:0 1px 0 6px; }
+.mine-synced.off { color:var(--wait); font-weight:500; margin-left:6px; }
+.mine h1 { font-size:26px; font-weight:600; line-height:1.15; margin-top:2px; }
+.mine-avatar { flex:none; width:44px; height:44px; border-radius:50%; border:0; background:#f3e8ec; color:#612b40; font:600 17px/44px 'DM Sans',sans-serif; text-align:center; cursor:pointer; transition:background .15s, transform .1s; }
+button.mine-avatar:hover { background:#ecdbe2; }
+button.mine-avatar:active { transform:scale(.96); }
+.mine-avatar.quiet { width:40px; height:40px; line-height:40px; font-size:15px; background:#f1f2f4; color:#4b5058; cursor:default; }
+.mine-scrim { position:fixed; inset:0; z-index:30; background:rgba(20,22,26,.16); }
+.mine-menu { position:absolute; right:0; top:calc(100% + 4px); z-index:40; width:min(300px, calc(100vw - 32px)); background:#fff; border-radius:18px; padding:8px;
+  box-shadow:0 1px 2px rgba(0,0,0,.06), 0 18px 40px -12px rgba(0,0,0,.22); font-size:15px; }
+.mine-menu-who { display:flex; align-items:center; gap:12px; padding:10px 10px 12px; border-bottom:1px solid var(--line); margin-bottom:6px; }
+.mine-menu-who .mine-avatar { width:40px; height:40px; line-height:40px; font-size:16px; cursor:default; }
+.mine-menu-who div { min-width:0; }
+.mine-menu-who strong { display:block; font-weight:600; }
+.mine-menu-who span { display:block; font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mine-menu-item { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:0 10px; border:0; border-radius:10px; background:none; font:inherit; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; }
+.mine-menu-item:hover, .mine-menu-item:focus-visible { background:var(--hover); }
+.mine-menu-item svg { flex:none; color:var(--muted); }
+.mine-menu-item.out, .mine-menu-item.out svg { color:var(--bad); }
+.mine-menu-hint { font-size:13px; color:var(--muted); padding:0 10px 8px 42px; overflow-wrap:anywhere; }
+.mine-menu-sep { height:1px; background:var(--line); margin:6px 4px; }
+
+/* Search */
+.mine-search { display:flex; align-items:center; gap:10px; height:48px; margin:14px 0 12px; padding:0 6px 0 14px; border-radius:14px; background:#f3f4f6; color:#8a9099; border:1px solid transparent; transition:background .15s, border-color .15s, box-shadow .15s; }
+.mine-search:focus-within { background:#fff; border-color:var(--ink); box-shadow:0 0 0 4px #eef0f2; color:var(--ink); }
+.mine-search input:focus-visible { outline:0; }
+.mine-search input { flex:1; min-width:0; height:100%; border:0; outline:0; background:none; font:inherit; font-size:16px; color:var(--ink); }
+.mine-search input::placeholder { color:#8a9099; }
+.mine-search input::-webkit-search-cancel-button { display:none; }
+.mine-search-clear { flex:none; width:44px; height:44px; border:0; border-radius:10px; background:none; color:#4b5058; display:grid; place-items:center; cursor:pointer; }
+.mine-search-clear:hover { background:#eceef1; }
+.mine-kbd { display:none; margin-right:8px; font:500 12px 'DM Sans',sans-serif; color:#8a9099; border:1px solid #dde0e4; border-radius:6px; padding:1px 6px; }
+@media (hover:hover) and (pointer:fine) { .mine-kbd { display:inline-block; } }
+.mine-results h2 { font-size:13px; font-weight:600; color:var(--muted); margin:2px 0 8px; }
+.mine-client { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; }
+.mine-client-info { flex:1; min-width:0; }
+.mine-client h3 { font-size:16px; font-weight:600; }
+.mine-client p { font-size:13.5px; color:var(--muted); }
+.mine-client p a { color:inherit; }
+.mine-client mark { background:#fdf0c2; color:inherit; border-radius:3px; }
+
+/* Today and Waiting for you: tap either to open its tab */
+.mine-cards { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+.mine-stat { display:flex; flex-direction:column; justify-content:center; gap:2px; min-height:76px; padding:12px 14px; border:0; border-radius:16px; background:#f7f8fa; text-align:left; font:inherit; color:var(--ink); cursor:pointer; transition:background .15s, transform .1s; }
+.mine-stat:hover { background:#f0f2f5; }
+.mine-stat:active { transform:scale(.99); }
+.mine-stat small { font-size:12.5px; color:var(--muted); }
+.mine-stat strong { font-size:17px; font-weight:600; line-height:1.2; }
+.mine-stat.wait { background:var(--wait-bg); }
+.mine-stat.wait:hover { background:#fbebc8; }
+.mine-stat.wait small { color:var(--wait); }
+.mine-stat.wait strong { color:#5c3a00; }
+.mine-new { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:100px; background:#e5484d; color:#fff; font-size:11px; font-weight:600; line-height:1.3; vertical-align:2px; }
+.mine-card > .mine-new { justify-self:start; margin:0; }
+.mine-offline { font-size:13.5px; color:var(--wait); background:var(--wait-bg); border-radius:10px; padding:10px 12px; margin-top:12px; }
 .mine-demo { font-size:13px; color:var(--muted); padding-top:10px; }
 
 /* Bottom tab bar */
@@ -61,7 +111,7 @@
 .mine-btn.primary:hover { background:#1a60b8; }
 .mine-btn.icon { flex:0 0 44px; padding:0; color:#1a8a4f; }
 .mine-btn.quiet { flex:0 0 auto; color:var(--accent); }
-.mine-btn:disabled { opacity:.6; }
+.mine-btn:disabled { opacity:.45; cursor:not-allowed; }
 .mine-btn:active { transform:translateY(1px); }
 .mine-after p { font-size:14.5px; font-weight:500; margin-bottom:8px; }
 .mine-more summary { min-height:28px; padding:4px 0; font-size:13.5px; color:var(--muted); cursor:pointer; }
