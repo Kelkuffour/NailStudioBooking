@@ -227,4 +227,62 @@ do $$ begin
 end $$;
 reset role;
 
+
+-- 18. Emails to the owner: a request, a client cancel and a waitlist join each queue one; the owner declining doesn't.
+reset role;
+do $$ begin
+  -- No settings yet: nothing is sent, and nothing fails.
+  if (select count(*) from net.sent) <> 0 then raise exception 'FAIL 18a: sent without settings'; end if;
+end $$;
+insert into private.notify_settings (url, secret) values ('https://example.com/api/notify', 'test-secret-0123456789');
+set role anon;
+reset request.jwt.claim.sub;
+do $$ declare t timestamptz := (select at from t_day) + interval '3 days 2 hours'; r record; begin
+  select * into r from public.request_booking('kofi-cuts', 'skin-fade', t, 'Abena <b>Owusu</b>', '0245550130', 'Square shape', 95);
+  perform set_config('test.code2', r.code, false);
+end $$;
+reset role;
+do $$ declare m net.sent; begin
+  select * into m from net.sent order by id desc limit 1;
+  if m.body->>'kind' <> 'request' or m.body->>'service' <> 'Skin fade' or m.body->>'extras' <> 'Square shape' or (m.body->>'total')::numeric <> 95
+     or m.headers->>'x-notify-secret' <> 'test-secret-0123456789' or m.url <> 'https://example.com/api/notify' then
+    raise exception 'FAIL 18b: request email %', m.body;
+  end if;
+end $$;
+set role anon;
+select public.cancel_ticket(current_setting('test.code2'));
+reset role;
+do $$ begin
+  if (select body->>'kind' from net.sent order by id desc limit 1) <> 'cancelled' then raise exception 'FAIL 18c: no cancel email'; end if;
+end $$;
+-- The owner declining a request sends nothing.
+set role anon;
+do $$ declare t timestamptz := (select at from t_day) + interval '3 days 4 hours'; r record; begin
+  select * into r from public.request_booking('kofi-cuts', 'skin-fade', t, 'Kwame Asare', '0245550131');
+  perform set_config('test.code3', r.code, false);
+end $$;
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+reset role;
+create temp table t_before as select count(*) n from net.sent;
+set role authenticated;
+update public.bookings set status = 'cancelled' where code = current_setting('test.code3');
+reset role;
+do $$ begin
+  if (select count(*) from net.sent) <> (select n from t_before) then raise exception 'FAIL 18d: the owner declining sent an email'; end if;
+end $$;
+set role anon;
+reset request.jwt.claim.sub;
+do $$ begin
+  perform public.join_waitlist('kofi-cuts', (now() + interval '4 days')::date, 'skin-fade', 'Esi Mensah', '0245550132');
+  begin perform * from private.notify_settings; raise exception 'FAIL 18f: anon read the settings';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  if (select body->>'kind' from net.sent order by id desc limit 1) <> 'waitlist' then raise exception 'FAIL 18e: no waitlist email'; end if;
+  raise notice 'ok 18: requests, client cancels and waitlist joins email the owner; declining doesn''t; settings stay private';
+end $$;
+
 \echo 'All checks passed.'

@@ -40,6 +40,32 @@ Until these steps are done, the site runs as a demo: bookings stay on each visit
 
 The anon key is meant to be public. The database's rules decide what it can do: visitors can only send requests, see taken times (no names or numbers) and look up their own ticket by code.
 
+## Email Rose about new requests
+
+When a client sends a request, cancels, or joins the waitlist, the database calls the site's `/api/notify`, which emails Rose through Resend (free for this volume). Do these once:
+
+1. **Resend:** sign up at resend.com **with Rose's Gmail** (without your own domain, Resend only sends to the account's own address). Go to **API Keys → Create API key** and copy it.
+2. **Vercel** → the nailsvoyage project → **Settings → Environment Variables** (Production), add:
+   - `RESEND_API_KEY`: the key from step 1
+   - `NOTIFY_EMAIL`: Rose's Gmail, the same address as the Resend account
+3. **Supabase → SQL Editor:** run `migrations/0003_notify.sql`, then run this and copy the value it returns:
+   ```sql
+   insert into private.notify_settings (url, secret)
+   values ('https://nailsvoyage.vercel.app/api/notify', gen_random_uuid()::text)
+   returning secret;
+   ```
+4. **Vercel:** add `NOTIFY_SECRET` with that value, then **Deployments → ⋯ → Redeploy**.
+5. Send a test booking from the booking page. If the first email lands in Spam or Promotions, mark it "Not spam" or move it to Primary so the next ones arrive as alerts.
+
+If no email arrives:
+- Supabase SQL Editor: `select status_code, content, created from net._http_response order by created desc limit 5;`
+  - `401`: `NOTIFY_SECRET` in Vercel doesn't match the one in `private.notify_settings` (or Vercel wasn't redeployed).
+  - `500`: `RESEND_API_KEY` or `NOTIFY_EMAIL` is missing in Vercel.
+  - `502`: Resend refused it; most often `NOTIFY_EMAIL` isn't the Resend account's own address.
+- Vercel → **Logs**, filtered to `/api/notify`.
+
+To stop the emails: `delete from private.notify_settings;`. Bookings are never held up by email problems.
+
 ## Set up a Supabase project (general)
 
 1. Create a project at supabase.com.
@@ -57,7 +83,7 @@ Needs a throwaway Postgres 15+ with `btree_gist`:
 PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh
 ```
 
-17 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist and keeping bookings private.
+18 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist, keeping bookings private and the emails to the owner.
 
 ## Still to add in the app
 
