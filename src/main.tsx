@@ -5,6 +5,15 @@ import { Dashboard } from './pages/Dashboard';
 import { Toaster } from './components/UI';
 import ClientApp from './client/App';
 import MyBookings from './owner/MyBookings';
+import { inject } from '@vercel/analytics';
+
+// Vercel Web Analytics: cookieless page counts, on the live Vercel site only (not the Claude preview or local tests).
+// Rose's own pages are left out, and the part after # is dropped so booking codes never leave the phone.
+if (location.hostname.endsWith('.vercel.app')) {
+  inject({
+    beforeSend: (e) => (/^#(mine|dashboard)/.test(location.hash) ? null : { ...e, url: e.url.split('#')[0] }),
+  });
+}
 
 // This branch is Haizel Luxe Studio's demo and carries only her business.
 const BIZ = BUSINESSES[0];
