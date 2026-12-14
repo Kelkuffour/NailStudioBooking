@@ -268,6 +268,7 @@ function Upcoming({ o, now }: { o: OwnerData; now: number }) {
   // Past visits from the last week that still need an outcome, then everything ahead by day.
   const toMark = o.bookings.filter((b) => b.status === 'confirmed' && b.end <= now && b.end > now - 7 * DAY).sort((a, b) => b.start - a.start);
   const ahead = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.end > now).sort((a, b) => a.start - b.start);
+  const next = ahead[0];
   const days: [string, Booking[]][] = [];
   for (const b of ahead) {
     const name = dayName(b.start);
@@ -293,22 +294,20 @@ function Upcoming({ o, now }: { o: OwnerData; now: number }) {
           </ul>
         </section>
       ) : null}
+      {next ? <NextUp b={next} /> : null}
       {days.length ? (
         days.map(([name, list]) => (
           <section key={name} className="mine-section" aria-label={name}>
-            <h2>
-              {name} <span className="mine-day-count">{list.length} {list.length === 1 ? 'visit' : 'visits'}</span>
+            <h2 className="mine-day">
+              {name}
+              <span className="mine-day-count">
+                {list.length} {list.length === 1 ? 'visit' : 'visits'} · GH₵{list.reduce((n, b) => n + (priceOf(b) ?? 0), 0).toLocaleString('en-GB')}
+              </span>
             </h2>
-            <ul className="mine-list">
+            <ul className="mine-agenda">
               {list.map((b) => (
-                <li key={b.id} className="mine-card">
-                  <Card b={b} withTime />
-                  {b.phone ? (
-                    <div className="mine-actions">
-                      <a className="mine-btn" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer"><Wa /> WhatsApp</a>
-                      <a className="mine-btn" href={`tel:+${b.phone.replace(/\D/g, '')}`}>Call</a>
-                    </div>
-                  ) : null}
+                <li key={b.id}>
+                  <Row b={b} />
                 </li>
               ))}
             </ul>
@@ -318,6 +317,60 @@ function Upcoming({ o, now }: { o: OwnerData; now: number }) {
         <p className="mine-empty">Nothing booked ahead yet.</p>
       )}
     </>
+  );
+}
+
+// The one visit to think about now: bigger, with its actions ready.
+function NextUp({ b }: { b: Booking }) {
+  return (
+    <section className="mine-next" aria-labelledby="next-h">
+      <p className="mine-next-label" id="next-h">Next up · {dayName(b.start)}</p>
+      <div className="mine-next-main">
+        <p className="mine-next-time">{time(b.start)}<span> – {time(b.end)}</span></p>
+        <Price n={priceOf(b)} />
+      </div>
+      <p className="mine-next-who">{b.client}</p>
+      <p className="mine-what">{serviceName(b.serviceId)}{b.extras ? <span className="mine-extras"> · {b.extras}</span> : null}</p>
+      {b.status === 'pending' ? <p><span className="mine-status wait">Not confirmed</span></p> : null}
+      {b.phone ? (
+        <div className="mine-actions">
+          <a className="mine-btn primary" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer"><Wa /> WhatsApp</a>
+          <a className="mine-btn" href={`tel:+${b.phone.replace(/\D/g, '')}`}>Call</a>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+// One line per visit: time, who and what, price. Tap it for the phone, code, note and contact buttons.
+function Row({ b }: { b: Booking }) {
+  return (
+    <details className="mine-row-item">
+      <summary>
+        <span className="mine-row-time">{time(b.start)}<small>{dur(b)}</small></span>
+        <span className="mine-row-info">
+          <strong>{b.client}</strong>
+          <span>{serviceName(b.serviceId)}</span>
+          {b.status === 'pending' ? <span className="mine-status wait">Not confirmed</span> : null}
+        </span>
+        <span className="mine-row-price">{priceOf(b) == null ? '' : `GH₵${priceOf(b)!.toLocaleString('en-GB')}`}</span>
+      </summary>
+      <div className="mine-row-more">
+        <dl>
+          {b.extras ? (<><dt>Extras</dt><dd>{b.extras}</dd></>) : null}
+          {b.phone ? (<><dt>Phone</dt><dd>{prettyPhone(b.phone)}</dd></>) : null}
+          <dt>Code</dt>
+          <dd>{b.code}</dd>
+          {b.note ? (<><dt>Note</dt><dd>{b.note}</dd></>) : null}
+        </dl>
+        {b.phone ? (
+          <div className="mine-actions">
+            <a className="mine-btn" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer"><Wa /> WhatsApp</a>
+            <a className="mine-btn" href={`tel:+${b.phone.replace(/\D/g, '')}`}>Call</a>
+          </div>
+        ) : null}
+      </div>
+    </details>
   );
 }
 

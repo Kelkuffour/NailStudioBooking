@@ -148,3 +148,36 @@
 .ins-meter span { display:block; height:100%; border-radius:4px; background:#257de0; }
 .ins-req { margin-top:8px; font-size:14px; }
 .ins-req strong { color:var(--ink); font-weight:600; }
+
+/* Upcoming: one "next up" card, then a quiet agenda per day */
+.mine-next { margin-top:14px; padding:16px; border:1px solid #cfe0f6; border-radius:16px; background:#f7fbff; display:grid; gap:2px; }
+.mine-next-label { font-size:13px; font-weight:600; color:var(--accent); margin-bottom:6px; }
+.mine-next-main { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.mine-next-time { font-size:28px; font-weight:500; letter-spacing:-.02em; line-height:1.1; }
+.mine-next-time span { font-size:15px; font-weight:400; color:var(--muted); letter-spacing:0; }
+.mine-next .mine-price { font-size:17px; }
+.mine-next-who { font-size:17px; font-weight:600; margin-top:6px; }
+.mine-next .mine-status { display:inline-block; margin-top:6px; }
+.mine-next .mine-actions { margin-top:12px; }
+.mine-day { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.mine-day .mine-day-count { font-size:13.5px; margin:0; }
+.mine-agenda { list-style:none; padding:0; border:1px solid var(--line); border-radius:14px; }
+.mine-agenda li + li { border-top:1px solid var(--line); }
+.mine-row-item summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:64px minmax(0,1fr) auto 10px; gap:12px; align-items:start; padding:12px 14px; min-height:56px; font-weight:400; }
+.mine-row-item summary::after { content:''; width:7px; height:7px; margin-top:6px; border:solid var(--faint); border-width:0 1.6px 1.6px 0; transform:rotate(45deg); transition:transform .15s; }
+.mine-row-item[open] summary::after { transform:rotate(-135deg); margin-top:10px; }
+.mine-row-item summary::-webkit-details-marker { display:none; }
+.mine-row-item[open] summary { background:var(--hover); border-radius:14px 14px 0 0; }
+.mine-agenda li:not(:first-child) .mine-row-item[open] summary { border-radius:0; }
+.mine-row-time { font-size:15px; font-weight:600; white-space:nowrap; display:grid; }
+.mine-row-time small { font-size:12.5px; font-weight:400; color:var(--muted); }
+.mine-row-info { display:grid; min-width:0; }
+.mine-row-info strong { font-size:15.5px; font-weight:600; }
+.mine-row-info > span:not(.mine-status) { font-size:14px; color:var(--muted); }
+.mine-row-info .mine-status { justify-self:start; margin-top:4px; }
+.mine-row-price { font-size:15px; font-weight:500; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.mine-row-more { padding:4px 14px 14px 90px; display:grid; gap:10px; background:var(--hover); border-radius:0 0 14px 14px; }
+.mine-agenda li:not(:last-child) .mine-row-more { border-radius:0; }
+.mine-row-more dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:14px; }
+.mine-row-more dt { color:var(--muted); }
+@media(max-width:400px) { .mine-row-more { padding-left:14px; } }
