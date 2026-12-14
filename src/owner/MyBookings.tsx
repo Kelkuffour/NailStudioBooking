@@ -68,7 +68,7 @@ function Shell({ o, children, tabs, today }: { o?: OwnerData; children: ReactNod
           <h1>{signedIn ? `${greeting(Date.now())}, Rose` : 'Nails Voyage'}</h1>
         </div>
         <div className="mine-top-actions">
-          <a className="mine-link" href="#">Booking page</a>
+          <a className="mine-link" href="../">Booking page</a>
           {o?.mode === 'live' && o.session ? (
             <button type="button" className="mine-link" onClick={() => o.signOut()}>Sign out</button>
           ) : null}
@@ -173,7 +173,7 @@ function SignIn({ o }: { o: OwnerData }) {
   return (
     <div className="signin">
       <div className="signin-top">
-        <a className="signin-back" href="#"><SignInIcon size={16} d={ICON.back} />Booking page</a>
+        <a className="signin-back" href="../"><SignInIcon size={16} d={ICON.back} />Booking page</a>
       </div>
       <main className="signin-main">
         <p className="signin-brand">Nails Voyage</p>

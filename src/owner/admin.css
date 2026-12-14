@@ -1,0 +1,20 @@
+/* The admin page's stylesheet (/admin/): Tailwind's reset, then Rose's page and sign-in styles. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Italianno&display=swap');
+@import 'tailwindcss/preflight.css';
+/* The same base rules the admin had when it shared the client's stylesheet. */
+@layer base {
+  :root { --paper:#fcfcfb; --white:#fff; --ink:#20211f; --muted:#565954; --line:#dcded9; --wash:#eeefeb; --accent:#2a2c28; --serif:'Instrument Serif',Georgia,serif; }
+  body { background:var(--paper); color:var(--ink); font:400 15px/1.5 'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
+  h1,h2 { font:400 clamp(46px,7vw,72px)/1 var(--serif); letter-spacing:-.025em; }
+  h2 { font-size:34px; letter-spacing:-.015em; }
+  h3 { font-weight:700; }
+  em { color:var(--accent); }
+  button:not(:disabled),summary,select { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  input[type=checkbox] { accent-color:var(--accent); width:19px; height:19px; flex:none; }
+  input:not([type=checkbox]),select { min-height:44px; width:100%; border:1px solid #858981; border-radius:10px; padding:8px 11px; background:var(--white); }
+  input::placeholder { color:var(--muted); }
+  summary { min-height:44px; padding:11px 0; font-weight:600; }
+  details p { padding-bottom:12px; color:var(--muted); }
+}
+@import './mine.css';

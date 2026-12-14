@@ -19,18 +19,6 @@ function projectUrl(raw: string) {
   }
 }
 
-// A password-reset email opens the site with the sign-in in the address (#access_token=…&type=recovery),
-// or with an error when the link has expired. Read it before the database client clears it.
-function readResetLink(): 'recovery' | 'expired' | null {
-  if (typeof location === 'undefined') return null;
-  const p = new URLSearchParams(location.hash.slice(1));
-  if (p.get('type') === 'recovery' && p.get('access_token')) return 'recovery';
-  if (p.get('error_code') || p.get('error_description')) return 'expired';
-  return null;
-}
-/** How the site was opened from a password-reset email, if it was. */
-export const resetLink = readResetLink();
-
 function connect(): { client: SupabaseClient | null; problem: string } {
   const url = projectUrl(__SUPABASE_URL__ || '');
   const key = (__SUPABASE_KEY__ || '').trim().replace(/^["']|["']$/g, '');
@@ -48,16 +36,6 @@ const link = connect();
 export const remote: SupabaseClient | null = link.client;
 /** Set when the build was given database settings that could not be used: the site falls back to demo mode. */
 export const remoteProblem = link.problem;
-
-// From a reset email, go to Rose's page: an expired link straight away; a good one once the client has signed her in.
-const toOwnerPage = () => {
-  history.replaceState(null, '', `${location.pathname}#mine`);
-  dispatchEvent(new HashChangeEvent('hashchange'));
-};
-if (resetLink === 'expired') toOwnerPage();
-remote?.auth.onAuthStateChange((e) => {
-  if (e === 'PASSWORD_RECOVERY') setTimeout(toOwnerPage, 0);
-});
 
 // The database spells two values differently from the app.
 export const toDbStatus = (s: Booking['status']) => (s === 'noshow' ? 'no_show' : s);

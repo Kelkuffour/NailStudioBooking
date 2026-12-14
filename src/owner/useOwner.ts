@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
-import { remote, resetLink, fromRow, toDbStatus, type BookingRow } from '../lib/remote';
+import { resetLink } from './reset';
+import { remote, fromRow, toDbStatus, type BookingRow } from '../lib/remote';
 import { useStore, setStatus, addBlock, removeBlock, removeWait, type Block } from '../lib/store';
 
 const SLUG = BUSINESSES[0].slug;
@@ -182,7 +183,7 @@ function useLive(): OwnerData {
     recovering: recovering && !!session,
     resetExpired: resetLink === 'expired',
     sendReset: async (email) => {
-      const { error: e } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname });
+      const { error: e } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/admin/` });
       if (!e) return '';
       return e.status === 429 || /rate|seconds/i.test(e.message)
         ? 'Too many tries. Wait a minute, then send it again.'

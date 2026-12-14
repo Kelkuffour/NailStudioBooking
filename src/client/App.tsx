@@ -9,9 +9,9 @@ import shot3 from './nails/work-3.webp'
 import shot4 from './nails/work-4.webp'
 import shot5 from './nails/work-5.webp'
 import { BUSINESSES, type Booking } from '../data'
-import { useStore, getState, getBusiness, setStatus, removeWait, isTaken, refreshBusy, loadTickets, requestBooking, cancelTicket, joinWait } from '../lib/store'
+import { useStore, getState, getBusiness, isTaken, refreshBusy, loadTickets, requestBooking, cancelTicket, joinWait } from '../lib/store'
 import { why } from '../lib/remote'
-import { formatPhone, nationalDigits } from '../components/UI'
+import { formatPhone, nationalDigits } from '../lib/phone'
 import { photos, heroPhoto, workPhotos, film, type PhotoName } from './photos'
 import JellyRadio from './components/JellyRadio'
 const shots = [shot0, shot1, shot2, shot3, shot4, shot5]
@@ -47,8 +47,7 @@ const periods = [['Morning',[540,585,630,675]],['Afternoon',[720,765,810,855,900
 type Selection = {service:number; shape:number; extras:number[]; qty?:Record<number,number>} // qty: fingers for per-finger add-ons
 type Status = 'Pending'|'Confirmed'|'Cancelled'
 type Entry = Selection & {day:number; time:number; name:string; phone:string; code:string; status:Status}
-type Wait = Pick<Entry,'day'|'name'|'phone'|'service'> & {id:string}
-type Page = 'welcome'|'studio'|'gallery'|'time'|'review'|'sent'|'owner'
+type Page = 'welcome'|'studio'|'gallery'|'time'|'review'|'sent'
 const money = (n:number)=>`GH₵${n}`
 // A price set to stand out: a small currency mark and a large figure. Screen readers hear "GH₵150".
 const Price = ({n}:{n:number})=><span className="price"><span className="price-cur">GH₵</span>{n}</span>
@@ -232,9 +231,7 @@ export default function App({start=''}:{start?:string}) {
   const biz=getBusiness(SLUG,store)!
   const mine=store.bookings.filter(b=>b.biz===SLUG)
   const entries:Entry[]=mine.map(toEntry)
-  const wait:Wait[]=store.waitlist.filter(w=>w.biz===SLUG).map(w=>({id:w.id,day:w.day,name:w.client,phone:w.phone,service:Math.max(0,SERVICE_IDS.indexOf(w.serviceId))}))
   const [code,setCode]=useState(start.startsWith('t-')?start.slice(2):'')
-  const [filter,setFilter]=useState('All bookings')
   const heading=useRef<HTMLHeadingElement>(null)
   const menuHeading=useRef<HTMLHeadingElement>(null)
   // Category tabs: arrows at either end show there is more to swipe to, and step the row along.
@@ -334,7 +331,6 @@ export default function App({start=''}:{start?:string}) {
     }
     setSelection(options);setCustomized(true);setDraft(null);go('time')
   }
-  const update=(id:string,status:Status)=>{const b=mine.find(e=>e.code===id);if(b)setStatus(b.id,status==='Pending'?'pending':status==='Confirmed'?'confirmed':'cancelled');setModal(null);setNotice(`Booking ${id} ${status.toLowerCase()}.`)}
   const calendar=(entry:Entry)=>{
     const fmt=(value:number)=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z')
     const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nails Voyage//Booking//EN','BEGIN:VEVENT',`UID:${entry.code}@haizel-luxe`,`DTSTAMP:${fmt(Date.now())}`,`DTSTART:${fmt(stamp(entry.day,entry.time))}`,`DTEND:${fmt(stamp(entry.day,entry.time+services[entry.service].min))}`,'SUMMARY:Nail appointment','LOCATION:Accra',`STATUS:${entry.status==='Confirmed'?'CONFIRMED':'TENTATIVE'}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}))
@@ -436,10 +432,10 @@ export default function App({start=''}:{start?:string}) {
         </div>
         <div className="foot-bottom">
           <p>© {new Date().getFullYear()} Nails Voyage</p>
-          <button className="foot-link foot-owner" onClick={()=>{window.location.hash='mine'}}>Owner sign-in</button>
+          <button className="foot-link foot-owner" onClick={()=>{window.location.href='admin/'}}>Owner sign-in</button>
         </div>
       </footer>
-    </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
+    </main>:<main key={page} className={`page ${page==='gallery'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
       {/* Gallery page: hidden for now at the client's request, with Book a look above.
       {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>} */}
       {page==='time'&&<>
@@ -496,15 +492,6 @@ export default function App({start=''}:{start?:string}) {
         </ol></section>}
         {sent.status!=='Cancelled'&&<><div className="chips mt-4"><button className="btn outline" onClick={()=>calendar(sent)}>Add to calendar</button><button className="btn outline" onClick={()=>setModal('chat')}><Icon name="chat"/>Message on WhatsApp</button></div><button className="quiet underline mt-2" onClick={()=>setModal('cancel')}>Cancel booking</button></>}
       </>}
-      {page==='owner'&&<>{back('Back to studio','studio')}{intro('Owner dashboard','Manage studio requests and the waitlist. Changes are kept in this session only.')}
-        {sent&&<button className="quiet mb-3" onClick={()=>go('sent')}>View latest client ticket <Icon name="arrow"/></button>}
-        <div className="metrics">{['Pending','Confirmed','Waitlist'].map(value=><button key={value} className="card metric" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value==='Pending'?'Pending requests':value}<strong>{value==='Waitlist'?wait.length:entries.filter(e=>e.status===value).length}</strong></button>)}</div>
-        <div className="section-row flex-wrap mt-7"><h2>{filter==='Waitlist'?'Waitlist':'Appointments'}</h2><label className="flex items-center gap-2">Show <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All bookings','Pending','Confirmed','Cancelled','Waitlist'].map(value=><option key={value}>{value}</option>)}</select></label></div>
-        {filter==='Waitlist'?(wait.length?wait.map((entry,i)=><article key={i} className="card owner-card"><div><h3>{entry.name}</h3><p>{date(entry.day)} · {label(entry.service)}</p><a className="quiet" href={`tel:${entry.phone}`}>{entry.phone}</a></div><button className="btn outline" onClick={()=>{removeWait(entry.id);setNotice('Waitlist entry removed.')}}>Remove</button></article>):<p className="card">The waitlist is empty.</p>):(()=>{
-          const visible=entries.filter(e=>filter==='All bookings'||e.status===filter).sort((a,b)=>stamp(a.day,a.time)-stamp(b.day,b.time))
-          return visible.length?visible.map(entry=><article className="card owner-card" key={entry.code}><div><p className="muted">{date(entry.day)} · {clock(entry.time)}</p><h3>{entry.name}</h3><p>{label(entry.service)} · {money(total(entry))}</p><details><summary>Booking details</summary><Summary rows={[...details(entry),['Phone',entry.phone],['Code',entry.code]]}/></details></div><div className="owner-actions"><span className="badge" data-status={entry.status}>{entry.status}</span><div className="chips">{entry.status==='Pending'&&<button className="btn primary" onClick={()=>update(entry.code,'Confirmed')}>Confirm</button>}{entry.status!=='Cancelled'&&<button className="btn outline" onClick={()=>update(entry.code,'Cancelled')}>Cancel</button>}</div></div></article>):<p className="card">No appointments match this view.</p>
-        })()}
-      </>}
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
     {draft&&<Dialog title="Customize your set" sheet sub={<><b>{['Toes','Removal'].includes(services[draft.service].group)?services[draft.service].name:`${services[draft.service].name} ${services[draft.service].group}`}</b> · {length(services[draft.service].min)} · {money(services[draft.service].price)}</>} close={()=>{setDraft(null);setDraftLook(null)}}>
@@ -539,7 +526,7 @@ export default function App({start=''}:{start?:string}) {
       ['Book an appointment',()=>{setNav(false);requestAnimationFrame(()=>go('studio'))}],
       ['Recent sets',()=>{setNav(false);requestAnimationFrame(()=>toSection('work'))}],
       ['How booking works',()=>{setNav(false);requestAnimationFrame(()=>toSection('how'))}],
-      ['Owner: my bookings',()=>{setNav(false);window.location.hash='mine'}],
+      ['Owner: my bookings',()=>{window.location.href='admin/'}],
     ]}/>}
     {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
     {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body">{biz.phone?<p>Message Rose on WhatsApp. Your booking code is added for you.</p>:<p>No studio number is connected yet. Open a draft in WhatsApp and choose a recipient there.</p>}<a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/${biz.phone?biz.phone.replace(/\D/g,''):''}?text=${encodeURIComponent(page==='sent'&&sent?`Hi Rose, I’m checking on appointment ${sent.code}.`:'Hi Rose, I have a question about booking.')}`}>Open WhatsApp <Icon name="up"/></a></div></Dialog>}

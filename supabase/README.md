@@ -25,7 +25,7 @@ The real product's data and rules. Owners sign in with email and manage their ow
 
 ## Nails Voyage: switch on real bookings
 
-Until these steps are done, the site runs as a demo: bookings stay on each visitor's phone and Rose's page (`#mine`) shows sample data.
+Until these steps are done, the site runs as a demo: bookings stay on each visitor's phone and Rose's admin (`/admin`) shows sample data.
 
 1. Create a free project at supabase.com (region: closest to Ghana, e.g. Europe West).
 2. In **SQL Editor**, run these files in order, each pasted in full:
@@ -36,7 +36,7 @@ Until these steps are done, the site runs as a demo: bookings stay on each visit
 4. Make that login the owner: run the `insert into public.members …` lines at the bottom of `seed_nails_voyage.sql`, with her email.
 5. **Project Settings → API**: copy the Project URL and the `anon` public key.
 6. In Vercel → the nailsvoyage project → **Settings → Environment Variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Production and Preview), then redeploy.
-7. On her phone, Rose opens `nailsvoyage.vercel.app/#mine`, signs in once, and adds it to her home screen (Share → Add to Home Screen).
+7. On her phone, Rose opens `nailsvoyage.vercel.app/admin`, signs in once, and adds it to her home screen (Share → Add to Home Screen).
 
 The anon key is meant to be public. The database's rules decide what it can do: visitors can only send requests, see taken times (no names or numbers) and look up their own ticket by code.
 
