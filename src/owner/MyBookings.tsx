@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
 import { prettyPhone, waLink } from '../lib/time';
+import { remoteProblem } from '../lib/remote';
 import { useOwner, type OwnerData } from './useOwner';
 import Insights from './Insights';
 import { priceOf } from './summarise';
@@ -74,6 +75,7 @@ function Shell({ o, children, tabs, today }: { o?: OwnerData; children: ReactNod
         </div>
       </header>
       {today}
+      {remoteProblem ? <p className="mine-error" role="alert">Not connected to the database: {remoteProblem} Bookings below are samples.</p> : null}
       {o?.mode === 'demo' ? <p className="mine-demo">Demo with sample bookings. Real requests show here once the database is connected.</p> : null}
       <main className="mine-body">{children}</main>
       {tabs}

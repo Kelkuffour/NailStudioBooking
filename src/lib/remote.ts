@@ -7,8 +7,35 @@ import type { Booking } from '../data';
 declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_KEY__: string;
 
-export const remote: SupabaseClient | null =
-  __SUPABASE_URL__ && __SUPABASE_KEY__ ? createClient(__SUPABASE_URL__, __SUPABASE_KEY__, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
+// Forgive the usual slips when pasting the address into Vercel: spaces, quotes, a missing https://,
+// or a path copied along with it. Only the project's own address is kept.
+function projectUrl(raw: string) {
+  let u = raw.trim().replace(/^["']|["']$/g, '');
+  if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+  try {
+    return new URL(u).origin;
+  } catch {
+    return '';
+  }
+}
+
+function connect(): { client: SupabaseClient | null; problem: string } {
+  const url = projectUrl(__SUPABASE_URL__ || '');
+  const key = (__SUPABASE_KEY__ || '').trim().replace(/^["']|["']$/g, '');
+  if (!__SUPABASE_URL__ && !__SUPABASE_KEY__) return { client: null, problem: '' }; // demo build
+  if (!url || !key) return { client: null, problem: 'SUPABASE_URL or SUPABASE_ANON_KEY in Vercel is missing or not a web address.' };
+  try {
+    return { client: createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } }), problem: '' };
+  } catch (e) {
+    // Never let a settings mistake blank the whole site.
+    console.error('[Nails Voyage] Could not connect to the database:', e);
+    return { client: null, problem: 'The database settings in Vercel could not be used. Check SUPABASE_URL and SUPABASE_ANON_KEY.' };
+  }
+}
+const link = connect();
+export const remote: SupabaseClient | null = link.client;
+/** Set when the build was given database settings that could not be used: the site falls back to demo mode. */
+export const remoteProblem = link.problem;
 
 // The database spells two values differently from the app.
 export const toDbStatus = (s: Booking['status']) => (s === 'noshow' ? 'no_show' : s);
