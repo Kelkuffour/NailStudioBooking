@@ -1,5 +1,5 @@
 /* The admin page's stylesheet (/admin/): Tailwind's reset, then Rose's page and sign-in styles. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Italianno&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif&family=Italianno&display=swap');
 @import 'tailwindcss/preflight.css';
 /* The same base rules the admin had when it shared the client's stylesheet. */
 @layer base {

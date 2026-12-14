@@ -276,7 +276,17 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .welcome.arriving .welcome-ticket { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.45s both; }
 
 /* Request sent: one lifted ticket on the white page, then the actions, the steps and a quiet way out */
-.ticket { border:0; box-shadow:0 1px 2px rgb(42 34 51 / .06),0 18px 40px -18px rgb(42 34 51 / .22); }
+.ticket { padding:20px 20px 8px; border-radius:20px; box-shadow:0 1px 2px rgb(42 34 51 / .04),0 12px 32px -20px rgb(42 34 51 / .25); }
+.ticket .badge { align-items:center; gap:7px; padding:5px 11px 5px 9px; font-size:12.5px; font-weight:600; background:#fff5e3; color:#8a5700; }
+.ticket .badge::before { content:''; width:7px; height:7px; border-radius:50%; background:#e09b1a; }
+.ticket .badge[data-status=Confirmed]::before { background:#3f8f5a; }
+.ticket .badge[data-status=Cancelled]::before { background:var(--muted); }
+.ticket h2 { margin:14px 0 2px; font-size:clamp(32px,8vw,44px); }
+.ticket .text-2xl { margin-bottom:0; font-size:19px; }
+/* A dashed tear line between the date and the details, like a ticket stub */
+.ticket .summary { margin-top:16px; padding-top:4px; border-top:1.5px dashed #d9cfe6; }
+.ticket .summary>div { padding-block:11px; font-size:14.5px; }
+.ticket .tracking-widest { display:inline-block; padding:6px 9px; border-radius:8px; background:var(--wash); color:var(--accent); font-size:13px; letter-spacing:.14em; }
 .total-cell { display:inline-flex; flex-direction:column; align-items:flex-end; gap:2px; }
 .total-cell small { color:var(--muted); font-size:13px; font-weight:400; }
 .btn { transition:background-color .15s,border-color .15s,color .15s,transform .1s; }
@@ -284,15 +294,21 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .solid { background:var(--accent); color:var(--white); border-color:var(--accent); }
 .solid:hover { background:#3b2058; border-color:#3b2058; }
 .ticket-actions,.stack-actions { display:grid; gap:10px; }
-.ticket-actions { margin-top:20px; }
-.ticket-actions .btn,.stack-actions .btn { width:100%; min-height:52px; font-size:16px; }
+.stack-actions .btn { width:100%; min-height:52px; font-size:16px; }
+/* Two quiet buttons side by side: the request is already sent, so neither needs a fill */
+.ticket-actions { grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.ticket-actions .btn { width:100%; min-height:44px; padding:0 10px; gap:7px; border-color:var(--line); background:#fff; color:var(--ink); font-size:14px; white-space:nowrap; }
+.ticket-actions .btn:not(:focus-visible) { outline:0; }
+.ticket-actions .btn:hover { border-color:var(--accent); background:#fff; }
+.ticket-actions .btn svg { width:17px; height:17px; flex:none; }
+.ticket-actions .btn:first-child svg { color:var(--accent); }
 .wa-btn svg { color:#1faa55; }
-.after-steps { margin-top:36px; }
-.after-steps h2 { font:400 28px/1.1 var(--serif); margin-bottom:16px; }
+.after-steps { margin-top:30px; }
+.after-steps h2 { font:400 24px/1.1 var(--serif); margin-bottom:14px; }
 .after-steps ol { counter-reset:step; display:grid; gap:16px; }
 .after-steps li { counter-increment:step; display:grid; grid-template-columns:28px minmax(0,1fr); column-gap:12px; row-gap:2px; }
 .after-steps li::before { content:counter(step); grid-row:span 2; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--wash); color:var(--accent); font-size:13px; font-weight:700; }
-.after-steps strong { font-size:16px; }
+.after-steps strong { font-size:15px; }
 .after-steps span { color:var(--muted); font-size:14px; max-width:60ch; }
 .ticket-cancel { margin-top:36px; padding-top:18px; border-top:1px solid var(--line); display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; }
 .ticket-cancel p { color:var(--muted); font-size:14px; }
@@ -300,7 +316,7 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .quiet.danger { padding-inline:16px; }
 .outline.danger { border-color:#e6b4ae; }
 .outline.danger:hover { background:#fdf0ee; }
-@media(min-width:620px) { .ticket-actions,.stack-actions { grid-template-columns:1fr 1fr; } }
+@media(min-width:620px) { .stack-actions { grid-template-columns:1fr 1fr; } }
 
 /* Before you book: how booking works and the rules that matter, near the top of the services page */
 .booking-columns { grid-template-columns:minmax(0,1fr) !important; }

@@ -487,7 +487,7 @@ export default function App({start=''}:{start?:string}) {
         {sent.status!=='Cancelled'&&<>
           <div className="ticket-actions">
             <button type="button" className="btn solid" onClick={()=>calendar(sent)}><CalGlyph/>Add to calendar</button>
-            <a className="btn outline wa-btn" target="_blank" rel="noreferrer" href={`https://wa.me/${biz.phone?biz.phone.replace(/\D/g,''):''}?text=${encodeURIComponent(`Hi Rose, I’m checking on appointment ${sent.code}.`)}`}><WaGlyph/>Message Rose on WhatsApp</a>
+            <a className="btn outline wa-btn" target="_blank" rel="noreferrer" href={`https://wa.me/${biz.phone?biz.phone.replace(/\D/g,''):''}?text=${encodeURIComponent(`Hi Rose, I’m checking on appointment ${sent.code}.`)}`}><WaGlyph/>WhatsApp Rose</a>
           </div>
           <section className="after-steps" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
             <li><strong>{sent.status==='Pending'?'Rose checks your request':'Your appointment is confirmed'}</strong><span>{sent.status==='Pending'?'She confirms it with you on WhatsApp.':'Rose will see you then. Message her on WhatsApp if anything changes.'}</span></li>
