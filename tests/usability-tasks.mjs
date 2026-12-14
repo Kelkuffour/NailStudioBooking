@@ -98,7 +98,7 @@ await task('C2 Customise: shape and add-ons add up, and the booking keeps them',
   await page.click('.booking-service:has-text("Long")');
   const total = async () => (await page.locator('.dialog-foot strong').innerText()).trim();
   expect((await total()) === 'GH₵180', 'base total should be the service price');
-  await page.click('dialog.sheet .chip:has-text("Stiletto")');
+  await page.click('dialog.sheet .shape-tile:has-text("Stiletto")');
   await page.check('label.addon:has-text("Chrome") input');
   await page.check('label.addon:has-text("French tips") input');
   expect((await total()) === 'GH₵265', `total should be 180 + 10 + 25 + 50, got ${await total()}`);
@@ -106,12 +106,12 @@ await task('C2 Customise: shape and add-ons add up, and the booking keeps them',
   expect((await total()) === 'GH₵215', 'removing an add-on should take its price off');
   await page.check('label.addon:has-text("Cat-eye") input');
   expect((await total()) === 'GH₵220', 'Cat-eye on one finger should add GH₵5');
-  await page.click('button[aria-label="More fingers for Cat-eye"]');
-  await page.click('button[aria-label="More fingers for Cat-eye"]');
+  await page.click('button[aria-label="More nails for Cat-eye"]');
+  await page.click('button[aria-label="More nails for Cat-eye"]');
   expect((await total()) === 'GH₵230', `Cat-eye on three fingers should add GH₵15, got ${await total()}`);
   await page.check('label.addon:has-text("3D flower") input');
   expect((await total()) === 'GH₵250', '3D flower is GH₵20 for 2 fingers');
-  await page.click('button[aria-label="More fingers for 3D flower"]');
+  await page.click('button[aria-label="More nails for 3D flower"]');
   expect((await total()) === 'GH₵270', `3D flower on four fingers should add GH₵40, got ${await total()}`);
   await page.click('dialog.sheet .dialog-foot .btn.primary');
   await page.waitForSelector('.time-period .chip');
@@ -121,7 +121,7 @@ await task('C2 Customise: shape and add-ons add up, and the booking keeps them',
   await send(page, 'Elikem Testa', '0241234567');
   await page.waitForSelector('h1:has-text("Request sent")');
   const b = await saved(page, 'Elikem Testa');
-  expect(b.total === 270 && b.extras === 'Stiletto shape, Chrome, Cat-eye (3 fingers), 3D flower (4 fingers)', `booking did not keep the extras: ${b.total} ${b.extras}`);
+  expect(b.total === 270 && b.extras === 'Stiletto shape, Chrome, Cat-eye (3 nails), 3D flower (4 nails)', `booking did not keep the extras: ${b.total} ${b.extras}`);
   await ctx.close();
 });
 

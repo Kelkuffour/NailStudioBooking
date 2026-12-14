@@ -63,8 +63,7 @@
   .service-arrow { width:30px; height:30px; display:grid; place-items:center; color:var(--accent); border:1px solid var(--line); border-radius:50%; }
   .booking-aside,.time-panel,.appointment-panel { padding:clamp(16px,3.2vw,26px); }
   .booking-aside>p,.booking-deposit p { color:var(--muted); margin-top:7px; }
-  .booking-deposit,.option-service { background:var(--wash); border-radius:11px; padding:12px 14px; margin-top:16px; color:var(--accent); }
-  .option-service { margin-top:0; font-weight:600; }
+  .booking-deposit { background:var(--wash); border-radius:11px; padding:12px 14px; margin-top:16px; color:var(--accent); }
   .booking-footer { display:flex; justify-content:flex-end; margin-top:16px; }
   .booking-footer .quiet { font-weight:500; font-size:14px; }
   .booking-page .date-tile { border-radius:12px; }
@@ -169,16 +168,6 @@
   .dialog-head,.dialog-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 19px; border-bottom:1px solid var(--line); flex:none; }
   .dialog-foot { width:100%; border:0; border-top:1px solid var(--line); padding-bottom:max(12px,env(safe-area-inset-bottom)); }
   .dialog-body { overflow:auto; padding:16px 19px; }
-  .addon,.addon>span:first-child { display:flex; align-items:center; gap:8px; }
-  .addon { min-height:44px; justify-content:space-between; border-bottom:1px solid var(--line); cursor:pointer; }
-  .addon>span:last-child { flex:none; }
-  .addon-row { border-bottom:1px solid var(--line); }
-  .addon-row .addon { border-bottom:0; }
-  .fingers { display:flex; align-items:center; gap:6px; padding:0 0 10px 26px; font-size:14px; }
-  .fingers .icon { width:36px; min-height:36px; border:1px solid var(--line); border-radius:50%; font-size:18px; line-height:1; }
-  .fingers .icon:disabled { opacity:.35; cursor:not-allowed; }
-  .fingers output { min-width:2ch; text-align:center; font-weight:600; font-variant-numeric:tabular-nums; }
-  .fingers-cost { margin-left:auto; color:var(--muted); }
   .lightbox img,.lightbox .fallback { width:100%; max-height:62dvh; object-fit:contain; border-radius:16px; }
 }
 @keyframes fade { from { opacity:0; } to { opacity:1; } }
@@ -558,10 +547,73 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .price-cur { font:600 11px/1 'DM Sans',sans-serif; letter-spacing:.06em; vertical-align:.95em; margin-right:2px; }
 .home-menu .service-facts { align-self:center; }
 .home-menu .service-facts .price { font-size:clamp(26px,3vw,30px); }
-.option-service { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
-.option-service .price { font-size:24px; }
-.running-total .price { font-size:32px; }
-.running-total .price-cur { font-size:12px; }
 .summary dd .price { font-size:26px; }
 /* The longer place name stays on one line on small phones */
 @media (max-width:380px) { .welcome-place { letter-spacing:.18em; gap:10px; font-size:10.5px; } .welcome-place span { width:18px; } .welcome-place span:last-child { margin-left:-.18em; } }
+
+/* Menu rows: length beside the name, a quieter price and a chevron. */
+.service-top { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; }
+.service-time { display:inline-flex; align-items:center; gap:4px; color:var(--wine); font-size:13px; font-weight:600; white-space:nowrap; }
+.service-time svg { translate:0 1px; }
+.home-menu .service-description { margin-top:3px; }
+.home-menu .price-cur { font-size:12px; vertical-align:.5em; letter-spacing:.03em; }
+.home-menu .service-arrow { border:0; width:20px; opacity:.75; }
+.home-menu .booking-service:hover .service-arrow { opacity:1; translate:2px 0; }
+.service-arrow { transition:translate .15s ease, opacity .15s ease; }
+@media(max-width:759px) { .home-menu .tab-nav { display:none; } }
+.menu-note { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:8px; max-width:none; }
+.menu-note li { font-size:13px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:100px; padding:6px 12px; }
+.menu-note b { color:var(--wine); font-weight:600; }
+
+/* Customize sheet. */
+.dialog-head h2 { margin:0; }
+.dialog-sub { margin-top:5px; color:var(--muted); font-size:14.5px; }
+.dialog-sub b { color:var(--accent); font-weight:600; }
+.opt-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:20px 0 10px; }
+.dialog-body>.opt-head:first-child,.dialog-body>.look-note+.opt-head,.dialog-body>.addon-group:first-child>.opt-head { margin-top:6px; }
+.opt-head h3 { font-size:15px; font-weight:700; margin:0; }
+.opt-head span { font-size:13px; color:var(--muted); text-align:right; }
+.shape-tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.shape-tile { min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:4px 4px 8px; border:1px solid var(--line); border-radius:14px; background:#fff; font-size:12.5px; font-weight:600; letter-spacing:-.01em; text-align:center; cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease; }
+.shape-tile:hover { border-color:#cbb7bf; }
+.shape-tile[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.shape-pic { aspect-ratio:1; border-radius:10px; background:var(--wash); display:grid; place-items:center; color:#9b7383; overflow:hidden; }
+.shape-tile[aria-pressed=true] .shape-pic { color:var(--accent); }
+.shape-pic img { width:100%; height:100%; object-fit:cover; }
+.shape-name { white-space:nowrap; }
+.shape-add { min-height:1em; margin-top:-2px; font-size:11px; line-height:1; color:#8a6b77; white-space:nowrap; }
+.shape-view { position:relative; margin-top:12px; }
+.shape-view::before { content:""; position:absolute; top:-5px; left:var(--x); width:10px; height:10px; background:var(--accent); rotate:45deg; translate:-50% 0; border-radius:2px; transition:left .2s ease; }
+.shape-view>* { display:grid; place-items:center; width:100%; aspect-ratio:4/3; max-height:240px; border-radius:14px; background:var(--wash); color:var(--accent); object-fit:cover; animation:shape-in .22s ease-out; }
+@keyframes shape-in { from { opacity:0; } }
+.addon-list { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; }
+.addon-row { border-top:1px solid var(--line); }
+.addon-row:first-child { border-top:0; }
+.addon-row[data-on] { background:#fbf6f8; }
+.addon { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:8px 14px; cursor:pointer; }
+.addon input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.addon:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; border-radius:inherit; }
+.addon-name { display:block; font-weight:600; font-size:15px; }
+.addon-price { display:block; color:var(--muted); font-size:13px; }
+.addon-tick { flex:none; width:30px; height:30px; border-radius:50%; border:1.5px solid #cbb7bf; display:grid; place-items:center; color:transparent; transition:background .15s ease, border-color .15s ease; }
+.addon input:checked~.addon-tick { background:var(--accent); border-color:var(--accent); color:#fff; }
+.fingers { display:flex; align-items:center; gap:10px; padding:0 14px 10px; font-size:13.5px; color:var(--muted); }
+.fingers .icon { width:44px; min-height:44px; border:1px solid var(--line); border-radius:50%; background:#fff; font-size:18px; line-height:1; color:var(--accent); }
+.fingers .icon:disabled { opacity:.35; cursor:not-allowed; }
+.fingers output { min-width:2ch; text-align:center; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+.fingers-cost { margin-left:auto; font-weight:600; color:var(--accent); }
+.sheet-total { display:flex; align-items:baseline; gap:6px; margin:0; }
+.sheet-total>span { font-size:13px; color:var(--muted); }
+.running-total .price { font-size:30px; }
+.running-total .price-cur { font-size:12px; }
+.dialog-foot>div { min-width:0; }
+.sheet-break span { white-space:nowrap; }
+.sheet-break { margin:4px 0 0; font-size:12.5px; color:var(--muted); }
+.dialog-foot .btn { flex:none; white-space:nowrap; }
+@media(prefers-reduced-motion:reduce) { .shape-view>*,.shape-view::before { animation:none; transition:none; } }
+.sheet-total>span { white-space:nowrap; }
+@media(max-width:380px) {
+  .shape-tiles { gap:5px; }
+  .shape-tile { font-size:11.5px; padding:3px 2px 7px; border-radius:12px; }
+  .shape-add { font-size:10px; }
+}

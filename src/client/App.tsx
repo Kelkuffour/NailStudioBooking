@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 // Slotted wiring (no design changes): photos bundled into the page, and bookings kept in the
 // same store her dashboard reads.
 import hero from './nails/hero.webp'
@@ -35,7 +35,11 @@ const hasExtras = (i:number)=>services[i].group!=='Removal'
 const shapes = ['Square','Round','Coffin','Almond','Stiletto']
 // Add-ons are priced for the full set, per finger, or per 2 fingers ('pair').
 const extras = [['French tips + mini designs',50,'set'],['Chrome',25,'set'],['Cat-eye',5,'finger'],['3D flower',20,'pair'],['Lace design',20,'pair'],['Stones',5,'pair'],['Ombré',20,'pair'],['Encapsulation',20,'pair'],['Marble',5,'finger'],['Charms',5,'pair'],['Foils',5,'pair']] as const
-const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return `${money(amount)} ${unit==='set'?'full set':unit==='finger'?'per finger':'per 2 fingers'}`}
+const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?money(amount):`${money(amount)} ${unit==='finger'?'a nail':'for 2 nails'}`}
+// Shape photos from Rose, served from img/ (shape-<name>.webp and shape-<name>-tile.webp). Shapes without one show an outline.
+const shapePhotos = new Set(['Square','Stiletto'])
+const shapeOutline = ['M7 31V9q0-2 2-2h6q2 0 2 2v22','M7 31V12a5 5 0 0 1 10 0v19','M7 31V12l2.5-7h5L17 12v19','M7 31V14Q7 7 12 3q5 4 5 11v17','M7 31V16L12 2l5 14v15']
+const Outline = ({i,size}:{i:number;size:number})=><svg aria-hidden="true" width={size} height={size*4/3} viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth={size>40?1.1:1.6} strokeLinejoin="round"><path d={shapeOutline[i]}/></svg>
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
 const policies = [['Transport',TRANSPORT]] // the studio's only policy for now
 const work = ['Soft French','Pink blooms','Chocolate detail','Lavender chrome','Glazed tips','Cherry gloss']
@@ -52,7 +56,7 @@ const length = (n:number)=>n<60?`${n} min`:`${Math.floor(n/60)} hr${n%60?` ${n%6
 const label = (i:number)=>['Toes','Removal'].includes(services[i].group)?services[i].name:`${services[i].name} · ${services[i].group}`
 const fingers = (s:Selection,i:number)=>s.qty?.[i]??(extras[i][2]==='pair'?2:1)
 const cost = (s:Selection,i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?amount:unit==='finger'?amount*fingers(s,i):amount*fingers(s,i)/2}
-const extraName = (s:Selection,i:number)=>extras[i][2]==='set'?extras[i][0]:`${extras[i][0]} (${fingers(s,i)} finger${fingers(s,i)>1?'s':''})`
+const extraName = (s:Selection,i:number)=>extras[i][2]==='set'?extras[i][0]:`${extras[i][0]} (${fingers(s,i)} nail${fingers(s,i)>1?'s':''})`
 const total = (s:Selection)=>services[s.service].price+(hasShape(s.service)&&s.shape>2?10:0)+s.extras.reduce((n,i)=>n+cost(s,i),0)
 const date = (n:number,opts:Intl.DateTimeFormatOptions={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat('en-GB',{...opts,timeZone:'Africa/Accra'}).format(n)
 const clock = (n:number)=>`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'am':'pm'}`
@@ -71,7 +75,7 @@ const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so R
 // Each page has its own address, so the phone's Back button steps back through the booking.
 const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
 const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':/* h==='gallery'?'gallery': (gallery hidden for now) */h==='time'?'time':h==='review'?'review':'welcome'
-const paths:Record<string,string> = {arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
+const paths:Record<string,string> = {time:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM12 7.5V12l3 2',chev:'m9 6 6 6-6 6',arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
@@ -108,10 +112,10 @@ function Film() {
     <button className="film-play" aria-label={playing?'Pause the film':'Play the film'} onClick={toggle}><span aria-hidden="true">{playing?'Pause':'Play'}</span></button>
   </div>
 }
-function Dialog({title,close,children,sheet=false}:{title:string;close:()=>void;children:ReactNode;sheet?:boolean}) {
+function Dialog({title,sub,close,children,sheet=false}:{title:string;sub?:ReactNode;close:()=>void;children:ReactNode;sheet?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{const el=ref.current;el?.showModal();const before=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{el?.close();document.body.style.overflow=before}},[])
-  return <dialog ref={ref} aria-label={title} className={sheet?'sheet':''} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.currentTarget===e.target)close()}}><div className="dialog-inner"><header className="dialog-head"><h2>{title}</h2><button className="icon" aria-label="Close dialog" onClick={close}><Icon name="close"/></button></header>{children}</div></dialog>
+  return <dialog ref={ref} aria-label={title} className={sheet?'sheet':''} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.currentTarget===e.target)close()}}><div className="dialog-inner"><header className="dialog-head">{sub?<div><h2>{title}</h2><p className="dialog-sub">{sub}</p></div>:<h2>{title}</h2>}<button className="icon" aria-label="Close dialog" onClick={close}><Icon name="close"/></button></header>{children}</div></dialog>
 }
 // Welcome menu: a full-screen panel opened by the two-line button on the photo.
 function SiteNav({close,links}:{close:()=>void;links:[string,()=>void][]}) {
@@ -392,13 +396,13 @@ export default function App({start=''}:{start?:string}) {
           <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
                 <button className="booking-service" onClick={()=>{setDraftLook(null);if(!hasExtras(i)){chooseOptions({service:i,shape:0,extras:[]});return}setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
-                  <span><strong className="service-name">{s.name}</strong><span className="service-description">{s.desc}</span></span>
+                  <span><span className="service-top"><strong className="service-name">{s.name}</strong><span className="service-time"><Icon name="time" size={14}/>{length(s.min)}</span></span><span className="service-description">{s.desc}</span></span>
                   <span className="service-facts"><Price n={s.price}/></span>
-                  <span className="service-arrow"><Icon name="arrow" size={17}/></span>
+                  <span className="service-arrow"><Icon name="chev" size={18}/></span>
                 </button>
               </li>)}
             </ul>
-          <p className="menu-note">Almond and stiletto shapes add GH₵10. Add-ons from GH₵5. Transport is charged separately.</p>
+          <ul className="menu-note" aria-label="Good to know"><li>Almond or stiletto <b>+GH₵10</b></li><li>Add-ons from <b>GH₵5</b></li><li>Transport charged separately</li></ul>
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
@@ -506,11 +510,24 @@ export default function App({start=''}:{start?:string}) {
       </>}
       {notice&&<p className="notice" role="status">{notice}</p>}
     </main>}
-    {draft&&<Dialog title="Customize your set" sheet close={()=>{setDraft(null);setDraftLook(null)}}>
-      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}<p className="option-service"><span>{label(draft.service)}</span><Price n={services[draft.service].price}/></p>{hasShape(draft.service)&&<><h3 className="mt-4 mb-2">Shape</h3><div className="chips" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button className="chip" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>{shape}{i>2?' +GH₵10':''}</button>)}</div></>}
-      <h3 className="mt-5 mb-2">Optional add-ons</h3>{extras.map(([title,,unit],i)=>{const on=draft.extras.includes(i),step=unit==='pair'?2:1,n=fingers(draft,i),setN=(v:number)=>setDraft({...draft,qty:{...draft.qty,[i]:v}});return <div key={title} className="addon-row"><label className="addon"><span><input type="checkbox" checked={on} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/>{title}</span><span className="muted">{perUnit(i)}</span></label>
-        {on&&unit!=='set'&&<div className="fingers" role="group" aria-label={`${title}: number of fingers`}><span className="muted">Fingers</span><button type="button" className="icon" aria-label={`Fewer fingers for ${title}`} disabled={n<=step} onClick={()=>setN(n-step)}>−</button><output aria-live="polite">{n}</output><button type="button" className="icon" aria-label={`More fingers for ${title}`} disabled={n+step>10} onClick={()=>setN(n+step)}>+</button><span className="fingers-cost">+{money(cost(draft,i))}</span></div>}</div>})}</div>
-      <footer className="dialog-foot"><div><span className="muted">Running total</span><strong className="block running-total" aria-live="polite"><Price n={total(draft)}/></strong><span className="muted">Plus transport</span></div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
+    {draft&&<Dialog title="Customize your set" sheet sub={<><b>{['Toes','Removal'].includes(services[draft.service].group)?services[draft.service].name:`${services[draft.service].name} ${services[draft.service].group}`}</b> · {length(services[draft.service].min)} · {money(services[draft.service].price)}</>} close={()=>{setDraft(null);setDraftLook(null)}}>
+      <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}
+      {hasShape(draft.service)&&<>
+        <div className="opt-head"><h3>Shape</h3><span>Almond and stiletto +GH₵10</span></div>
+        <div className="shape-tiles" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button type="button" className="shape-tile" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>
+          <span className="shape-pic">{shapePhotos.has(shape)?<img src={`${IMG}shape-${shape.toLowerCase()}-tile.webp`} alt="" width={200} height={200} decoding="async"/>:<Outline i={i} size={22}/>}</span>
+          <span className="shape-name">{shape}</span><span className="shape-add">{i>2?'+GH₵10':''}</span></button>)}</div>
+        <div className="shape-view" style={{'--x':`${(draft.shape+.5)*20}%`} as CSSProperties}>{shapePhotos.has(shapes[draft.shape])
+          ?<img key={draft.shape} src={`${IMG}shape-${shapes[draft.shape].toLowerCase()}.webp`} alt={`${shapes[draft.shape]} nails done by Rose`} width={960} height={720} decoding="async"/>
+          :<span key={draft.shape} className="shape-outline"><Outline i={draft.shape} size={64}/></span>}</div>
+      </>}
+      {([['Whole set','Optional',(u:string)=>u==='set'],['Nail art','Priced by the nail',(u:string)=>u!=='set']] as const).map(([head,note,keep])=><section key={head} className="addon-group" aria-label={head}>
+        <div className="opt-head"><h3>{head}</h3><span>{note}</span></div>
+        <div className="addon-list">{extras.map(([title,,unit],i)=>{if(!keep(unit))return null;const on=draft.extras.includes(i),step=unit==='pair'?2:1,n=fingers(draft,i),setN=(v:number)=>setDraft({...draft,qty:{...draft.qty,[i]:v}});return <div key={title} className="addon-row" data-on={on||undefined}>
+          <label className="addon"><input type="checkbox" checked={on} onChange={e=>setDraft({...draft,extras:e.target.checked?[...draft.extras,i]:draft.extras.filter(a=>a!==i)})}/><span className="addon-text"><span className="addon-name">{title}</span><span className="addon-price">{perUnit(i)}</span></span><span className="addon-tick" aria-hidden="true"><Icon name="check" size={16}/></span></label>
+          {on&&unit!=='set'&&<div className="fingers" role="group" aria-label={`${title}: number of nails`}><span>Nails</span><button type="button" className="icon" aria-label={`Fewer nails for ${title}`} disabled={n<=step} onClick={()=>setN(n-step)}>−</button><output aria-live="polite">{n}</output><button type="button" className="icon" aria-label={`More nails for ${title}`} disabled={n+step>10} onClick={()=>setN(n+step)}>+</button><span className="fingers-cost">+{money(cost(draft,i))}</span></div>}</div>})}</div>
+      </section>)}</div>
+      <footer className="dialog-foot"><div><p className="sheet-total"><strong className="running-total" aria-live="polite"><Price n={total(draft)}/></strong><span>+ transport</span></p><p className="sheet-break">{(()=>{const shape=hasShape(draft.service)&&draft.shape>2?10:0,add=total(draft)-services[draft.service].price-shape;return [`Set ${services[draft.service].price}`,shape?`shape ${shape}`:'',add?`add-ons ${add}`:''].filter(Boolean).map((t,k)=><Fragment key={t}>{k?' · ':''}<span>{t}</span></Fragment>)})()}</p></div><button className="btn primary" onClick={()=>chooseOptions(draft)}>Pick a time <Icon name="arrow"/></button></footer>
     </Dialog>}
     {/* Gallery viewer: hidden for now with the gallery page.
     {photo!==null&&<Dialog title={work[photo]} close={()=>setPhoto(null)}><div className="dialog-body lightbox"><Photo i={photo} key={photo}/><div className="section-row mt-3"><button className="icon" aria-label="Previous photo" onClick={()=>setPhoto((photo+5)%6)}><Icon name="back"/></button><span>{photo+1} / 6</span><button className="icon" aria-label="Next photo" onClick={()=>setPhoto((photo+1)%6)}><Icon name="arrow"/></button></div><div className="look-detail mt-3"><div><p>{lookText(photo)}</p><p className="muted">{money(total(looks[photo]))} · {length(services[looks[photo].service].min)}</p></div><button className="btn primary" onClick={()=>bookLook(photo)}>Book this look <Icon name="arrow"/></button></div></div></Dialog>} */}
