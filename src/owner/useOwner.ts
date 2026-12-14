@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
-import { remote, fromRow, toDbStatus, type BookingRow } from '../lib/remote';
+import { remote, resetLink, fromRow, toDbStatus, type BookingRow } from '../lib/remote';
 import { useStore, setStatus, addBlock, removeBlock, removeWait, type Block } from '../lib/store';
 
 const SLUG = BUSINESSES[0].slug;
@@ -25,6 +25,12 @@ export type OwnerData = {
   removeWait: (id: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<string>;
   signOut: () => Promise<void>;
+  /** live only: signed in from a reset email and still to choose a new password */
+  recovering: boolean;
+  /** live only: the reset link had expired or was already used */
+  resetExpired: boolean;
+  sendReset: (email: string) => Promise<string>;
+  setPassword: (password: string) => Promise<string>;
 };
 
 export function useOwner(): OwnerData {
@@ -47,6 +53,10 @@ function useDemo(): OwnerData {
     removeWait: async (id) => removeWait(id),
     signIn: async () => '',
     signOut: async () => {},
+    recovering: false,
+    resetExpired: false,
+    sendReset: async () => '',
+    setPassword: async () => '',
   };
 }
 
@@ -60,10 +70,14 @@ function useLive(): OwnerData {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [waitlist, setWaitlist] = useState<WaitEntry[]>([]);
+  const [recovering, setRecovering] = useState(resetLink === 'recovery');
 
   useEffect(() => {
     db.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = db.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = db.auth.onAuthStateChange((e, s) => {
+      setSession(s);
+      if (e === 'PASSWORD_RECOVERY') setRecovering(true);
+    });
     return () => data.subscription.unsubscribe();
   }, [db]);
 
@@ -163,6 +177,27 @@ function useLive(): OwnerData {
       await db.auth.signOut();
       setBookings([]);
       setBid(null);
+      setRecovering(false);
+    },
+    recovering: recovering && !!session,
+    resetExpired: resetLink === 'expired',
+    sendReset: async (email) => {
+      const { error: e } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname });
+      if (!e) return '';
+      return e.status === 429 || /rate|seconds/i.test(e.message)
+        ? 'Too many tries. Wait a minute, then send it again.'
+        : 'Couldn’t send the link. Check your connection and try again.';
+    },
+    setPassword: async (password) => {
+      const { error: e } = await db.auth.updateUser({ password });
+      if (!e) {
+        setRecovering(false);
+        return '';
+      }
+      if (e.code === 'same_password') return 'That’s your current password. Choose a new one.';
+      if (e.code === 'weak_password') return 'Choose a longer password, with letters and numbers.';
+      if (e.status === 401 || e.code === 'session_not_found') return 'This reset link has run out. Send yourself a new one.';
+      return 'Couldn’t save the password. Check your connection and try again.';
     },
   };
 }

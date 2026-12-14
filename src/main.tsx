@@ -6,6 +6,7 @@ import { Toaster } from './components/UI';
 import ClientApp from './client/App';
 import MyBookings from './owner/MyBookings';
 import { inject } from '@vercel/analytics';
+import { resetLink } from './lib/remote';
 
 // Vercel Web Analytics: cookieless page counts, on the live Vercel site only (not the Claude preview or local tests).
 // Rose's own pages are left out, and the part after # is dropped so booking codes never leave the phone.
@@ -44,7 +45,8 @@ function useSheet(side: 'client' | 'dash') {
 function App() {
   const hash = useHash();
   const dash = hash === 'dashboard' || hash === `dashboard-${BIZ.slug}`;
-  const mine = hash === 'mine' || hash.startsWith('mine-');
+  // A password-reset link shows Rose's page while the database client reads the link.
+  const mine = hash === 'mine' || hash.startsWith('mine-') || (resetLink === 'recovery' && (hash === '' || hash.startsWith('access_token')));
   useSheet(dash ? 'dash' : 'client');
   useLayoutEffect(() => {
     window.scrollTo(0, 0);

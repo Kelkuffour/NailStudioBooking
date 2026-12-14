@@ -43,7 +43,7 @@ export default function MyBookings() {
     document.title = 'My bookings · Nails Voyage';
   }, []);
   if (o.mode === 'live' && o.session === undefined) return <Shell><p className="mine-quiet">Loading…</p></Shell>;
-  if (o.mode === 'live' && !o.session) return <SignIn o={o} />;
+  if (o.mode === 'live' && (!o.session || o.recovering)) return <SignIn o={o} />;
   if (!o.linked)
     return (
       <Shell o={o}>
@@ -96,60 +96,116 @@ const SignInIcon = ({ d, size = 18 }: { d: ReactNode; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
 );
 
+const ICON = {
+  mail: <><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></>,
+  lock: <><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></>,
+  alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></>,
+  arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  back: <path d="M15 6l-6 6 6 6" />,
+};
+
+type SignInView = 'signin' | 'forgot' | 'sent' | 'new';
+const LINK_EXPIRED = 'That reset link has expired or was already used. Send yourself a new one.';
+
+// Rose's sign-in, with the password reset: ask for a link, check your email, then set a new password.
 function SignIn({ o }: { o: OwnerData }) {
+  const [view, setView] = useState<SignInView>(o.recovering ? 'new' : o.resetExpired ? 'forgot' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) return setMsg('Enter your email and password.');
-    setBusy(true);
-    setMsg(await o.signIn(email, password));
-    setBusy(false);
+  const [msg, setMsg] = useState(o.resetExpired ? LINK_EXPIRED : '');
+  useEffect(() => {
+    if (o.recovering) setView('new');
+  }, [o.recovering]);
+  const go = (v: SignInView) => {
+    setView(v);
+    setMsg('');
+    setPassword('');
+    setShow(false);
   };
-  const bad = msg ? ' bad' : '';
+  const run = async (check: string, act: () => Promise<string>, next?: SignInView) => {
+    if (check) return setMsg(check);
+    setBusy(true);
+    const m = await act();
+    setBusy(false);
+    setMsg(m);
+    if (!m && next) setView(next);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (view === 'signin') run(!email.trim() || !password ? 'Enter your email and password.' : '', () => o.signIn(email, password));
+    if (view === 'forgot') run(/^\S+@\S+\.\S+$/.test(email.trim()) ? '' : 'Enter the email you sign in with.', () => o.sendReset(email), 'sent');
+    if (view === 'new') run(password.length < 8 ? 'Use at least 8 characters.' : '', () => o.setPassword(password));
+  };
+  const bad = msg && msg !== LINK_EXPIRED ? ' bad' : ''; // an expired link is not the field's fault
+  const described = { 'aria-invalid': !!bad, 'aria-describedby': msg ? 'signin-error' : undefined };
+  const emailField = (
+    <label className="signin-field">
+      <span>Email</span>
+      <span className={`signin-box${bad}`}>
+        <SignInIcon d={ICON.mail} />
+        <input type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" value={email} {...described}
+          onChange={(e) => { setEmail(e.target.value); setMsg(''); }} />
+      </span>
+    </label>
+  );
+  const passwordField = (label: string, auto: string, placeholder: string) => (
+    <label className="signin-field">
+      <span>{label}</span>
+      <span className={`signin-box${bad}`}>
+        <SignInIcon d={ICON.lock} />
+        <input type={show ? 'text' : 'password'} autoComplete={auto} placeholder={placeholder} value={password} {...described}
+          onChange={(e) => { setPassword(e.target.value); setMsg(''); }} />
+        <button type="button" className="signin-show" aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>
+          {show ? 'Hide' : 'Show'}
+        </button>
+      </span>
+    </label>
+  );
+  const head = {
+    signin: ['Welcome back', 'Sign in to see your requests and bookings.'],
+    forgot: ['Reset your password', 'Enter your email and we’ll send you a link to choose a new password.'],
+    sent: ['Check your email', `If ${email.trim()} is your sign-in email, a reset link is on its way. Open it on this phone.`],
+    new: ['Choose a new password', 'Use at least 8 characters. You’ll stay signed in on this phone.'],
+  }[view];
+  const button = { signin: ['Sign in', 'Signing in…'], forgot: ['Send reset link', 'Sending…'], new: ['Save password', 'Saving…'], sent: ['', ''] }[view];
   return (
     <div className="signin">
       <div className="signin-top">
-        <a className="signin-back" href="#"><SignInIcon size={16} d={<path d="M15 6l-6 6 6 6" />} />Booking page</a>
+        <a className="signin-back" href="#"><SignInIcon size={16} d={ICON.back} />Booking page</a>
       </div>
       <main className="signin-main">
         <p className="signin-brand">Nails Voyage</p>
         <form className="signin-card" onSubmit={submit} noValidate>
-          <h1>Welcome back</h1>
-          <p className="signin-sub">Sign in to see your requests and bookings.</p>
+          {view === 'sent' ? <span className="signin-badge"><SignInIcon size={22} d={ICON.mail} /></span> : null}
+          <h1>{head[0]}</h1>
+          <p className="signin-sub">{head[1]}</p>
           {msg ? (
             <p className="signin-error" role="alert" id="signin-error">
-              <SignInIcon d={<><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></>} />
+              <SignInIcon d={ICON.alert} />
               <span>{msg}</span>
             </p>
           ) : null}
-          <label className="signin-field">
-            <span>Email</span>
-            <span className={`signin-box${bad}`}>
-              <SignInIcon d={<><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></>} />
-              <input type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" value={email}
-                aria-invalid={!!msg} aria-describedby={msg ? 'signin-error' : undefined}
-                onChange={(e) => { setEmail(e.target.value); setMsg(''); }} />
-            </span>
-          </label>
-          <label className="signin-field">
-            <span>Password</span>
-            <span className={`signin-box${bad}`}>
-              <SignInIcon d={<><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></>} />
-              <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" value={password}
-                aria-invalid={!!msg} aria-describedby={msg ? 'signin-error' : undefined}
-                onChange={(e) => { setPassword(e.target.value); setMsg(''); }} />
-              <button type="button" className="signin-show" aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>
-                {show ? 'Hide' : 'Show'}
-              </button>
-            </span>
-          </label>
-          <button className="signin-btn" disabled={busy}>
-            {busy ? 'Signing in…' : <>Sign in <SignInIcon d={<path d="M5 12h14m-6-6 6 6-6 6" />} /></>}
-          </button>
+          {view === 'signin' || view === 'forgot' ? emailField : null}
+          {view === 'signin' ? passwordField('Password', 'current-password', 'Your password') : null}
+          {view === 'new' ? passwordField('New password', 'new-password', 'At least 8 characters') : null}
+          {view === 'signin' ? (
+            <div className="signin-row"><button type="button" className="signin-link" onClick={() => go('forgot')}>Forgot password?</button></div>
+          ) : null}
+          {view === 'sent' ? (
+            <>
+              <p className="signin-hint">No email after a few minutes? Check your spam folder, or send it again.</p>
+              <button type="button" className="signin-btn" onClick={() => go('signin')}>Back to sign in</button>
+              <button type="button" className="signin-link signin-again" onClick={() => go('forgot')}>Send it again</button>
+            </>
+          ) : (
+            <button className="signin-btn" disabled={busy}>
+              {busy ? button[1] : <>{button[0]} <SignInIcon d={ICON.arrow} /></>}
+            </button>
+          )}
+          {view === 'forgot' ? <button type="button" className="signin-link signin-again" onClick={() => go('signin')}>Back to sign in</button> : null}
+          {view === 'new' ? <button type="button" className="signin-link signin-again" onClick={() => o.signOut().then(() => go('signin'))}>Cancel</button> : null}
         </form>
         <p className="signin-foot">For Rose only. Clients book from the booking page.</p>
       </main>
