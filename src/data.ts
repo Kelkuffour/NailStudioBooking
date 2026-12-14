@@ -66,7 +66,7 @@ export const BUSINESSES: Business[] = [
     tradeLabel: 'Nail studio',
     tagline: 'Luxury nails, by appointment.',
     area: 'Accra',
-    phone: '',
+    phone: '233260186832', // Rose's WhatsApp
     brand: '#B5135F',
     autoConfirm: false,
     sample: true,
