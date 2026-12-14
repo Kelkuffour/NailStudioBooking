@@ -10,7 +10,7 @@ import shot4 from './nails/work-4.webp'
 import shot5 from './nails/work-5.webp'
 import { BUSINESSES, type Booking } from '../data'
 import { useStore, getState, getBusiness, isTaken, refreshBusy, loadTickets, requestBooking, cancelTicket, joinWait } from '../lib/store'
-import { why } from '../lib/remote'
+import { why, unreachable } from '../lib/remote'
 import { formatPhone, nationalDigits } from '../lib/phone'
 import { photos, heroPhoto, workPhotos, film, type PhotoName } from './photos'
 import JellyRadio from './components/JellyRadio'
@@ -227,6 +227,7 @@ export default function App({start=''}:{start?:string}) {
   useEffect(()=>{loadTickets([...new Set([...myCodes,...(start.startsWith('t-')?[start.slice(2)]:[])])]).catch(()=>{})},[])
   const [modal,setModal]=useState<'wait'|'cancel'|'chat'|'policies'|null>(null)
   const [notice,setNotice]=useState('')
+  const [fallback,setFallback]=useState('') // a WhatsApp message with the booking, when the request couldn't be sent
   const store=useStore()
   const biz=getBusiness(SLUG,store)!
   const mine=store.bookings.filter(b=>b.biz===SLUG)
@@ -464,13 +465,20 @@ export default function App({start=''}:{start?:string}) {
           e.preventDefault()
           if(!check(agreed))return
           if(sending)return
-          setSending(true)
+          setSending(true);setFallback('')
           try{await refreshBusy(true)}catch{} // someone else may have just taken this time
           if(!available(day,time)){setSending(false);go('time');setTime(null);setNotice('That time is no longer available. Please choose another.');return}
           const begin=stamp(days[day],time)
           let made
           try{made=await requestBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:toIntl(phone),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[...(hasShape(selection.service)?[shapes[selection.shape]+' shape']:[]),...selection.extras.map(i=>extraName(selection,i))].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras,qty:selection.qty}})}
-          catch(e){setSending(false);const m=why(e);if(m==='slot_taken'){go('time');setTime(null);setNotice('That time is no longer available. Please choose another.')}else setNotice(m);return}
+          catch(e){setSending(false);const m=why(e);if(m==='slot_taken'){go('time');setTime(null);setNotice('That time is no longer available. Please choose another.')}
+            else if(unreachable(e)&&biz.phone){
+              // Don't lose the client: hand the whole request to Rose on WhatsApp instead.
+              const svc=services[selection.service]
+              const what=[['Toes','Removal'].includes(svc.group)?svc.name:`${svc.name} ${svc.group}`,...(hasShape(selection.service)?[shapes[selection.shape]+' shape']:[]),...selection.extras.map(i=>extraName(selection,i))].join(', ')
+              setFallback(`https://wa.me/${biz.phone.replace(/\D/g,'')}?text=${encodeURIComponent(`Hi Rose, I’d like to book ${what} on ${date(days[day])} at ${clock(time)} (${money(total(selection))}). Name: ${name.trim()}. Phone: ${phone.trim()}.`)}`)
+              setNotice('We couldn’t send your request just now. Send it to Rose on WhatsApp instead, with your details filled in, and she’ll confirm there.')
+            }else setNotice(m);return}
           setSending(false)
           keepDetails()
           setMyCodes(list=>{const next=[...list,made.code];writeJSON(MINE,next);return next})
@@ -479,7 +487,7 @@ export default function App({start=''}:{start?:string}) {
           <h2>Your details</h2>{fields}<h2 className="mt-2">Studio policies</h2>
           <div className="policy">{policies.map(([title,text])=><details key={title}><summary>{title}</summary><p>{text}</p></details>)}</div>
           <label className="check"><input id="f-policy" type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(e.target.checked)setErrors(x=>({...x,policy:''}))}} aria-invalid={!!errors.policy} aria-describedby={errors.policy?'e-policy':undefined}/>I've read the policies</label>{errors.policy&&<span id="e-policy" className="field-error">{errors.policy}</span>}
-          <button className="btn primary" type="submit" disabled={sending} aria-busy={sending}>{sending?'Sending…':<>Send request <Icon name="arrow"/></>}</button><p className="muted text-center">Prototype only. No payment is taken.</p>
+          <button className="btn primary" type="submit" disabled={sending} aria-busy={sending}>{sending?'Sending…':<>Send request <Icon name="arrow"/></>}</button><p className="muted text-center">No payment is taken now.</p>
         </form>
         </div>
       </>}
@@ -492,7 +500,7 @@ export default function App({start=''}:{start?:string}) {
         </ol></section>}
         {sent.status!=='Cancelled'&&<><div className="chips mt-4"><button className="btn outline" onClick={()=>calendar(sent)}>Add to calendar</button><button className="btn outline" onClick={()=>setModal('chat')}><Icon name="chat"/>Message on WhatsApp</button></div><button className="quiet underline mt-2" onClick={()=>setModal('cancel')}>Cancel booking</button></>}
       </>}
-      {notice&&<p className="notice" role="status">{notice}</p>}
+      {notice&&<div className="notice" role="status"><p>{notice}</p>{fallback&&notice.startsWith('We couldn’t send')&&<a className="btn primary notice-wa" href={fallback} target="_blank" rel="noreferrer">Send it on WhatsApp <Icon name="up"/></a>}</div>}
     </main>}
     {draft&&<Dialog title="Customize your set" sheet sub={<><b>{['Toes','Removal'].includes(services[draft.service].group)?services[draft.service].name:`${services[draft.service].name} ${services[draft.service].group}`}</b> · {length(services[draft.service].min)} · {money(services[draft.service].price)}</>} close={()=>{setDraft(null);setDraftLook(null)}}>
       <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}

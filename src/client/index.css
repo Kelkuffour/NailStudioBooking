@@ -141,6 +141,7 @@
   .summary dt { color:var(--muted); }
   .summary dd { text-align:right; font-weight:600; overflow-wrap:anywhere; }
   .notice { background:var(--wash); padding:14px 17px; border-radius:16px; margin-block:14px 21px; }
+  .notice-wa { margin-top:12px; width:100%; }
   .form { display:grid; gap:14px; }
   .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .fields label { display:grid; gap:5px; font-weight:600; }

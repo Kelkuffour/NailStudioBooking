@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
 import { prettyPhone, waLink } from '../lib/time';
-import { remoteProblem } from '../lib/remote';
+import { remoteProblem, remoteWarning } from '../lib/remote';
 import { useOwner, type OwnerData } from './useOwner';
 import Insights from './Insights';
 import { priceOf, searchClients, type ClientHit } from './summarise';
@@ -76,6 +76,7 @@ function Shell({ o, children, tabs, top }: { o?: OwnerData; children: ReactNode;
       </header>
       {top}
       {remoteProblem ? <p className="mine-error" role="alert">Not connected to the database: {remoteProblem} Bookings below are samples.</p> : null}
+      {remoteWarning ? <p className="mine-error" role="alert">{remoteWarning}</p> : null}
       {o?.mode === 'demo' ? <p className="mine-demo">Demo with sample bookings. Real requests show here once the database is connected.</p> : null}
       <main className="mine-body">{children}</main>
       {tabs}
@@ -390,6 +391,9 @@ function SignIn({ o }: { o: OwnerData }) {
           {view === 'sent' ? <span className="signin-badge"><SignInIcon size={22} d={ICON.mail} /></span> : null}
           <h1>{head[0]}</h1>
           <p className="signin-sub">{head[1]}</p>
+          {remoteWarning ? (
+            <p className="signin-error" role="alert"><SignInIcon d={ICON.alert} /><span>{remoteWarning}</span></p>
+          ) : null}
           {msg ? (
             <p className="signin-error" role="alert" id="signin-error">
               <SignInIcon d={ICON.alert} />

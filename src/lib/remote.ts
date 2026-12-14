@@ -8,12 +8,14 @@ declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_KEY__: string;
 
 // Forgive the usual slips when pasting the address into Vercel: spaces, quotes, a missing https://,
-// or a path copied along with it. Only the project's own address is kept.
-function projectUrl(raw: string) {
+// a path copied along with it, or the dashboard's link to the project instead of the project's address.
+export function projectUrl(raw: string) {
   let u = raw.trim().replace(/^["']|["']$/g, '');
   if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
   try {
-    return new URL(u).origin;
+    const url = new URL(u);
+    const ref = /(^|\.)supabase\.com$/i.test(url.hostname) && url.pathname.match(/\/project\/([a-z0-9]{20})(\/|$)/i)?.[1];
+    return ref ? `https://${ref.toLowerCase()}.supabase.co` : url.origin;
   } catch {
     return '';
   }
@@ -33,9 +35,21 @@ function connect(): { client: SupabaseClient | null; problem: string } {
   }
 }
 const link = connect();
+const host = link.client ? new URL(projectUrl(__SUPABASE_URL__)).hostname : '';
 export const remote: SupabaseClient | null = link.client;
 /** Set when the build was given database settings that could not be used: the site falls back to demo mode. */
 export const remoteProblem = link.problem;
+/** Set when SUPABASE_URL isn't a Supabase project address (https://<ref>.supabase.co): requests will likely fail. */
+export const remoteWarning = host && !/^[a-z0-9]{20}\.supabase\.co$/.test(host)
+  ? `SUPABASE_URL in Vercel points to ${host}, which isn’t a Supabase project address. Copy the Project URL from Supabase (Project Settings → Data API), save it in Vercel, then redeploy.`
+  : '';
+
+/** The request never got an answer, or the database answered with a server error. */
+export function unreachable(err: unknown) {
+  const e = err as { message?: string; status?: number; code?: string };
+  const m = String(e?.message || err || '');
+  return /fetch|network|Failed|Load failed/i.test(m) || (typeof e?.status === 'number' && e.status >= 500) || /^5\d\d$/.test(String(e?.code || ''));
+}
 
 // The database spells two values differently from the app.
 export const toDbStatus = (s: Booking['status']) => (s === 'noshow' ? 'no_show' : s);
@@ -101,6 +115,6 @@ export function why(err: unknown): string {
   if (m.includes('phone_invalid')) return 'Enter a Ghana number, like 024 555 1234.';
   if (m.includes('name_required')) return 'Enter your name so Rose knows who is coming.';
   if (m.includes('too_many_waits')) return 'This number is already on the waitlist for 5 days.';
-  if (/fetch|network|Failed/i.test(m)) return 'No connection. Check your internet and try again.';
+  if (unreachable(err)) return 'We couldn’t reach the booking system. Please try again in a moment, or message Rose on WhatsApp.';
   return 'Something went wrong. Please try again.';
 }
