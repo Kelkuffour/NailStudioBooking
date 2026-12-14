@@ -40,6 +40,7 @@ const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?
 const shapePhotos = new Set(['Square','Round','Stiletto'])
 const shapeOutline = ['M7 31V9q0-2 2-2h6q2 0 2 2v22','M7 31V12a5 5 0 0 1 10 0v19','M7 31V12l2.5-7h5L17 12v19','M7 31V14Q7 7 12 3q5 4 5 11v17','M7 31V16L12 2l5 14v15']
 const Outline = ({i,size}:{i:number;size:number})=><svg aria-hidden="true" width={size} height={size*4/3} viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth={size>40?1.1:1.6} strokeLinejoin="round"><path d={shapeOutline[i]}/></svg>
+const MAP = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Accents and Arts, Bubuashie, Accra')
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
 const policies = [['Transport',TRANSPORT]] // the studio's only policy for now
 const work = ['Soft French','Pink blooms','Chocolate detail','Lavender chrome','Glazed tips','Cherry gloss']
@@ -354,7 +355,8 @@ export default function App({start=''}:{start?:string}) {
         <div className="welcome-copy">
         <p className="welcome-eyebrow">Mobile nail service</p>
         <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
-        <p className="welcome-place"><span aria-hidden="true"/>Bubuashie, Accents and Arts<span aria-hidden="true"/></p>
+        <p className="welcome-place"><span aria-hidden="true"/>Across Accra<span aria-hidden="true"/></p>
+        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now <Icon name="arrow"/></button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
         <button className="welcome-discover" onClick={()=>{setIntro0(false);toSection('work')}}>Discover<span aria-hidden="true"/></button>
@@ -380,7 +382,7 @@ export default function App({start=''}:{start?:string}) {
           <div className="tab-row" data-left={edge.left||undefined} data-right={edge.right||undefined}>
           <div ref={tabs} onScroll={edges} className="service-switch">
                 <JellyRadio items={groups} value={group} ariaLabel="Service category" size="md" gap={8} radius={18} swell={0.14} barge={4} shrink={0.04}
-                  chipColor="#ebd8d9" activeColor="#612b40" textColor="#612b40" activeTextColor="#f5ece6"
+                  chipColor="#ebe2f7" activeColor="#d6336f" textColor="#4b2a6e" activeTextColor="#ffffff"
                   onChange={(item,i)=>{setGroup(item);tabs.current?.querySelectorAll<HTMLElement>('.jelly-radio__chip')[i]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}/>
               </div>
           </div>
@@ -407,7 +409,7 @@ export default function App({start=''}:{start?:string}) {
           <li><span className="how-n" aria-hidden="true">3</span><div><strong>She comes to you</strong><span>Rose comes to your place in Accra.</span></div></li>
         </ol>
         <div className="how-end">
-          <p className="how-note"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M6 17v2M18 17v2M4 13l2-5a2 2 0 0 1 1.9-1.4h8.2A2 2 0 0 1 18 8l2 5v4H4z"/></svg><span>Transport is added at the round-trip Uber fare from Bubuashie, Accents and Arts.</span></p>
+          <p className="how-note"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M6 17v2M18 17v2M4 13l2-5a2 2 0 0 1 1.9-1.4h8.2A2 2 0 0 1 18 8l2 5v4H4z"/></svg><span>Transport is added at the round-trip Uber fare from <a className="how-map" href={MAP} target="_blank" rel="noreferrer">Bubuashie, Accents and Arts</a>.</span></p>
           <div className="how-actions">
             <button className="btn primary" onClick={()=>go('studio')}>Book an appointment <Icon name="arrow"/></button>
             {biz.phone&&<a className="btn how-ask" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hi Rose, I have a question about booking.')}`} target="_blank" rel="noreferrer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> Ask Rose a question</a>}
@@ -428,6 +430,7 @@ export default function App({start=''}:{start?:string}) {
             <section><h3>Contact</h3><ul>
               {biz.phone&&<li><a className="foot-link foot-wa" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> WhatsApp Rose</a></li>}
               <li className="foot-plain">Based in Bubuashie, Accra</li>
+              <li><a className="foot-link foot-map" href={MAP} target="_blank" rel="noreferrer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> See on map</a></li>
             </ul></section>
           </nav>
         </div>

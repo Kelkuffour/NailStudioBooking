@@ -67,7 +67,7 @@ const client = page({
   title: 'Nails Voyage · Book your nails in Accra',
   head: [
     `<meta name="description" content="${DESCRIPTION}">`,
-    ...icons('/', '#f5ece6'),
+    ...icons('/', '#f6f2fb'),
     `<link rel="canonical" href="${SITE}/">`,
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Nails Voyage">',
@@ -102,7 +102,7 @@ mkdirSync('dist/admin', { recursive: true });
 cpSync('public', 'dist', { recursive: true });
 writeFileSync('dist/index.html', client);
 writeFileSync('dist/admin/index.html', admin);
-writeFileSync('dist/manifest.webmanifest', manifest('Nails Voyage', 'Nails Voyage', '/', '#f5ece6'));
+writeFileSync('dist/manifest.webmanifest', manifest('Nails Voyage', 'Nails Voyage', '/', '#f6f2fb'));
 writeFileSync('dist/admin/manifest.webmanifest', manifest('Nails Voyage admin', 'NV Admin', '/admin/', '#612b40'));
 const kb = (s) => (s.length / 1024).toFixed(0) + ' KB';
 console.log('built', 'client', kb(client), '· admin', kb(admin));
