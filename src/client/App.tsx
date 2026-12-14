@@ -149,44 +149,17 @@ function BookingHeader({step,backLabel,onBack}:{step:number;backLabel:string;onB
     </ol>
   </>
 }
-const weekdays = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
-const monthStart = (value:number, offset=0) => {
-  const day = new Date(value)
-  return Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+offset,1)
-}
-function DateCalendar({days,free,selected,onSelect}:{days:number[];free:boolean[];selected:number;onSelect:(i:number)=>void}) {
-  const [month,setMonth]=useState(()=>monthStart(days[selected]))
-  const previous=monthStart(month,-1)
-  const next=monthStart(month,1)
-  const offset=(new Date(month).getUTCDay()+6)%7
-  const count=(next-month)/86400000
-  const monthName=date(month,{month:'long',year:'numeric'})
-  return <div className="date-calendar">
-    <div className="calendar-header">
-      <h2>Choose a date</h2>
-      <p className="muted">Appointments open up to 14 days ahead.</p>
-    </div>
-    <div className="calendar-month">
-      <button type="button" className="icon" aria-label="Previous month" aria-disabled={month<=monthStart(days[0])} onClick={()=>{if(month>monthStart(days[0]))setMonth(previous)}}><Icon name="back" size={16}/></button>
-      <h3 aria-live="polite">{monthName}</h3>
-      <button type="button" className="icon" aria-label="Next month" aria-disabled={next>days[days.length-1]} onClick={()=>{if(next<=days[days.length-1])setMonth(next)}}><Icon name="arrow" size={16}/></button>
-    </div>
-    <table className="calendar-grid" aria-label={monthName}>
-      <thead><tr>{weekdays.map(text=><th scope="col" key={text}><span aria-hidden="true">{text.slice(0,3)}</span><span className="sr-only">{text}</span></th>)}</tr></thead>
-      <tbody>{Array.from({length:Math.ceil((offset+count)/7)},(_,week)=><tr key={week}>
-        {Array.from({length:7},(_,weekday)=>{
-          const number=week*7+weekday-offset+1
-          if(number<1||number>count)return <td key={weekday}/>
-          const value=month+(number-1)*86400000
-          const index=days.indexOf(value)
-          return <td key={weekday}>{index<0?<span className="calendar-outside">{number}<span className="sr-only">, outside booking window</span></span>:
-            <button type="button" className={`calendar-day ${free[index]?'':'calendar-booked'}`} aria-pressed={index===selected} aria-label={`${date(value)}, ${free[index]?'times available':'fully booked, waitlist available'}`} onClick={()=>onSelect(index)}>
-              <span>{number}</span>{free[index]&&<i className="dot" aria-hidden="true"/>}
-            </button>}</td>
-        })}
-      </tr>)}</tbody>
-    </table>
-    <div className="calendar-legend"><span><i className="dot" aria-hidden="true"/>Available</span><span><i className="booked-key" aria-hidden="true"/>Fully booked</span></div>
+// The bookable window as one row of days: only days that can be picked, each with how many times are free.
+function DateStrip({days,counts,selected,onSelect}:{days:number[];counts:number[];selected:number;onSelect:(i:number)=>void}) {
+  const row=useRef<HTMLDivElement>(null)
+  useEffect(()=>{const r=row.current,b=r?.children[selected] as HTMLElement|undefined;if(r&&b&&r.scrollWidth>r.clientWidth)r.scrollLeft=b.offsetLeft-r.offsetLeft-(r.clientWidth-b.offsetWidth)/2},[])
+  const first=date(days[0],{month:'long'}),last=date(days[days.length-1],{month:'long'})
+  return <div className="date-strip">
+    <div className="strip-head"><h2>{first===last?first:`${first} – ${last}`}</h2><p>Bookable up to 14 days ahead</p></div>
+    <div className="strip-days" ref={row} role="group" aria-label="Dates">{days.map((value,i)=>
+      <button type="button" key={value} className={`calendar-day ${counts[i]?'':'calendar-booked'}`} aria-pressed={i===selected} aria-label={`${date(value)}, ${counts[i]?`${counts[i]} ${counts[i]===1?'time':'times'} free`:'fully booked, waitlist available'}`} onClick={()=>onSelect(i)}>
+        <small>{date(value,{weekday:'short'})}</small><b>{new Date(value).getUTCDate()}</b><em>{counts[i]?`${counts[i]} ${counts[i]===1?'time':'times'}`:'Full'}</em>
+      </button>)}</div>
   </div>
 }
 // A booking from the store, in the shape these screens use.
@@ -328,7 +301,8 @@ export default function App({start=''}:{start?:string}) {
     const hours=biz.hours[new Date(days[d]).getUTCDay()]
     return !!hours&&t>=hours[0]&&t+services[service].min<=hours[1]&&start>Date.now()&&!isTaken(start,end)
   }
-  const free=days.map((_,d)=>periods.some(([,slots])=>slots.some(t=>available(d,t))))
+  const counts=days.map((_,d)=>periods.reduce((n,[,slots])=>n+slots.filter(t=>available(d,t)).length,0))
+  const free=counts.map(n=>n>0)
   const chooseOptions=(options:Selection)=>{
     if(!customized||options.service!==selection.service||time===null||!available(day,time,options.service)){
       const nextDay=days.findIndex((_,index)=>periods.some(([,slots])=>slots.some(slot=>available(index,slot,options.service))))
@@ -458,12 +432,12 @@ export default function App({start=''}:{start?:string}) {
       {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>} */}
       {page==='time'&&<>
         <BookingHeader step={1} backLabel="Services" onBack={()=>go('studio')}/>
-        {intro(<>Pick a <em>time</em></>,'Choose a date and time that work for you. All times are local to Accra.')}
-        <section className="booking-panel time-panel calendar-panel">
-          <DateCalendar days={days} free={free} selected={day} onSelect={i=>{if(day!==i){setDay(i);setTime(null);setNotice('')}}}/>
+        {intro(<>Pick a <em>time</em></>)}
+        <section className="time-panel calendar-panel">
+          <DateStrip days={days} counts={counts} selected={day} onSelect={i=>{if(day!==i){setDay(i);setTime(null);setNotice('')}}}/>
           <div className="time-results">
             <h3 className="selected-date" aria-live="polite">{date(days[day])}</h3>
-            {free[day]?periods.map(([title,slots])=>{const open=slots.filter(t=>available(day,t));return open.length>0&&<section key={title} className="time-period"><h4 className="mb-2 font-semibold">{title}</h4><div className="chips">{open.map(t=><button className="chip" key={t} aria-pressed={time===t} onClick={()=>setTime(t)}>{clock(t)}</button>)}</div></section>}):<div className="pt-3"><p className="muted">No times are available on this day.</p><button className="btn outline mt-3" onClick={()=>setModal('wait')}>Join the waitlist</button></div>}
+            {free[day]?periods.map(([title,slots])=>{const open=slots.filter(t=>available(day,t));return open.length>0&&<section key={title} className="time-period"><h4>{title}</h4><div className="slot-grid">{open.map(t=><button className="chip" key={t} aria-pressed={time===t} onClick={()=>setTime(t)}>{clock(t)}</button>)}</div></section>}):<div className="pt-3"><p className="muted">No times are available on this day.</p><button className="btn outline mt-3" onClick={()=>setModal('wait')}>Join the waitlist</button></div>}
           </div>
         </section>
         <div className="dock"><div><section><strong>{label(selection.service)}</strong><p className="muted" aria-live="polite">{time!==null&&available(day,time)?`${date(days[day],{weekday:'short',day:'numeric',month:'short'})}, ${clock(time)}`:'Pick a time to continue'} · {money(total(selection))}</p></section><button className="btn primary" disabled={time===null||!available(day,time)} onClick={()=>go('review')}>Continue <Icon name="arrow"/></button></div></div>
