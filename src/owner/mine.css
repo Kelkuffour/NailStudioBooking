@@ -77,6 +77,11 @@
 .mine-form, .mine-signin { border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:14px; margin-top:12px; }
 .mine-form label, .mine-signin label { display:grid; gap:6px; font-size:14px; font-weight:500; }
 .mine-form input:not([type=checkbox]), .mine-form select, .mine-signin input { min-height:46px; font:inherit; font-size:16px; border:1px solid #d5d9de; border-radius:10px; padding:8px 12px; background:#fff; color:var(--ink); width:100%; }
+/* iPhone Safari gives date fields a fixed native width that ignores width:100%; reset it so every field lines up. */
+.mine-form label > *, .mine-signin label > *, .mine-row > * { min-width:0; }
+.mine-form input[type=date] { -webkit-appearance:none; appearance:none; display:block; min-width:0; max-width:100%; text-align:left; }
+.mine-form input[type=date]::-webkit-date-and-time-value { text-align:left; margin:0; }
+.mine-form select { max-width:100%; }
 .mine-form input:focus, .mine-form select:focus, .mine-signin input:focus { border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft); }
 .mine-check { display:flex !important; align-items:center; gap:10px !important; min-height:44px; }
 .mine-check input { width:20px; height:20px; accent-color:var(--accent); }
