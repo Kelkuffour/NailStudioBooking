@@ -258,15 +258,13 @@ export default function App({start=''}:{start?:string}) {
   const toMenu=(smooth=false)=>{menuHeading.current?.scrollIntoView({behavior:smooth?'smooth':'auto'});menuHeading.current?.focus({preventScroll:true})}
   useEffect(()=>{if(page==='studio')requestAnimationFrame(()=>toMenu())},[]) // opened at #book
   // Scroll depth on the one page: the welcome photo moves at about half the scroll speed while the name
-  // drifts up and fades; the recent sets move at different speeds for as long as they are on screen.
+  // drifts up and fades.
   const onHome=page==='welcome'||page==='studio'
   useEffect(()=>{
     if(!onHome||matchMedia('(prefers-reduced-motion: reduce)').matches)return
     const pic=document.querySelector<HTMLElement>('.welcome-hero .hero picture')
     const copy=document.querySelector<HTMLElement>('.welcome-copy')
     const hero=document.querySelector<HTMLElement>('.welcome-hero')
-    const rail=document.querySelector<HTMLElement>('.work-rail')
-    const items=[...document.querySelectorAll<HTMLElement>('.work-rail li')]
     let queued=false
     const update=()=>{
       queued=false
@@ -280,21 +278,20 @@ export default function App({start=''}:{start?:string}) {
           copy.style.opacity=(1-t).toFixed(3);copy.style.transform=`translate3d(0,${(-t*60).toFixed(1)}px,0)`
         }
       }
-      if(rail&&items.length){
-        const r=rail.getBoundingClientRect()
-        if(r.bottom>0&&r.top<vh){
-          // Distance of the row from the middle of the screen, both ways: the photos trail below the middle,
-          // line up at it, and run ahead above it. Capped so they never reach the heading or the next section.
-          const d=Math.min(Math.max(r.top+r.height/2-vh/2,-vh/2),vh/2)
-          // A row of four from 900px: neighbours move opposite ways. Below that, two columns that each move as one.
-          const speeds=matchMedia('(min-width: 900px)').matches?[-.1,.2,-.14,.16]:[-.08,-.08,.14,.14]
-          items.forEach((li,i)=>{li.style.transform=`translate3d(0,${(d*speeds[i]).toFixed(1)}px,0)`})
-        }
-      }
     }
     const on=()=>{if(!queued){queued=true;requestAnimationFrame(update)}}
     window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);update()
-    return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);for(const el of [pic,copy,...items])if(el){el.style.transform='';el.style.opacity=''}}
+    return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);for(const el of [pic,copy])if(el){el.style.transform='';el.style.opacity=''}}
+  },[onHome])
+  // Recent sets: each photo uncovers from the bottom, one after another, the first time the row comes into view.
+  useEffect(()=>{
+    const rail=document.querySelector<HTMLElement>('.work-rail')
+    if(!onHome||!rail||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return
+    if(rail.getBoundingClientRect().top<window.innerHeight*.85)return // already in view: no reveal
+    rail.classList.add('reveal')
+    const io=new IntersectionObserver(([e])=>{if(e.isIntersecting){rail.classList.add('in');io.disconnect()}},{rootMargin:'0px 0px -15% 0px'})
+    io.observe(rail)
+    return()=>{io.disconnect();rail.classList.remove('reveal','in')}
   },[onHome])
   // Back and Forward (and a typed address): show the page the address names. Time and review need a
   // service chosen first; without one they fall back a step.

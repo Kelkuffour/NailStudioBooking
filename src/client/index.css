@@ -505,9 +505,9 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .site-nav :focus-visible { outline:2px solid #f5ece6; outline-offset:3px; }
 /* Scroll depth: the moving parts get their own layer */
 .welcome-hero .hero picture { position:absolute; inset:0; will-change:transform; }
-.welcome-copy, .work-rail li { will-change:transform; }
+.welcome-copy { will-change:transform; }
 /* Recent sets. Phones and tablets: two columns of two, the right column set lower. From 900px: one row
-   of four, the second and fourth set lower. Each column keeps its own scroll speed, so nothing overlaps. */
+   of four, the second and fourth set lower. */
 .work-rail { --drop:clamp(36px,6vw,64px); grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto auto; grid-auto-flow:column; aspect-ratio:auto; align-items:start; gap:clamp(8px,1.5vw,16px); padding-bottom:var(--drop); }
 .work-a { grid-row:auto; }
 .work-rail li { aspect-ratio:3/4; height:auto; }
@@ -518,9 +518,17 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
   .work-c { top:0; }
   .work-b,.work-d { top:var(--drop); }
 }
-/* Room for the photos' scroll movement above and below the row */
-.home-work { padding-bottom:clamp(140px,14vw,190px); }
-.work-rail { margin-top:clamp(84px,9vw,104px); }
+.home-work { padding-bottom:clamp(96px,10vw,140px); }
+.work-rail { margin-top:clamp(56px,7vw,88px); }
+/* Reveal once: each photo uncovers from the bottom, one after another, and settles from a slight zoom. */
+.work-rail figure { overflow:hidden; }
+.work-rail.reveal figure { clip-path:inset(100% 0 0 0); transition:clip-path 1s cubic-bezier(.65,0,.25,1); }
+.work-rail.reveal img { transform:scale(1.14); transition:transform 1.4s cubic-bezier(.2,.7,.2,1); }
+.work-rail.reveal.in figure { clip-path:inset(0); }
+.work-rail.reveal.in img { transform:none; }
+.work-rail.reveal li:nth-child(2) :is(figure,img) { transition-delay:.14s; }
+.work-rail.reveal li:nth-child(3) :is(figure,img) { transition-delay:.28s; }
+.work-rail.reveal li:nth-child(4) :is(figure,img) { transition-delay:.42s; }
 /* Menu categories: JellyRadio chips inside the swipe row (the arrows and swipe still work) */
 .home-menu .service-switch { display:block; padding:0; scroll-snap-type:none; }
 .home-menu .service-switch .jelly-radio { min-width:100%; justify-content:space-between; }
