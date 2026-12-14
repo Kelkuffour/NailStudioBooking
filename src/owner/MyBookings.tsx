@@ -41,7 +41,7 @@ const helloText = (b: Booking) => `Hi ${first(b.client)}, this is Rose from Nail
 export default function MyBookings() {
   const o = useOwner();
   useEffect(() => {
-    document.title = 'My bookings · Nails Voyage';
+    document.title = 'Nails Voyage admin';
   }, []);
   if (o.mode === 'live' && o.session === undefined) return <Shell><p className="mine-quiet">Loading…</p></Shell>;
   if (o.mode === 'live' && (!o.session || o.recovering)) return <SignIn o={o} />;

@@ -263,6 +263,8 @@ await task('C7 Client and admin are separate pages: the old #mine forwards, and 
   expect(!/signin-card|mine-tabs|Welcome back/.test(html.toString()), 'the booking page still carries the admin');
   expect(!/booking-service|welcome-hero/.test(adminHtml.toString()), 'the admin carries the booking site');
   expect(adminHtml.toString().includes('name="robots" content="noindex'), 'the admin should not be indexed by search engines');
+  expect(/og:image" content="https:\/\/[^"]+\/og\.jpg/.test(html.toString()) && html.toString().includes('href="/favicon-32.png"'), 'the booking page should have its icon and link preview');
+  expect(adminHtml.toString().includes('href="/admin/favicon-32.png"') && !adminHtml.toString().includes('og:image'), 'the admin should have its own icon and no link preview');
   await page.goto(URL + '#mine');
   await page.waitForURL('**/admin/');
   await page.waitForSelector('.mine-tabs');
