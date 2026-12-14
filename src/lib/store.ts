@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { BUSINESSES, seedBookings, makeCode, type Booking, type Business, type WaitEntry } from '../data';
 import { remote, fromTicket, type TicketRow } from './remote';
 
-const KEY = 'slotted-demo-v4'; // v4: Haizel Luxe Studio only
+const KEY = 'slotted-demo-v5'; // v4: Haizel Luxe Studio only
 export const LIVE_DB = !!remote;
 const SLUG = BUSINESSES[0].slug;
 // Time the owner can't take bookings (a whole day or some hours).

@@ -154,7 +154,7 @@ export function dayStart(d: Date | number) {
   return x;
 }
 
-// Fill the past 4 days and the next 8 with believable bookings.
+// Fill the past 4 days and the next 8 with believable bookings (plus older history, below).
 export function seedBookings(now = Date.now()): Booking[] {
   const r = rng(20261125);
   const out: Booking[] = [];
@@ -195,6 +195,55 @@ export function seedBookings(now = Date.now()): Booking[] {
           } else {
             t += 45 + Math.floor(r() * 4) * 15;
           }
+        }
+      }
+    }
+  }
+  return [...seedHistory(now, out.length), ...out];
+}
+
+// Twelve weeks of finished visits before that, so the owner's Insights tab has a story to tell.
+// Its own random stream, so the upcoming bookings above stay exactly as they were.
+function seedHistory(now: number, offset: number): Booking[] {
+  const r = rng(20260301);
+  const b = BUSINESSES[0];
+  const out: Booking[] = [];
+  const regulars = Array.from({ length: 36 }, () => ({ client: randomName(r), phone: randomPhone(r) }));
+  const today = dayStart(now);
+  for (let d = -84; d <= -5; d++) {
+    const day = new Date(today);
+    day.setDate(today.getDate() + d);
+    const hrs = b.hours[day.getDay()];
+    if (!hrs) continue;
+    const busy = 0.24 + 0.16 * (1 + d / 84) + (day.getDay() === 6 ? 0.12 : 0); // slowly getting busier; Saturdays fullest
+    for (const s of b.staff) {
+      let t = hrs[0] + Math.floor(r() * 3) * 15;
+      while (t < hrs[1]) {
+        const svc = b.services[Math.floor(r() * b.services.length)];
+        if (t + svc.mins > hrs[1]) break;
+        if (r() < busy) {
+          const start = day.getTime() + t * 60000;
+          const who = r() < 0.55 ? regulars[Math.floor(r() * regulars.length)] : { client: randomName(r), phone: randomPhone(r) };
+          const roll = r();
+          const status: Booking['status'] = roll < 0.07 ? 'noshow' : roll < 0.13 ? 'cancelled' : 'done';
+          const add = r() < 0.35 ? b.addons![[0, 1, 3, 4, 6][Math.floor(r() * 5)]] : undefined;
+          out.push({
+            id: `${b.slug}-h${offset + out.length}`,
+            code: makeCode(r),
+            biz: b.slug,
+            serviceId: svc.id,
+            staffId: s.id,
+            start,
+            end: start + svc.mins * 60000,
+            ...who,
+            status,
+            createdAt: start - (6 + Math.floor(r() * 120)) * 3600000,
+            source: 'online',
+            ...(add ? { total: svc.price + add.price, extras: add.name } : {}),
+          });
+          t += svc.mins + 15 + Math.floor(r() * 3) * 15;
+        } else {
+          t += 45 + Math.floor(r() * 4) * 15;
         }
       }
     }

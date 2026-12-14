@@ -74,7 +74,7 @@ async function send(page, name, phone) {
   await page.check('#f-policy');
   await page.click('form.form button[type=submit]');
 }
-const saved = (page, client) => page.evaluate((c) => JSON.parse(localStorage.getItem('slotted-demo-v4')).bookings.find((b) => b.client === c), client);
+const saved = (page, client) => page.evaluate((c) => JSON.parse(localStorage.getItem('slotted-demo-v5')).bookings.find((b) => b.client === c), client);
 
 await task('C1 Client books from the welcome page; the request reaches her dashboard', async () => {
   const { ctx, page } = await fresh({ width: 1440, height: 900 });
@@ -167,7 +167,7 @@ await task('C5 Times follow her opening hours: closed days are marked, with the 
   await page.click('dialog button:has-text("Join waitlist")');
   await page.waitForSelector('.notice:has-text("waitlist")');
   // The waitlist is kept and reaches her dashboard, under Requests.
-  const w = await page.evaluate(() => JSON.parse(localStorage.getItem('slotted-demo-v4')).waitlist);
+  const w = await page.evaluate(() => JSON.parse(localStorage.getItem('slotted-demo-v5')).waitlist);
   expect(w.length === 1 && w[0].client === 'Esi Testa' && w[0].phone === '233240000000', 'waitlist entry was not saved');
   await page.goto(URL + '#dashboard');
   await page.click('.rail-btn[aria-label="Requests"]');

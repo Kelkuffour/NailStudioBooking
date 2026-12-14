@@ -81,10 +81,10 @@ function useLive(): OwnerData {
       }
       setLinked(true);
       setBid(biz.id);
-      const since = new Date(Date.now() - 14 * DAY).toISOString();
+      const since = new Date(Date.now() - 170 * DAY).toISOString(); // 12 weeks for Insights, and the 12 before to compare
       const today = new Date().toISOString().slice(0, 10);
       const [bk, bl, wl] = await Promise.all([
-        db.from('bookings').select('*, services(key)').eq('business_id', biz.id).gte('starts_at', since).order('starts_at').limit(1000),
+        db.from('bookings').select('*, services(key)').eq('business_id', biz.id).gte('starts_at', since).order('starts_at').limit(3000),
         db.from('blocks').select('*').eq('business_id', biz.id).gte('ends_at', new Date().toISOString()).order('starts_at'),
         db.from('waitlist').select('*, services(key)').eq('business_id', biz.id).gte('day', today).order('day'),
       ]);

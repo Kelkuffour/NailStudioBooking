@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { BUSINESSES, type Booking, type WaitEntry } from '../data';
 import { prettyPhone, waLink } from '../lib/time';
 import { useOwner, type OwnerData } from './useOwner';
+import Insights from './Insights';
+import { priceOf } from './summarise';
 
 const BIZ = BUSINESSES[0];
 const DAY = 86400000;
 const TZ = 'Africa/Accra';
-type Tab = 'requests' | 'upcoming' | 'off';
+type Tab = 'requests' | 'upcoming' | 'off' | 'insights';
 
 const fmt = (ms: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: TZ }).format(ms);
 const time = (ms: number) => fmt(ms, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '').toLowerCase();
@@ -22,9 +24,8 @@ const dayName = (ms: number) => {
 const short = (ms: number) => fmt(ms, { weekday: 'short', day: 'numeric', month: 'short' });
 const first = (name: string) => name.trim().split(/\s+/)[0];
 const serviceName = (id: string) => BIZ.services.find((s) => s.id === id)?.name ?? 'Nail appointment';
-const priceOf = (b: Booking) => b.total ?? BIZ.services.find((s) => s.id === b.serviceId)?.price;
 
-const Price = ({ n }: { n?: number }) => (n == null ? null : <span className="price"><span className="price-cur">GH₵</span>{n}</span>);
+const Price = ({ n }: { n?: number }) => (n == null ? null : <span className="mine-price">GH₵{n.toLocaleString('en-GB')}</span>);
 const Wa = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
 );
@@ -51,13 +52,19 @@ export default function MyBookings() {
   return <Board o={o} />;
 }
 
-function Shell({ o, children, tabs }: { o?: OwnerData; children: ReactNode; tabs?: ReactNode }) {
+const greeting = (ms: number) => {
+  const h = new Date(ms).getUTCHours(); // Accra is on UTC
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+
+function Shell({ o, children, tabs, today }: { o?: OwnerData; children: ReactNode; tabs?: ReactNode; today?: ReactNode }) {
+  const signedIn = o && (o.mode === 'demo' || o.session);
   return (
-    <div className="mine">
+    <div className={`mine${tabs ? ' has-tabs' : ''}`}>
       <header className="mine-top">
         <div>
-          <p className="mine-brand">Nails Voyage</p>
-          <h1>My bookings</h1>
+          <p className="mine-date">{fmt(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1>{signedIn ? `${greeting(Date.now())}, Rose` : 'Nails Voyage'}</h1>
         </div>
         <div className="mine-top-actions">
           <a className="mine-link" href="#">Booking page</a>
@@ -66,12 +73,22 @@ function Shell({ o, children, tabs }: { o?: OwnerData; children: ReactNode; tabs
           ) : null}
         </div>
       </header>
-      {o?.mode === 'demo' ? <p className="mine-demo">Demo: sample bookings on this phone only. Real requests appear here once the database is connected.</p> : null}
-      {tabs}
+      {today}
+      {o?.mode === 'demo' ? <p className="mine-demo">Demo with sample bookings. Real requests show here once the database is connected.</p> : null}
       <main className="mine-body">{children}</main>
+      {tabs}
     </div>
   );
 }
+
+const TabIcon = ({ id }: { id: Tab }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    {id === 'requests' ? <><path d="M4 13h4l1.5 3h5L16 13h4" /><path d="M5.5 6.5 4 13v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5l-1.5-6.5A1.5 1.5 0 0 0 17 5H7a1.5 1.5 0 0 0-1.5 1.5Z" /></>
+      : id === 'upcoming' ? <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>
+      : id === 'off' ? <><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></>
+      : <><path d="M4 20h16" /><path d="M7 16v-5M12 16V6M17 16v-8" /></>}
+  </svg>
+);
 
 function SignIn({ o }: { o: OwnerData }) {
   const [email, setEmail] = useState('');
@@ -103,31 +120,44 @@ function SignIn({ o }: { o: OwnerData }) {
 }
 
 function Board({ o }: { o: OwnerData }) {
-  const [tab, setTab] = useState<Tab>(() => (location.hash.includes('upcoming') ? 'upcoming' : 'requests'));
+  const [tab, setTab] = useState<Tab>(() => (location.hash.includes('upcoming') ? 'upcoming' : location.hash.includes('insights') ? 'insights' : 'requests'));
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(t);
   }, []);
   const requests = useMemo(() => o.bookings.filter((b) => b.status === 'pending' && b.end > now).sort((a, b) => a.start - b.start), [o.bookings, now]);
+  const todays = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && dayKey(b.start) === dayKey(now)).sort((a, b) => a.start - b.start);
+  const next = todays.find((b) => b.end > now);
+  const today = o.loading ? null : (
+    <p className="mine-today">
+      <strong>{todays.length ? `${todays.length} ${todays.length === 1 ? 'visit' : 'visits'} today` : 'Nothing booked today'}</strong>
+      {next ? <span>Next {time(next.start)}, {first(next.client)}</span> : null}
+      {requests.length ? <span>{requests.length} {requests.length === 1 ? 'request' : 'requests'} waiting</span> : null}
+    </p>
+  );
   const tabs = (
     <nav className="mine-tabs" role="tablist" aria-label="Sections">
       {([
         ['requests', 'Requests', requests.length],
         ['upcoming', 'Upcoming', 0],
         ['off', 'Time off', 0],
+        ['insights', 'Insights', 0],
       ] as const).map(([id, label, n]) => (
-        <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)}>
+        <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => { setTab(id); window.scrollTo(0, 0); }}>
+          <span className="mine-tab-icon">
+            <TabIcon id={id} />
+            {n ? <span className="mine-count" aria-label={`, ${n} waiting`}>{n}</span> : null}
+          </span>
           {label}
-          {n ? <span className="mine-count" aria-label={`, ${n} waiting`}>{n}</span> : null}
         </button>
       ))}
     </nav>
   );
   return (
-    <Shell o={o} tabs={tabs}>
+    <Shell o={o} tabs={tabs} today={today}>
       {o.error ? <p className="mine-error" role="alert">{o.error}</p> : null}
-      {o.loading ? <p className="mine-quiet">Loading…</p> : tab === 'requests' ? <Requests o={o} list={requests} /> : tab === 'upcoming' ? <Upcoming o={o} now={now} /> : <TimeOff o={o} />}
+      {o.loading ? <p className="mine-quiet">Loading…</p> : tab === 'requests' ? <Requests o={o} list={requests} /> : tab === 'upcoming' ? <Upcoming o={o} now={now} /> : tab === 'off' ? <TimeOff o={o} /> : <Insights bookings={o.bookings} now={now} />}
     </Shell>
   );
 }
@@ -167,7 +197,7 @@ function Requests({ o, list }: { o: OwnerData; list: Booking[] }) {
             const d = done[b.id];
             return (
               <li key={b.id} className={`mine-card ${d ? 'is-done' : ''}`}>
-                <Card b={b} />
+                <Card b={b} status={false} />
                 {d ? (
                   <div className="mine-after" role="status">
                     <p>{d === 'confirmed' ? 'Confirmed.' : 'Declined.'} Let {first(b.client)} know:</p>
@@ -212,9 +242,9 @@ function Waitlist({ o }: { o: OwnerData }) {
       <ul className="mine-list">
         {list.map((w: WaitEntry) => (
           <li key={w.id} className="mine-card slim">
-            <div className="mine-card-head">
-              <div>
-                <p className="mine-when">{fmt(w.day, { weekday: 'short', day: 'numeric', month: 'short' })} · any time</p>
+            <div className="mine-card-main">
+              <p className="mine-time"><strong>{fmt(w.day, { weekday: 'short', day: 'numeric' })}</strong><span>Any time</span></p>
+              <div className="mine-info">
                 <h3>{w.client}</h3>
                 <p className="mine-what">{serviceName(w.serviceId)}</p>
               </div>
@@ -253,7 +283,7 @@ function Upcoming({ o, now }: { o: OwnerData; now: number }) {
           <ul className="mine-list">
             {toMark.map((b) => (
               <li key={b.id} className="mine-card">
-                <Card b={b} showDay />
+                <Card b={b} status={false} />
                 <div className="mine-actions">
                   <button type="button" className="mine-btn primary" onClick={() => o.setStatus(b.id, 'done')}>Done</button>
                   <button type="button" className="mine-btn" onClick={() => o.setStatus(b.id, 'noshow')}>No-show</button>
@@ -291,20 +321,36 @@ function Upcoming({ o, now }: { o: OwnerData; now: number }) {
   );
 }
 
-function Card({ b, showDay, withTime }: { b: Booking; showDay?: boolean; withTime?: boolean }) {
+const STATUS: Record<Booking['status'], [string, string]> = {
+  pending: ['Not confirmed', 'wait'],
+  confirmed: ['Confirmed', 'ok'],
+  done: ['Done', 'ok'],
+  noshow: ['No-show', 'bad'],
+  cancelled: ['Declined', 'bad'],
+};
+const dur = (b: Booking) => {
+  const m = Math.round((b.end - b.start) / 60000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`;
+};
+
+function Card({ b, withTime, status = true }: { b: Booking; showDay?: boolean; withTime?: boolean; status?: boolean }) {
+  const [label, tone] = STATUS[b.status];
+  const near = dayKey(b.start) === dayKey(Date.now()) ? 'Today' : dayKey(b.start) === dayKey(Date.now() + DAY) ? 'Tomorrow' : fmt(b.start, { weekday: 'short', day: 'numeric' });
   return (
     <>
-      <div className="mine-card-head">
-        <div>
-          <p className="mine-when">
-            {withTime ? `${time(b.start)} – ${time(b.end)}` : `${showDay ? short(b.start) : dayName(b.start)} · ${time(b.start)}`}
-            {b.status === 'pending' && withTime ? <span className="mine-tag">Not confirmed</span> : null}
-          </p>
+      <div className="mine-card-main">
+        <p className="mine-time">
+          {withTime ? <><strong>{time(b.start)}</strong><span>{dur(b)}</span></> : <><strong>{near}</strong><span>{time(b.start)}</span></>}
+        </p>
+        <div className="mine-info">
           <h3>{b.client}</h3>
           <p className="mine-what">{serviceName(b.serviceId)}</p>
           {b.extras ? <p className="mine-extras">{b.extras}</p> : null}
         </div>
-        <Price n={priceOf(b)} />
+        <div className="mine-side">
+          <Price n={priceOf(b)} />
+          {status ? <span className={`mine-status ${tone}`}>{label}</span> : null}
+        </div>
       </div>
       <details className="mine-more">
         <summary>Details</summary>
@@ -397,10 +443,12 @@ function TimeOff({ o }: { o: OwnerData }) {
               const wholeDay = b.end - b.start === DAY && b.start % DAY === 0;
               return (
                 <li key={b.id} className="mine-card slim row">
-                  <div>
-                    <p className="mine-when">{fmt(b.start, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-                    <h3>{wholeDay ? 'Whole day' : `${time(b.start)} – ${time(b.end)}`}</h3>
-                    {b.reason ? <p className="mine-what">{b.reason}</p> : null}
+                  <div className="mine-card-main">
+                    <p className="mine-time"><strong>{fmt(b.start, { weekday: 'short', day: 'numeric' })}</strong><span>{fmt(b.start, { month: 'short' })}</span></p>
+                    <div className="mine-info">
+                      <h3>{wholeDay ? 'Whole day' : `${time(b.start)} – ${time(b.end)}`}</h3>
+                      {b.reason ? <p className="mine-what">{b.reason}</p> : null}
+                    </div>
                   </div>
                   <button type="button" className="mine-btn" onClick={() => o.removeBlock(b.id)}>Remove</button>
                 </li>
