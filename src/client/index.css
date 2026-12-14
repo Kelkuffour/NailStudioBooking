@@ -329,8 +329,8 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .on-dark { color:var(--blush); }
 .on-dark:focus-visible,.light:focus-visible { outline-color:var(--cream); }
 
-.home-work { position:relative; isolation:isolate; overflow:hidden; background:var(--blush); padding:clamp(64px,9vw,128px) 0; }
-.home-work::before { content:'details'; position:absolute; z-index:-1; top:clamp(24px,3vw,40px); left:50%; translate:-50% 0; font:italic 400 clamp(120px,24vw,360px)/.8 var(--serif); color:var(--rose); opacity:.45; white-space:nowrap; pointer-events:none; }
+.home-work { position:relative; isolation:isolate; overflow:hidden; background:#fff; padding:clamp(40px,6vw,88px) 0; }
+.home-work::before { content:'details'; position:absolute; z-index:-1; top:clamp(12px,2vw,28px); left:50%; translate:-50% 0; font:italic 400 clamp(120px,20vw,280px)/.8 var(--serif); color:var(--rose); opacity:.32; white-space:nowrap; pointer-events:none; }
 .work-copy { padding:0 var(--gutter); max-width:520px; }
 .work-copy p { margin-top:14px; color:var(--muted); }
 /* The three photos as one grid in the same space: on phones a large photo beside two stacked ones, from 900px three in a row. */
@@ -452,7 +452,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:14px 18px; }
 dialog:has(.policy-list) .dialog-head { padding-block:8px; }
 dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 /* The menu without its photo: one centred column. */
-.home-menu { display:block; }
+.home-menu { display:block; background:#fff; border-top:1px solid var(--line); } /* white, like the recent sets above it; the hairline marks where one ends */
 .menu-copy { max-width:760px; margin-inline:auto; padding-inline:var(--gutter) !important; }
 /* Category tabs: when more categories are off to one side, an arrow sits at that end (over a solid edge), and the next tab peeks in. */
 .tab-row { position:relative; }
@@ -522,8 +522,8 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
   .work-c { top:0; }
   .work-b,.work-d { top:var(--drop); }
 }
-.home-work { padding-bottom:clamp(96px,10vw,140px); }
-.work-rail { margin-top:clamp(56px,7vw,88px); }
+.home-work { padding-bottom:clamp(36px,4vw,64px); }
+.work-rail { margin-top:clamp(28px,4vw,48px); }
 /* Reveal once: each photo uncovers from the bottom, one after another, and settles from a slight zoom. */
 .work-rail figure { overflow:hidden; }
 .work-rail.reveal figure { clip-path:inset(100% 0 0 0); transition:clip-path 1s cubic-bezier(.65,0,.25,1); }
