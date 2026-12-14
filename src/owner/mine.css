@@ -1,0 +1,52 @@
+/* Rose's phone page (#mine). Nails Voyage colours; one column; touch targets of 44px or more. */
+.mine { --cream:#f5ece6; --blush:#ebd8d9; --wine:#612b40; --ink:#2d2428; --muted:#66585e; --line:#e9e0e3; --wash:#f7f1ef;
+  min-height:100svh; background:var(--wash); color:var(--ink); font:400 16px/1.45 'DM Sans',sans-serif; padding-bottom:calc(40px + env(safe-area-inset-bottom,0px)); }
+.mine > * { width:min(100% - 32px, 620px); margin-inline:auto; }
+.mine-top { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding:22px 0 14px; }
+.mine-brand { font:400 15px/1 var(--serif); color:var(--wine); letter-spacing:.01em; }
+.mine h1 { font:400 38px/1.05 var(--serif); letter-spacing:-.015em; margin-top:6px; }
+.mine-top-actions { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+.mine-link { min-height:44px; display:inline-flex; align-items:center; padding:0 8px; color:var(--wine); font-weight:600; font-size:14px; text-decoration:underline; text-underline-offset:3px; background:none; border:0; }
+.mine-demo { font-size:13.5px; color:var(--muted); background:#fff; border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin-bottom:12px; }
+.mine-tabs { position:sticky; top:0; z-index:5; display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 0 rgb(0 0 0 / .02); }
+.mine-tabs button { min-height:44px; border:0; border-radius:10px; background:none; font:600 15px/1 'DM Sans',sans-serif; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.mine-tabs button[aria-selected=true] { background:var(--wine); color:#fff; }
+.mine-count { min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:#c0392b; color:#fff; font-size:12px; display:inline-grid; place-items:center; }
+.mine-tabs button[aria-selected=true] .mine-count { background:#fff; color:var(--wine); }
+.mine-body { padding-top:16px; }
+.mine-section { margin-top:26px; }
+.mine-section h2, .mine-form h2, .mine-signin h2 { font:400 26px/1.1 var(--serif); margin-bottom:10px; }
+.mine-day-count { font:500 13px/1 'DM Sans',sans-serif; color:var(--muted); margin-left:6px; }
+.mine-list { display:grid; gap:10px; list-style:none; padding:0; }
+.mine-card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:12px; }
+.mine-card.is-done { background:var(--cream); }
+.mine-card.row { grid-template-columns:1fr auto; align-items:center; }
+.mine-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.mine-card h3 { font-size:18px; font-weight:700; line-height:1.25; }
+.mine-when { font-size:14px; font-weight:600; color:var(--wine); display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:2px; }
+.mine-tag { font-size:12px; font-weight:700; color:#8a4b12; background:#fbead6; border-radius:20px; padding:2px 8px; }
+.mine-what { color:var(--ink); }
+.mine-extras { color:var(--muted); font-size:14.5px; }
+.mine .price { font-size:28px; }
+.mine-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.mine-btn { min-height:46px; flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:600 15px/1 'DM Sans',sans-serif; text-decoration:none; }
+.mine-btn.primary { background:var(--wine); border-color:var(--wine); color:#fff; }
+.mine-btn.icon { flex:0 0 46px; padding:0; color:#1f8a4c; }
+.mine-btn:disabled { opacity:.6; }
+.mine-btn:active { transform:translateY(1px); }
+.mine-after p { font-weight:600; margin-bottom:8px; }
+.mine-more summary { min-height:32px; padding:4px 0; font-size:14px; font-weight:600; color:var(--muted); }
+.mine-more dl { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14.5px; padding-top:4px; }
+.mine-more dt { color:var(--muted); }
+.mine-more dd a { color:var(--wine); }
+.mine-empty, .mine-quiet { color:var(--muted); padding:22px 4px; }
+.mine-empty { background:#fff; border:1px dashed var(--line); border-radius:16px; padding:18px; }
+.mine-note { font-size:14.5px; color:var(--ink); background:var(--cream); border-radius:12px; padding:10px 12px; }
+.mine-error { font-size:14.5px; color:#8f1d1d; background:#fbe9e9; border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+.mine-form, .mine-signin { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; display:grid; gap:14px; }
+.mine-form label, .mine-signin label { display:grid; gap:6px; font-size:14.5px; font-weight:600; }
+.mine-form input:not([type=checkbox]), .mine-form select, .mine-signin input { min-height:48px; font-size:16px; border:1px solid #b9aeb2; border-radius:12px; padding:8px 12px; background:#fff; width:100%; }
+.mine-check { display:flex !important; align-items:center; gap:10px !important; min-height:44px; }
+.mine-check input { width:22px; height:22px; accent-color:var(--wine); }
+.mine-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.mine :focus-visible { outline:2px solid var(--wine); outline-offset:2px; }

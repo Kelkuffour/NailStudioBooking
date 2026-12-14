@@ -23,7 +23,24 @@ The real product's data and rules. Owners sign in with email and manage their ow
 - **Self-serve sign-up.** `create_business(slug, name, …)` creates the shop, makes the caller its owner and adds Mon–Sat 9am–7pm hours to edit later. Links must be lowercase letters, numbers and dashes, and can't use reserved words like `dashboard` or `login`.
 - Times are stored in UTC and checked against the shop's timezone (default `Africa/Accra`).
 
-## Set up a Supabase project
+## Nails Voyage: switch on real bookings
+
+Until these steps are done, the site runs as a demo: bookings stay on each visitor's phone and Rose's page (`#mine`) shows sample data.
+
+1. Create a free project at supabase.com (region: closest to Ghana, e.g. Europe West).
+2. In **SQL Editor**, run these files in order, each pasted in full:
+   - `migrations/0001_init.sql`
+   - `migrations/0002_nails_voyage.sql`
+   - `seed_nails_voyage.sql`: first put Rose's WhatsApp number on the `rose_whatsapp` line.
+3. **Authentication → Users → Add user**: Rose's email and a password (tick "Auto confirm").
+4. Make that login the owner: run the `insert into public.members …` lines at the bottom of `seed_nails_voyage.sql`, with her email.
+5. **Project Settings → API**: copy the Project URL and the `anon` public key.
+6. In Vercel → the nailsvoyage project → **Settings → Environment Variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Production and Preview), then redeploy.
+7. On her phone, Rose opens `nailsvoyage.vercel.app/#mine`, signs in once, and adds it to her home screen (Share → Add to Home Screen).
+
+The anon key is meant to be public. The database's rules decide what it can do: visitors can only send requests, see taken times (no names or numbers) and look up their own ticket by code.
+
+## Set up a Supabase project (general)
 
 1. Create a project at supabase.com.
 2. In the SQL editor, run `migrations/0001_init.sql`. Or use the Supabase CLI: `supabase db push`.
@@ -40,7 +57,7 @@ Needs a throwaway Postgres 15+ with `btree_gist`:
 PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh
 ```
 
-13 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets and cancelling.
+17 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist and keeping bookings private.
 
 ## Still to add in the app
 

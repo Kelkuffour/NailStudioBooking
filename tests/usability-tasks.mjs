@@ -260,7 +260,7 @@ await task('C7 Each side keeps its own look: client styles never reach the dashb
   await page.waitForSelector('main.welcome');
   expect((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('DM Sans'), 'client side is not in the Figma fonts');
   await page.goto(URL + '#book');
-  await page.click('button.quiet:has-text("Owner dashboard")');
+  await page.goto(URL + '#dashboard');
   await page.waitForSelector('.rail .rail-name');
   expect(!(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes('DM Sans'), 'client styles leaked into the dashboard');
   expect(await page.evaluate(() => document.getElementById('css-client').media === 'not all' && document.getElementById('css-dash').media === 'all'), 'wrong stylesheet on');

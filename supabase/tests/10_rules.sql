@@ -166,4 +166,65 @@ do $$ begin
 exception when exclusion_violation then raise notice 'ok 13: the database blocks overlapping bookings directly';
 end $$;
 
+-- 14. A booking request by service key keeps the client's shape, add-ons and total, and the ticket shows them.
+update public.services set key = 'skin-fade' where name = 'Skin fade';
+set role anon;
+do $$ declare r record; tk record; t timestamptz := (select at from t_day) + interval '1 day 3 hours'; begin
+  select * into r from public.request_booking('kofi-cuts', 'skin-fade', t, 'Akua Nyarko', '0245550120', 'Almond shape, Chrome', 205, '{"shape":3,"extras":[1]}');
+  select * into tk from public.get_ticket(r.code);
+  if tk.extras <> 'Almond shape, Chrome' or tk.total_ghs <> 205 or tk.service_key <> 'skin-fade' or (tk.sel->>'shape')::int <> 3 then
+    raise exception 'FAIL 14: %', tk;
+  end if;
+  begin perform public.request_booking('kofi-cuts', 'no-such', t, 'Akua', '0245550121'); raise exception 'FAIL 14b';
+  exception when others then if sqlerrm <> 'service_not_found' then raise; end if; end;
+  raise notice 'ok 14: a request keeps shape, add-ons and total, and the ticket returns them';
+end $$;
+reset role;
+
+-- 15. Time off hides those hours and refuses bookings in them; other owners can't add it.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into public.blocks (business_id, starts_at, ends_at, reason)
+  select id, (select at from t_day) + interval '2 days', (select at from t_day) + interval '2 days 4 hours', 'Wedding' from public.businesses where slug = 'kofi-cuts';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  insert into public.blocks (business_id, starts_at, ends_at) select id, now() + interval '1 day', now() + interval '2 days' from public.businesses where slug = 'kofi-cuts';
+  raise exception 'FAIL 15a: Ama blocked Kofi''s time';
+exception when insufficient_privilege then null;
+end $$;
+set role anon;
+do $$ declare t timestamptz := (select at from t_day) + interval '2 days 1 hour'; begin
+  if not exists (select 1 from public.public_busy('kofi-cuts', t - interval '1 hour', t + interval '1 hour') where staff_id is null) then
+    raise exception 'FAIL 15b: time off not in busy times';
+  end if;
+  begin perform public.request_booking('kofi-cuts', 'skin-fade', t, 'Yaa Badu', '0245550122'); raise exception 'FAIL 15c';
+  exception when others then if sqlerrm <> 'slot_taken' then raise; end if; end;
+  raise notice 'ok 15: time off shows as taken and refuses bookings; only the owner can add it';
+end $$;
+
+-- 16. Clients join the waitlist but can't read it; the owner can.
+do $$ begin
+  perform public.join_waitlist('kofi-cuts', (now() + interval '3 days')::date, 'skin-fade', 'Efua Darko', '0245550123');
+  perform public.join_waitlist('kofi-cuts', (now() + interval '3 days')::date, 'skin-fade', 'Efua Darko', '0245550123');
+  begin perform count(*) from public.waitlist; raise exception 'FAIL 16a: anon read the waitlist';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if (select count(*) from public.waitlist) <> 1 then raise exception 'FAIL 16b'; end if;
+  raise notice 'ok 16: clients join the waitlist once; only the owner reads it';
+end $$;
+reset role;
+
+-- 17. Signed-out visitors can't read bookings, names or phone numbers directly.
+set role anon;
+do $$ begin
+  begin perform client_phone from public.bookings; raise exception 'FAIL 17';
+  exception when insufficient_privilege then null; end;
+  raise notice 'ok 17: anon cannot read bookings';
+end $$;
+reset role;
+
 \echo 'All checks passed.'

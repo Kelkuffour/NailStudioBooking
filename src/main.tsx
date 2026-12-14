@@ -4,11 +4,12 @@ import { BUSINESSES } from './data';
 import { Dashboard } from './pages/Dashboard';
 import { Toaster } from './components/UI';
 import ClientApp from './client/App';
+import MyBookings from './owner/MyBookings';
 
 // This branch is Haizel Luxe Studio's demo and carries only her business.
 const BIZ = BUSINESSES[0];
 
-// Hash routes: #dashboard (or #dashboard-haizel-luxe-studio) is her dashboard. Everything else is
+// Hash routes: #mine is Rose's phone page for her bookings; #dashboard (or #dashboard-haizel-luxe-studio) is her dashboard. Everything else is
 // the client side (designed in Figma Make, src/client): #t-<CODE> opens a booking's ticket,
 // #book the service list, #time and #review the next steps, #gallery the gallery, any other
 // address the welcome page.
@@ -34,11 +35,13 @@ function useSheet(side: 'client' | 'dash') {
 function App() {
   const hash = useHash();
   const dash = hash === 'dashboard' || hash === `dashboard-${BIZ.slug}`;
+  const mine = hash === 'mine' || hash.startsWith('mine-');
   useSheet(dash ? 'dash' : 'client');
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     document.title = dash ? `${BIZ.name} dashboard` : BIZ.name;
   }, [dash]);
+  if (mine) return <MyBookings />;
   if (dash)
     return (
       <>

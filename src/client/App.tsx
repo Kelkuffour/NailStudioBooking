@@ -9,7 +9,8 @@ import shot3 from './nails/work-3.webp'
 import shot4 from './nails/work-4.webp'
 import shot5 from './nails/work-5.webp'
 import { BUSINESSES, type Booking } from '../data'
-import { useStore, getState, freshState, getBusiness, addBooking, setStatus, addWait, removeWait } from '../lib/store'
+import { useStore, getState, getBusiness, setStatus, removeWait, isTaken, refreshBusy, loadTickets, requestBooking, cancelTicket, joinWait } from '../lib/store'
+import { why } from '../lib/remote'
 import { formatPhone, nationalDigits } from '../components/UI'
 import { photos, heroPhoto, workPhotos, film, type PhotoName } from './photos'
 import JellyRadio from './components/JellyRadio'
@@ -218,6 +219,9 @@ export default function App({start=''}:{start?:string}) {
   const [agreed,setAgreed]=useState(false)
   const [errors,setErrors]=useState<Partial<Record<Field,string>>>({})
   const [myCodes,setMyCodes]=useState<string[]>(()=>readJSON<string[]>(MINE,[]))
+  const [sending,setSending]=useState(false)
+  // With the real database, this phone's tickets are fetched by their codes.
+  useEffect(()=>{loadTickets([...new Set([...myCodes,...(start.startsWith('t-')?[start.slice(2)]:[])])]).catch(()=>{})},[])
   const [modal,setModal]=useState<'wait'|'cancel'|'chat'|'policies'|null>(null)
   const [notice,setNotice]=useState('')
   const store=useStore()
@@ -318,7 +322,7 @@ export default function App({start=''}:{start?:string}) {
   const available=(d:number,t:number,service=selection.service)=>{
     const start=stamp(days[d],t), end=stamp(days[d],t+services[service].min)
     const hours=biz.hours[new Date(days[d]).getUTCDay()]
-    return !!hours&&t>=hours[0]&&t+services[service].min<=hours[1]&&start>Date.now()&&!getState().bookings.some(b=>b.biz===SLUG&&b.status!=='cancelled'&&b.status!=='noshow'&&start<b.end&&end>b.start)
+    return !!hours&&t>=hours[0]&&t+services[service].min<=hours[1]&&start>Date.now()&&!isTaken(start,end)
   }
   const free=days.map((_,d)=>periods.some(([,slots])=>slots.some(t=>available(d,t))))
   const chooseOptions=(options:Selection)=>{
@@ -405,7 +409,28 @@ export default function App({start=''}:{start?:string}) {
           <li><strong>Transport is separate</strong><span>It’s charged at the round-trip Uber fare from Bubuashie, Accents and Arts.</span></li>
         </ol>
       </section>
-      <footer className="home-foot"><p className="home-foot-name">Nails Voyage</p><p>Accra, Ghana · Appointments by request, confirmed on WhatsApp</p><p className="home-foot-owner"><button className="quiet on-dark" onClick={()=>{window.location.hash='dashboard'}}>Owner dashboard <Icon name="up" size={14}/></button></p></footer>
+      <footer className="home-foot">
+        <div className="foot-top">
+          <div className="foot-brand">
+            <p className="home-foot-name">Nails Voyage</p>
+            <p className="foot-tag">Mobile nail artistry, brought to you across Accra.</p>
+            <button className="btn foot-book" onClick={()=>go('studio')}>Book an appointment <Icon name="arrow"/></button>
+          </div>
+          <nav className="foot-cols" aria-label="Footer">
+            <section><h3>Studio</h3><ul><li>Bubuashie, Accents and Arts</li><li>Accra, Ghana</li></ul></section>
+            <section><h3>Explore</h3><ul>
+              <li><button className="foot-link" onClick={()=>go('studio')}>Services and prices</button></li>
+              <li><button className="foot-link" onClick={()=>toSection('work')}>Recent sets</button></li>
+              <li><button className="foot-link" onClick={()=>toSection('how')}>How booking works</button></li>
+              {biz.phone&&<li><a className="foot-link" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer">WhatsApp Rose</a></li>}
+            </ul></section>
+          </nav>
+        </div>
+        <div className="foot-bottom">
+          <p>© {new Date().getFullYear()} Nails Voyage. Appointments by request, confirmed on WhatsApp.</p>
+          <button className="foot-link foot-owner" onClick={()=>{window.location.hash='mine'}}>Owner sign-in</button>
+        </div>
+      </footer>
     </main>:<main key={page} className={`page ${page==='gallery'||page==='owner'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
       {/* Gallery page: hidden for now at the client's request, with Book a look above.
       {page==='gallery'&&<>{back(galleryFrom==='welcome'?'Home':galleryFrom==='studio'?'Services':'Back',galleryFrom)}<div className="text-center">{intro(<>Luxe <em>work</em></>,'A closer look at the details.')}</div><div className="gallery-grid">{work.map((title,i)=><figure key={title}><button aria-label={`Enlarge ${title}`} onClick={()=>setPhoto(i)}><Photo i={i}/></button><figcaption><span className="look-caption"><span className="section-row"><span>{title}</span><strong>{money(total(looks[i]))}</strong></span><span className="muted">{lookText(i)}</span></span><button className="quiet look-book" onClick={()=>bookLook(i)}>Book this look <Icon name="arrow" size={15}/></button></figcaption></figure>)}</div><div className="text-center mt-8"><button className="btn outline" onClick={()=>go('studio')}>See all services <Icon name="arrow"/></button></div></>} */}
@@ -431,13 +456,18 @@ export default function App({start=''}:{start?:string}) {
           <Summary rows={[...details(selection),['Total',<Price n={total(selection)}/>]]}/>
           <p className="muted mt-3">{TRANSPORT}</p>
         </section>
-        <form noValidate className="form booking-panel appointment-panel" onSubmit={e=>{
+        <form noValidate className="form booking-panel appointment-panel" onSubmit={async e=>{
           e.preventDefault()
           if(!check(agreed))return
-          freshState() // another tab may have just taken this time
-          if(!available(day,time)){go('time');setTime(null);setNotice('That time is no longer available. Please choose another.');return}
+          if(sending)return
+          setSending(true)
+          try{await refreshBusy(true)}catch{} // someone else may have just taken this time
+          if(!available(day,time)){setSending(false);go('time');setTime(null);setNotice('That time is no longer available. Please choose another.');return}
           const begin=stamp(days[day],time)
-          const made=addBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:toIntl(phone),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[...(hasShape(selection.service)?[shapes[selection.shape]+' shape']:[]),...selection.extras.map(i=>extraName(selection,i))].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras,qty:selection.qty}})
+          let made
+          try{made=await requestBooking({biz:SLUG,serviceId:SERVICE_IDS[selection.service],staffId:biz.staff[0].id,start:begin,end:begin+services[selection.service].min*60000,client:name.trim(),phone:toIntl(phone),status:biz.autoConfirm?'confirmed':'pending',source:'online',extras:[...(hasShape(selection.service)?[shapes[selection.shape]+' shape']:[]),...selection.extras.map(i=>extraName(selection,i))].join(', '),total:total(selection),sel:{shape:selection.shape,extras:selection.extras,qty:selection.qty}})}
+          catch(e){setSending(false);const m=why(e);if(m==='slot_taken'){go('time');setTime(null);setNotice('That time is no longer available. Please choose another.')}else setNotice(m);return}
+          setSending(false)
           keepDetails()
           setMyCodes(list=>{const next=[...list,made.code];writeJSON(MINE,next);return next})
           setCode(made.code);go('sent',{replace:true,code:made.code})
@@ -445,7 +475,7 @@ export default function App({start=''}:{start?:string}) {
           <h2>Your details</h2>{fields}<h2 className="mt-2">Studio policies</h2>
           <div className="policy">{policies.map(([title,text])=><details key={title}><summary>{title}</summary><p>{text}</p></details>)}</div>
           <label className="check"><input id="f-policy" type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(e.target.checked)setErrors(x=>({...x,policy:''}))}} aria-invalid={!!errors.policy} aria-describedby={errors.policy?'e-policy':undefined}/>I've read the policies</label>{errors.policy&&<span id="e-policy" className="field-error">{errors.policy}</span>}
-          <button className="btn primary" type="submit">Send request <Icon name="arrow"/></button><p className="muted text-center">Prototype only. No payment is taken.</p>
+          <button className="btn primary" type="submit" disabled={sending} aria-busy={sending}>{sending?'Sending…':<>Send request <Icon name="arrow"/></>}</button><p className="muted text-center">Prototype only. No payment is taken.</p>
         </form>
         </div>
       </>}
@@ -480,17 +510,17 @@ export default function App({start=''}:{start?:string}) {
     {modal==='wait'&&<Dialog title="Join the waitlist" close={()=>setModal(null)}><form noValidate className="dialog-body form" onSubmit={e=>{e.preventDefault();if(!check())return
       const item={biz:SLUG,day:days[day],serviceId:SERVICE_IDS[selection.service],client:name.trim(),phone:toIntl(phone)}
       if(getState().waitlist.some(w=>w.biz===SLUG&&w.day===item.day&&w.phone===item.phone&&w.serviceId===item.serviceId))setNotice('You’re already on the waitlist for this day.')
-      else{addWait(item);keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Rose will message you on WhatsApp if a time opens up.`)}
+      else{joinWait(item).then(()=>{keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Rose will message you on WhatsApp if a time opens up.`)},e=>setNotice(why(e)))}
       setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
-    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>update(sent.code,'Cancelled')}>Cancel booking</button></div></div></Dialog>}
+    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>{cancelTicket(sent.code).then(()=>{setModal(null);setNotice(`Booking ${sent.code} cancelled.`)},e=>{setModal(null);setNotice(why(e))})}}>Cancel booking</button></div></div></Dialog>}
     {nav&&<SiteNav close={()=>setNav(false)} links={[
       ['Book an appointment',()=>{setNav(false);requestAnimationFrame(()=>go('studio'))}],
       ['Recent sets',()=>{setNav(false);requestAnimationFrame(()=>toSection('work'))}],
       ['How booking works',()=>{setNav(false);requestAnimationFrame(()=>toSection('how'))}],
-      ['Owner dashboard',()=>{setNav(false);window.location.hash='dashboard'}],
+      ['Owner: my bookings',()=>{setNav(false);window.location.hash='mine'}],
     ]}/>}
     {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
-    {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body"><p>No studio number is connected to this prototype. Open a draft in WhatsApp and choose a recipient there.</p><a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(page==='sent'&&sent?`Hi Rose, I’m checking on appointment ${sent.code}.`:'Hi Rose, I have a question about booking.')}`}>Open WhatsApp draft <Icon name="up"/></a></div></Dialog>}
+    {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body">{biz.phone?<p>Message Rose on WhatsApp. Your booking code is added for you.</p>:<p>No studio number is connected yet. Open a draft in WhatsApp and choose a recipient there.</p>}<a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/${biz.phone?biz.phone.replace(/\D/g,''):''}?text=${encodeURIComponent(page==='sent'&&sent?`Hi Rose, I’m checking on appointment ${sent.code}.`:'Hi Rose, I have a question about booking.')}`}>Open WhatsApp <Icon name="up"/></a></div></Dialog>}
   </>
 }

@@ -13,7 +13,13 @@ const r = await build({
   jsx: 'automatic',
   // Component CSS imported from .tsx files is pulled into the client CSS by index.css instead (one inline stylesheet).
   loader: { '.webp': 'dataurl', '.css': 'empty' },
-  define: { 'process.env.NODE_ENV': '"production"' },
+  // The real database switches on when Vercel (or the shell) provides these. The anon key is
+  // public by design: the database's own rules decide what it can do.
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    __SUPABASE_URL__: JSON.stringify(process.env.SUPABASE_URL || ''),
+    __SUPABASE_KEY__: JSON.stringify(process.env.SUPABASE_ANON_KEY || ''),
+  },
   logLevel: 'warning',
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
