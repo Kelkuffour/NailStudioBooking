@@ -76,6 +76,9 @@ const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so R
 const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
 const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':/* h==='gallery'?'gallery': (gallery hidden for now) */h==='time'?'time':h==='review'?'review':'welcome'
 const paths:Record<string,string> = {chev:'m9 6 6 6-6 6',arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
+// WhatsApp's own mark, in its own green where it sits on a light button
+const WaGlyph = ({size=18}:{size?:number})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+const CalGlyph = ()=><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
@@ -226,7 +229,7 @@ export default function App({start=''}:{start?:string}) {
   const [sending,setSending]=useState(false)
   // With the real database, this phone's tickets are fetched by their codes.
   useEffect(()=>{loadTickets([...new Set([...myCodes,...(start.startsWith('t-')?[start.slice(2)]:[])])]).catch(()=>{})},[])
-  const [modal,setModal]=useState<'wait'|'cancel'|'chat'|'policies'|null>(null)
+  const [modal,setModal]=useState<'wait'|'cancel'|'policies'|null>(null)
   const [notice,setNotice]=useState('')
   const [fallback,setFallback]=useState('') // a WhatsApp message with the booking, when the request couldn't be sent
   const store=useStore()
@@ -335,8 +338,19 @@ export default function App({start=''}:{start?:string}) {
   }
   const calendar=(entry:Entry)=>{
     const fmt=(value:number)=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z')
-    const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nails Voyage//Booking//EN','BEGIN:VEVENT',`UID:${entry.code}@haizel-luxe`,`DTSTAMP:${fmt(Date.now())}`,`DTSTART:${fmt(stamp(entry.day,entry.time))}`,`DTEND:${fmt(stamp(entry.day,entry.time+services[entry.service].min))}`,'SUMMARY:Nail appointment','LOCATION:Accra',`STATUS:${entry.status==='Confirmed'?'CONFIRMED':'TENTATIVE'}`,'END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}))
-    const link=document.createElement('a');link.href=url;link.download=`haizel-${entry.code}.ics`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+    const start=stamp(entry.day,entry.time), end=stamp(entry.day,entry.time+services[entry.service].min)
+    const title='Nails with Rose · Nails Voyage'
+    const notes=`${label(entry.service)}. Booking code ${entry.code}. Transport is charged separately.`
+    const ua=navigator.userAgent
+    if(/Android/i.test(ua)){
+      window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(start)}/${fmt(end)}&details=${encodeURIComponent(notes)}`,'_blank','noopener')
+      return
+    }
+    const esc=(t:string)=>t.replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m)
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nails Voyage//Booking//EN','BEGIN:VEVENT',`UID:${entry.code}@nailsvoyage`,`DTSTAMP:${fmt(Date.now())}`,`DTSTART:${fmt(start)}`,`DTEND:${fmt(end)}`,`SUMMARY:${esc(title)}`,`DESCRIPTION:${esc(notes)}`,`STATUS:${entry.status==='Confirmed'?'CONFIRMED':'TENTATIVE'}`,'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT2H','DESCRIPTION:Nails with Rose in 2 hours','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+    if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){window.location.href='data:text/calendar;charset=utf8,'+encodeURIComponent(ics);return}
+    const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}))
+    const link=document.createElement('a');link.href=url;link.download=`nails-voyage-${entry.code}.ics`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
   const back=(text:string,to:Page,step?:string)=><div className="top"><button className="quiet" onClick={()=>go(to)}><Icon name="back"/>{text}</button>{step&&<span className="muted">{step}</span>}</div>
   const intro=(title:ReactNode,sub?:string)=><header className="intro"><h1 tabIndex={-1} ref={heading}>{title}</h1>{sub&&<p>{sub}</p>}</header>
@@ -495,13 +509,18 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </>}
       {page==='sent'&&sent&&<>{back('Book another appointment','studio')}{intro(sent.status==='Cancelled'?'Booking cancelled':'Request sent',sent.status==='Cancelled'?'Your time has been released.':'Your appointment request is in.')}
-        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Rose to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',<Price n={total(sent)}/>],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/><p className="muted mt-2">Total excludes transport, which is charged separately.</p></section>
-        {sent.status!=='Cancelled'&&<section className="card next-steps mt-4" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
-          <li>{sent.status==='Pending'?'Rose checks your request and confirms it on WhatsApp.':'Your appointment is confirmed.'}</li>
-          <li>{TRANSPORT}</li>
-          <li>Need to change it? Message Rose on WhatsApp. This ticket stays on this phone, and your code is {sent.code}.</li>
-        </ol></section>}
-        {sent.status!=='Cancelled'&&<><div className="chips mt-4"><button className="btn outline" onClick={()=>calendar(sent)}>Add to calendar</button><button className="btn outline" onClick={()=>setModal('chat')}><Icon name="chat"/>Message on WhatsApp</button></div><button className="quiet underline mt-2" onClick={()=>setModal('cancel')}>Cancel booking</button></>}
+        <section className="card ticket"><span className="badge" data-status={sent.status}>{sent.status==='Pending'?'Waiting for Rose to confirm':sent.status}</span><h2>{date(sent.day)}</h2><p className="text-2xl mb-3">{clock(sent.time)} <span className="muted text-sm">· Accra time</span></p><Summary rows={[...details(sent),['Total',<span className="total-cell"><Price n={total(sent)}/><small>Plus transport</small></span>],['Booking code',<span className="tracking-widest">{sent.code}</span>]]}/></section>
+        {sent.status!=='Cancelled'&&<>
+          <div className="ticket-actions">
+            <button type="button" className="btn solid" onClick={()=>calendar(sent)}><CalGlyph/>Add to calendar</button>
+            <a className="btn outline wa-btn" target="_blank" rel="noreferrer" href={`https://wa.me/${biz.phone?biz.phone.replace(/\D/g,''):''}?text=${encodeURIComponent(`Hi Rose, I’m checking on appointment ${sent.code}.`)}`}><WaGlyph/>Message Rose on WhatsApp</a>
+          </div>
+          <section className="after-steps" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2><ol>
+            <li><strong>{sent.status==='Pending'?'Rose checks your request':'Your appointment is confirmed'}</strong><span>{sent.status==='Pending'?'She confirms it with you on WhatsApp.':'Rose will see you then. Message her on WhatsApp if anything changes.'}</span></li>
+            <li><strong>Transport is added</strong><span>{TRANSPORT}</span></li>
+          </ol></section>
+          <div className="ticket-cancel"><p>Can’t make it?</p><button type="button" className="quiet danger" onClick={()=>setModal('cancel')}>Cancel booking</button></div>
+        </>}
       </>}
       {notice&&<div className="notice" role="status"><p>{notice}</p>{fallback&&notice.startsWith('We couldn’t send')&&<a className="btn primary notice-wa" href={fallback} target="_blank" rel="noreferrer">Send it on WhatsApp <Icon name="up"/></a>}</div>}
     </main>}
@@ -532,7 +551,7 @@ export default function App({start=''}:{start?:string}) {
       else{joinWait(item).then(()=>{keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Rose will message you on WhatsApp if a time opens up.`)},e=>setNotice(why(e)))}
       setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
-    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="chips mt-4"><button className="btn outline" onClick={()=>setModal(null)}>Keep booking</button><button className="btn primary" onClick={()=>{cancelTicket(sent.code).then(()=>{setModal(null);setNotice(`Booking ${sent.code} cancelled.`)},e=>{setModal(null);setNotice(why(e))})}}>Cancel booking</button></div></div></Dialog>}
+    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="stack-actions mt-4"><button type="button" className="btn solid" onClick={()=>setModal(null)}>Keep booking</button><button type="button" className="btn outline danger" onClick={()=>{cancelTicket(sent.code).then(()=>{setModal(null);setNotice(`Booking ${sent.code} cancelled.`)},e=>{setModal(null);setNotice(why(e))})}}>Yes, cancel</button></div></div></Dialog>}
     {nav&&<SiteNav close={()=>setNav(false)} links={[
       ['Book an appointment',()=>{setNav(false);requestAnimationFrame(()=>go('studio'))}],
       ['Recent sets',()=>{setNav(false);requestAnimationFrame(()=>toSection('work'))}],
@@ -540,6 +559,5 @@ export default function App({start=''}:{start?:string}) {
       ['Owner: my bookings',()=>{window.location.href='admin/'}],
     ]}/>}
     {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
-    {modal==='chat'&&<Dialog title="WhatsApp" close={()=>setModal(null)}><div className="dialog-body">{biz.phone?<p>Message Rose on WhatsApp. Your booking code is added for you.</p>:<p>No studio number is connected yet. Open a draft in WhatsApp and choose a recipient there.</p>}<a className="btn outline mt-4" target="_blank" rel="noreferrer" href={`https://wa.me/${biz.phone?biz.phone.replace(/\D/g,''):''}?text=${encodeURIComponent(page==='sent'&&sent?`Hi Rose, I’m checking on appointment ${sent.code}.`:'Hi Rose, I have a question about booking.')}`}>Open WhatsApp <Icon name="up"/></a></div></Dialog>}
   </>
 }

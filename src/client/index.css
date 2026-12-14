@@ -274,10 +274,32 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .welcome-ticket u { text-underline-offset:4px; }
 .welcome.arriving .welcome-ticket { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.45s both; }
 
-/* Ticket: what happens next */
-.next-steps h2 { font-size:18px; font-weight:600; margin-bottom:10px; }
-.next-steps ol { list-style:decimal; padding-left:20px; display:grid; gap:8px; }
-.next-steps li { padding-left:4px; }
+/* Request sent: one lifted ticket on the white page, then the actions, the steps and a quiet way out */
+.ticket { border:0; box-shadow:0 1px 2px rgb(42 34 51 / .06),0 18px 40px -18px rgb(42 34 51 / .22); }
+.total-cell { display:inline-flex; flex-direction:column; align-items:flex-end; gap:2px; }
+.total-cell small { color:var(--muted); font-size:13px; font-weight:400; }
+.btn { transition:background-color .15s,border-color .15s,color .15s,transform .1s; }
+.btn:active:not(:disabled) { transform:scale(.98); }
+.solid { background:var(--accent); color:var(--white); border-color:var(--accent); }
+.solid:hover { background:#3b2058; border-color:#3b2058; }
+.ticket-actions,.stack-actions { display:grid; gap:10px; }
+.ticket-actions { margin-top:20px; }
+.ticket-actions .btn,.stack-actions .btn { width:100%; min-height:52px; font-size:16px; }
+.wa-btn svg { color:#1faa55; }
+.after-steps { margin-top:36px; }
+.after-steps h2 { font:400 28px/1.1 var(--serif); margin-bottom:16px; }
+.after-steps ol { counter-reset:step; display:grid; gap:16px; }
+.after-steps li { counter-increment:step; display:grid; grid-template-columns:28px minmax(0,1fr); column-gap:12px; row-gap:2px; }
+.after-steps li::before { content:counter(step); grid-row:span 2; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--wash); color:var(--accent); font-size:13px; font-weight:700; }
+.after-steps strong { font-size:16px; }
+.after-steps span { color:var(--muted); font-size:14px; max-width:60ch; }
+.ticket-cancel { margin-top:36px; padding-top:18px; border-top:1px solid var(--line); display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; }
+.ticket-cancel p { color:var(--muted); font-size:14px; }
+.danger { --danger:#b42318; color:var(--danger); }
+.quiet.danger { padding-inline:16px; }
+.outline.danger { border-color:#e6b4ae; }
+.outline.danger:hover { background:#fdf0ee; }
+@media(min-width:620px) { .ticket-actions,.stack-actions { grid-template-columns:1fr 1fr; } }
 
 /* Before you book: how booking works and the rules that matter, near the top of the services page */
 .booking-columns { grid-template-columns:minmax(0,1fr) !important; }
