@@ -157,7 +157,7 @@ function useLive(): OwnerData {
     signIn: async (email, password) => {
       const { error: e } = await db.auth.signInWithPassword({ email: email.trim(), password });
       if (!e) return '';
-      return /invalid/i.test(e.message) ? 'That email and password don’t match.' : 'Couldn’t sign in. Check your connection and try again.';
+      return /invalid/i.test(e.message) ? 'That email and password don’t match. Check them and try again.' : 'Couldn’t sign in. Check your connection and try again.';
     },
     signOut: async () => {
       await db.auth.signOut();

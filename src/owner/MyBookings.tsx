@@ -43,7 +43,7 @@ export default function MyBookings() {
     document.title = 'My bookings · Nails Voyage';
   }, []);
   if (o.mode === 'live' && o.session === undefined) return <Shell><p className="mine-quiet">Loading…</p></Shell>;
-  if (o.mode === 'live' && !o.session) return <Shell><SignIn o={o} /></Shell>;
+  if (o.mode === 'live' && !o.session) return <SignIn o={o} />;
   if (!o.linked)
     return (
       <Shell o={o}>
@@ -92,9 +92,14 @@ const TabIcon = ({ id }: { id: Tab }) => (
   </svg>
 );
 
+const SignInIcon = ({ d, size = 18 }: { d: ReactNode; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+);
+
 function SignIn({ o }: { o: OwnerData }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const submit = async (e: FormEvent) => {
@@ -104,20 +109,51 @@ function SignIn({ o }: { o: OwnerData }) {
     setMsg(await o.signIn(email, password));
     setBusy(false);
   };
+  const bad = msg ? ' bad' : '';
   return (
-    <form className="mine-signin" onSubmit={submit} noValidate>
-      <h2>Sign in</h2>
-      <label>
-        Email
-        <input type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </label>
-      <label>
-        Password
-        <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </label>
-      {msg ? <p className="mine-error" role="alert">{msg}</p> : null}
-      <button className="mine-btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-    </form>
+    <div className="signin">
+      <div className="signin-top">
+        <a className="signin-back" href="#"><SignInIcon size={16} d={<path d="M15 6l-6 6 6 6" />} />Booking page</a>
+      </div>
+      <main className="signin-main">
+        <p className="signin-brand">Nails Voyage</p>
+        <form className="signin-card" onSubmit={submit} noValidate>
+          <h1>Welcome back</h1>
+          <p className="signin-sub">Sign in to see your requests and bookings.</p>
+          {msg ? (
+            <p className="signin-error" role="alert" id="signin-error">
+              <SignInIcon d={<><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></>} />
+              <span>{msg}</span>
+            </p>
+          ) : null}
+          <label className="signin-field">
+            <span>Email</span>
+            <span className={`signin-box${bad}`}>
+              <SignInIcon d={<><path d="M4 6h16v12H4z" /><path d="m4 7 8 6 8-6" /></>} />
+              <input type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" value={email}
+                aria-invalid={!!msg} aria-describedby={msg ? 'signin-error' : undefined}
+                onChange={(e) => { setEmail(e.target.value); setMsg(''); }} />
+            </span>
+          </label>
+          <label className="signin-field">
+            <span>Password</span>
+            <span className={`signin-box${bad}`}>
+              <SignInIcon d={<><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></>} />
+              <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" value={password}
+                aria-invalid={!!msg} aria-describedby={msg ? 'signin-error' : undefined}
+                onChange={(e) => { setPassword(e.target.value); setMsg(''); }} />
+              <button type="button" className="signin-show" aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>
+                {show ? 'Hide' : 'Show'}
+              </button>
+            </span>
+          </label>
+          <button className="signin-btn" disabled={busy}>
+            {busy ? 'Signing in…' : <>Sign in <SignInIcon d={<path d="M5 12h14m-6-6 6 6-6 6" />} /></>}
+          </button>
+        </form>
+        <p className="signin-foot">For Rose only. Clients book from the booking page.</p>
+      </main>
+    </div>
   );
 }
 

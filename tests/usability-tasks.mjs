@@ -197,7 +197,7 @@ await task('C6b How booking works: after the menu, with no deposit, and the tran
   expect(order[1] < order[0], 'How booking works should come after the services');
   expect(!(await page.textContent('.home-how')).includes('deposit'), 'the old deposit step should be gone');
   expect((await page.textContent('.home-how')).includes('Transport'), 'the transport step should be there');
-  expect((await page.textContent('.menu-note')).includes('Transport'), 'the transport note should stay by the menu');
+  expect(await page.locator('.menu-note').count() === 0, 'the note under the menu should be gone');
   expect(await page.locator('.home-how button:has-text("Studio policies")').count() === 0, 'the Studio policies button should be gone');
   expect((await page.textContent('.home-how')).includes('Bubuashie, Accents and Arts'), 'the transport step should name the starting point');
   await ctx.close();

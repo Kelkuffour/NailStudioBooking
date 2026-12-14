@@ -75,7 +75,7 @@ const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so R
 // Each page has its own address, so the phone's Back button steps back through the booking.
 const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
 const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':/* h==='gallery'?'gallery': (gallery hidden for now) */h==='time'?'time':h==='review'?'review':'welcome'
-const paths:Record<string,string> = {time:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM12 7.5V12l3 2',chev:'m9 6 6 6-6 6',arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
+const paths:Record<string,string> = {chev:'m9 6 6 6-6 6',arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 function Icon({name,size=18}:{name:string;size?:number}) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
@@ -286,7 +286,8 @@ export default function App({start=''}:{start?:string}) {
           // Distance of the row from the middle of the screen, both ways: the photos trail below the middle,
           // line up at it, and run ahead above it. Capped so they never reach the heading or the next section.
           const d=Math.min(Math.max(r.top+r.height/2-vh/2,-vh/2),vh/2)
-          const speeds=[-.1,.2,-.14] // one row of three: the outer two go one way, the middle the other
+          // A row of four from 900px: neighbours move opposite ways. Below that, two columns that each move as one.
+          const speeds=matchMedia('(min-width: 900px)').matches?[-.1,.2,-.14,.16]:[-.08,-.08,.14,.14]
           items.forEach((li,i)=>{li.style.transform=`translate3d(0,${(d*speeds[i]).toFixed(1)}px,0)`})
         }
       }
@@ -366,7 +367,7 @@ export default function App({start=''}:{start?:string}) {
       </section>
       <section id="work" className="home-work" aria-labelledby="work-h">
         <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
-        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abc'[i]}`}><figure><StudioPhoto name={w.name} sizes="(min-width: 900px) 380px, 34vw"/></figure></li>)}</ul>
+        <ul className="work-rail">{workPhotos.map((w,i)=><li key={w.name} className={`work-${'abcd'[i]}`}><figure><StudioPhoto name={w.name} sizes="(min-width: 900px) 380px, 34vw"/></figure></li>)}</ul>
       </section>
       {/* Film section: removed for now at the client's request. The film and its poster are still in public/img; to bring it back, remove this comment.
       <section className="home-film" aria-labelledby="film-h">
@@ -396,13 +397,12 @@ export default function App({start=''}:{start?:string}) {
           <ul className="booking-service-list" aria-label={`${group} services`}>
               {services.map((s,i)=>s.group===group&&<li key={i}>
                 <button className="booking-service" onClick={()=>{setDraftLook(null);if(!hasExtras(i)){chooseOptions({service:i,shape:0,extras:[]});return}setDraft(customized&&selection.service===i?selection:{service:i,shape:0,extras:[]})}}>
-                  <span><span className="service-top"><strong className="service-name">{s.name}</strong><span className="service-time"><Icon name="time" size={14}/>{length(s.min)}</span></span><span className="service-description">{s.desc}</span></span>
+                  <span><strong className="service-name">{s.name}</strong><span className="service-description">{s.desc}</span></span>
                   <span className="service-facts"><Price n={s.price}/></span>
                   <span className="service-arrow"><Icon name="chev" size={18}/></span>
                 </button>
               </li>)}
             </ul>
-          <ul className="menu-note" aria-label="Good to know"><li>Almond or stiletto <b>+GH₵10</b></li><li>Add-ons from <b>GH₵5</b></li><li>Transport charged separately</li></ul>
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
