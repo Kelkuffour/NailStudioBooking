@@ -3,7 +3,7 @@
 @import 'tailwindcss';
 
 @layer base {
-  :root { --paper:#f6f2fb; --white:#fff; --ink:#2a2233; --muted:#665d73; --line:#e4dcef; --wash:#efe8f8; --accent:#4b2a6e; --action:#d9294a; --action-hover:#b81f3c; --pick:#d6336f; --serif:'Instrument Serif',Georgia,serif; }
+  :root { --paper:#fff; --white:#fff; --ink:#2a2233; --muted:#665d73; --line:#e4dcef; --wash:#efe8f8; --accent:#4b2a6e; --action:#d9294a; --action-hover:#b81f3c; --pick:#d6336f; --serif:'Instrument Serif',Georgia,serif; }
   body { background:var(--paper); color:var(--ink); font:400 15px/1.5 'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
   h1,h2 { font:400 clamp(46px,7vw,72px)/1 var(--serif); letter-spacing:-.025em; }
   h2 { font-size:34px; letter-spacing:-.015em; }
