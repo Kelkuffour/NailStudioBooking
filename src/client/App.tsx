@@ -402,32 +402,39 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
-        <h2 id="how-h">How booking <em>works</em></h2>
-        <ol>
-          <li><strong>Send a request</strong><span>Choose a set and a free time.</span></li>
-          <li><strong>Rose confirms</strong><span>Checks your request and confirms it.</span></li>
-          <li><strong>Transport is separate</strong><span>It’s charged at the round-trip Uber fare from Bubuashie, Accents and Arts.</span></li>
+        <div className="how-head"><h2 id="how-h">How booking <em>works</em></h2><p className="how-lede">Three steps, and you never leave home.</p></div>
+        <ol className="how-steps">
+          <li><span className="how-n" aria-hidden="true">1</span><div><strong>Pick a set and a time</strong><span>Choose from the menu above, then a free slot. Nothing to pay yet.</span></div></li>
+          <li><span className="how-n" aria-hidden="true">2</span><div><strong>Rose confirms on WhatsApp</strong><span>She checks your request and messages you to confirm.</span></div></li>
+          <li><span className="how-n" aria-hidden="true">3</span><div><strong>She comes to you</strong><span>Rose comes to your place in Accra.</span></div></li>
         </ol>
+        <div className="how-end">
+          <p className="how-note"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M6 17v2M18 17v2M4 13l2-5a2 2 0 0 1 1.9-1.4h8.2A2 2 0 0 1 18 8l2 5v4H4z"/></svg><span>Transport is added at the round-trip Uber fare from Bubuashie, Accents and Arts.</span></p>
+          <div className="how-actions">
+            <button className="btn primary" onClick={()=>go('studio')}>Book an appointment <Icon name="arrow"/></button>
+            {biz.phone&&<a className="btn how-ask" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hi Rose, I have a question about booking.')}`} target="_blank" rel="noreferrer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> Ask Rose a question</a>}
+          </div>
+        </div>
       </section>
       <footer className="home-foot">
         <div className="foot-top">
           <div className="foot-brand">
             <p className="home-foot-name">Nails Voyage</p>
-            <p className="foot-tag">Mobile nail artistry, brought to you across Accra.</p>
-            <button className="btn foot-book" onClick={()=>go('studio')}>Book an appointment <Icon name="arrow"/></button>
+            <p className="foot-tag">Mobile nail artistry across Accra.</p>
           </div>
           <nav className="foot-cols" aria-label="Footer">
-            <section><h3>Studio</h3><ul><li>Bubuashie, Accents and Arts</li><li>Accra, Ghana</li></ul></section>
             <section><h3>Explore</h3><ul>
               <li><button className="foot-link" onClick={()=>go('studio')}>Services and prices</button></li>
               <li><button className="foot-link" onClick={()=>toSection('work')}>Recent sets</button></li>
-              <li><button className="foot-link" onClick={()=>toSection('how')}>How booking works</button></li>
-              {biz.phone&&<li><a className="foot-link" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer">WhatsApp Rose</a></li>}
+            </ul></section>
+            <section><h3>Contact</h3><ul>
+              {biz.phone&&<li><a className="foot-link foot-wa" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}`} target="_blank" rel="noreferrer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> WhatsApp Rose</a></li>}
+              <li className="foot-plain">Based in Bubuashie, Accra</li>
             </ul></section>
           </nav>
         </div>
         <div className="foot-bottom">
-          <p>© {new Date().getFullYear()} Nails Voyage. Appointments by request, confirmed on WhatsApp.</p>
+          <p>© {new Date().getFullYear()} Nails Voyage</p>
           <button className="foot-link foot-owner" onClick={()=>{window.location.hash='mine'}}>Owner sign-in</button>
         </div>
       </footer>
