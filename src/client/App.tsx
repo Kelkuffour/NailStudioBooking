@@ -37,7 +37,7 @@ const shapes = ['Square','Round','Coffin','Almond','Stiletto']
 const extras = [['French tips + mini designs',50,'set'],['Chrome',25,'set'],['Cat-eye',5,'finger'],['3D flower',20,'pair'],['Lace design',20,'pair'],['Stones',5,'pair'],['Ombré',20,'pair'],['Encapsulation',20,'pair'],['Marble',5,'finger'],['Charms',5,'pair'],['Foils',5,'pair']] as const
 const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?money(amount):`${money(amount)} ${unit==='finger'?'a nail':'for 2 nails'}`}
 // Shape photos from Rose, served from img/ (shape-<name>.webp and shape-<name>-tile.webp). Shapes without one show an outline.
-const shapePhotos = new Set(['Square','Stiletto'])
+const shapePhotos = new Set(['Square','Round','Stiletto'])
 const shapeOutline = ['M7 31V9q0-2 2-2h6q2 0 2 2v22','M7 31V12a5 5 0 0 1 10 0v19','M7 31V12l2.5-7h5L17 12v19','M7 31V14Q7 7 12 3q5 4 5 11v17','M7 31V16L12 2l5 14v15']
 const Outline = ({i,size}:{i:number;size:number})=><svg aria-hidden="true" width={size} height={size*4/3} viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth={size>40?1.1:1.6} strokeLinejoin="round"><path d={shapeOutline[i]}/></svg>
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
