@@ -1,9 +1,9 @@
-// The app's data. With the real database switched on (src/lib/remote.ts), clients read
+// The app's data. With the real database switched on (src/lib/db.ts), clients read
 // taken times and their own tickets from Supabase and send requests to it. Without it,
 // this is a demo kept in one browser's localStorage, filled with sample bookings.
 import { useSyncExternalStore } from 'react';
 import { BUSINESSES, seedBookings, makeCode, type Booking, type Business, type WaitEntry } from '../data';
-import { remote, fromTicket, type TicketRow } from './remote';
+import { rpc as remote, fromTicket, type TicketRow } from './db';
 
 const KEY = 'slotted-demo-v5'; // v4: Haizel Luxe Studio only
 export const LIVE_DB = !!remote;

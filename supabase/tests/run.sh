@@ -6,4 +6,4 @@ cd "$(dirname "$0")/.."
 psql -q -v ON_ERROR_STOP=1 -c "drop database if exists slotted_test" -c "create database slotted_test"
 psql -q -v ON_ERROR_STOP=1 -d slotted_test -f tests/00_supabase_stub.sql
 for f in migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d slotted_test -f "$f"; done
-psql -q -v ON_ERROR_STOP=1 -d slotted_test -f tests/10_rules.sql
+for f in tests/[1-9]*.sql; do psql -q -v ON_ERROR_STOP=1 -d slotted_test -f "$f"; done

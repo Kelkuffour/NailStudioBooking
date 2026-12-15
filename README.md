@@ -6,10 +6,17 @@ Live at nailsvoyage.vercel.app (deployed by Vercel from `main`).
 ## Run it
 
 ```bash
-npm install
+npm ci                           # installs exactly what package-lock.json lists (Vercel does the same)
 npm run build                    # builds dist/index.html (booking site) and dist/admin/index.html (admin)
-node tests/usability-tasks.mjs   # scripted user tasks (needs Playwright)
 npm run dev                      # build, then serve dist/ locally
+```
+
+Checks:
+
+```bash
+node tests/usability-tasks.mjs   # 12 scripted user tasks in a real browser, on a demo build (needs Playwright)
+node tests/notify.test.cjs       # the email function: secret check, bad input, Resend failures
+PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh   # 22 database checks on a throwaway Postgres
 ```
 
 Without `SUPABASE_URL` and `SUPABASE_ANON_KEY` the build runs as a demo on the browser's own storage.
@@ -30,7 +37,9 @@ The old address `/#mine` (and `/#mine-upcoming`, etc.) forwards to `/admin/`. Th
 - `src/main.tsx`: the booking site's entry; `src/client/`: its page, Tailwind CSS and photos
 - `src/admin.tsx`: the admin's entry; `src/owner/`: its pages (`MyBookings.tsx`, `Insights.tsx`), data (`useOwner.ts`), password-reset link (`reset.ts`) and styles (`admin.css`, `mine.css`)
 - `src/data.ts`: services, prices, the business and demo sample bookings
-- `src/lib/store.ts`: demo store (localStorage) and booking requests; `src/lib/remote.ts`: the Supabase connection
+- `src/lib/store.ts`: demo store (localStorage) and booking requests
+- `src/lib/db.ts`: the booking page's light database client and shared helpers; `src/lib/remote.ts`: the full Supabase SDK, for the admin's sign-in and live updates
+- `api/notify.js`: emails Rose about new requests (see `supabase/README.md`)
 - `src/lib/time.ts`: slots, formatting, WhatsApp links; `src/lib/phone.ts`: Ghana phone numbers
 - `public/img/`: studio photos, made by `scripts/images.mjs`
-- `scripts/build.mjs`: the build; `vercel.json`: Vercel settings
+- `scripts/build.mjs`: the build; `vercel.json`: Vercel settings, including security headers (no framing, no sniffing, admin kept out of search) and caching for photos

@@ -66,6 +66,16 @@ If no email arrives:
 
 To stop the emails: `delete from private.notify_settings;`. Bookings are never held up by email problems.
 
+## Security update (do once)
+
+**Supabase → SQL Editor:** run `migrations/0004_hardening.sql`, pasted in full. It is safe to run more than once and doesn't change or delete any booking. It:
+- makes new booking codes with a secure random generator;
+- refuses a request whose price is below the service's price, or whose choices aren't sent properly;
+- pauses online requests and waitlist joins for a while once 30 arrive within an hour, so a script can't flood Rose's list (clients see "Lots of requests are coming in right now" and the WhatsApp option);
+- counts the waitlist's per-phone limit by the day in Accra.
+
+**Supabase → Authentication → Sign In / Providers:** turn off **Allow new users to sign up**. Rose's login already exists; without this, anyone could create an account (it can't see her bookings, but there's no reason to allow it).
+
 ## Set up a Supabase project (general)
 
 1. Create a project at supabase.com.
@@ -83,9 +93,10 @@ Needs a throwaway Postgres 15+ with `btree_gist`:
 PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh
 ```
 
-18 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist, keeping bookings private and the emails to the owner.
+22 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist, keeping bookings private, the emails to the owner, secure codes, price checks and the flood limits.
 
 ## Still to add in the app
 
-- Rate limiting on `book`, `get_ticket` and `cancel_ticket` (e.g. per IP in a Vercel edge function), so codes can't be guessed.
+- Rate limiting on `get_ticket` and `cancel_ticket` per visitor (e.g. per IP in a Vercel edge function). Codes are 6 characters from 31 (about 887 million), so guessing one is slow but not impossible.
+- Deleting or anonymising old bookings (names and phone numbers) after a set time, e.g. a year.
 - A captcha or phone check on booking, if spam appears.

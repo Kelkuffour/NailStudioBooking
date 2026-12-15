@@ -163,15 +163,33 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!sameSecret(req.headers['x-notify-secret'], process.env.NOTIFY_SECRET)) return res.status(401).json({ error: 'unauthorised' });
   if (!process.env.RESEND_API_KEY || !process.env.NOTIFY_EMAIL) return res.status(500).json({ error: 'RESEND_API_KEY or NOTIFY_EMAIL is not set in Vercel' });
-  const e = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-  const m = compose(e);
+  let e;
+  try {
+    e = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  } catch {
+    return res.status(400).json({ error: 'body is not JSON' });
+  }
+  if (!e || typeof e !== 'object') return res.status(400).json({ error: 'body is not an object' });
+  let m;
+  try {
+    m = compose(e);
+  } catch {
+    return res.status(400).json({ error: 'bad booking details' });
+  }
   if (!m) return res.status(400).json({ error: 'unknown kind' });
   const { html, text } = render(e, m);
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: 'Nails Voyage <onboarding@resend.dev>', to: [process.env.NOTIFY_EMAIL], subject: m.subject, html, text }),
-  });
+  let r;
+  try {
+    r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: 'Nails Voyage <onboarding@resend.dev>', to: [process.env.NOTIFY_EMAIL], subject: m.subject, html, text }),
+      signal: AbortSignal.timeout(10000), // never hang the function if the email service is slow
+    });
+  } catch (err) {
+    console.error('[notify] Could not reach Resend:', err && err.name);
+    return res.status(502).json({ error: 'email service unreachable' });
+  }
   if (!r.ok) {
     console.error('[notify] Resend refused the email:', r.status, (await r.text()).slice(0, 300));
     return res.status(502).json({ error: 'email not sent', status: r.status });
