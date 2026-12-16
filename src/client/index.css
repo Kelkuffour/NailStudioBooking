@@ -514,7 +514,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .tab-more-left { left:1px; border-radius:4px 0 0 4px; }
 
 /* Welcome: monogram and two-line menu on top, the name in the lower third, Discover at the foot */
-.welcome-hero { align-items:end; padding:0 20px calc(clamp(100px,15vh,150px) + env(safe-area-inset-bottom, 0px)); }
+.welcome-hero { align-items:end; padding:0 20px calc(clamp(128px,21vh,200px) + env(safe-area-inset-bottom, 0px)); }
 .welcome-top { position:absolute; z-index:1; top:0; left:0; right:0; display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top, 0px)) clamp(16px,4vw,48px) 0; color:#fff; }
 .welcome-mark { font:400 26px/1 var(--serif); letter-spacing:.06em; }
 .welcome-mark i { font-style:normal; font-size:.7em; margin:0 .45em; opacity:.85; vertical-align:.12em; }
@@ -527,7 +527,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .welcome-eyebrow { font-size:11.5px; opacity:.92; letter-spacing:.32em; padding-left:.32em; text-transform:uppercase; margin-bottom:14px; text-shadow:0 1px 12px rgb(0 0 0 / .35); } /* the padding balances the spacing after the last letter */
 .welcome-copy h1 { font-size:clamp(62px,17vw,120px); line-height:.92; letter-spacing:-.015em; }
 /* Book now: the one action on the welcome screen, small and centred under the name */
-.welcome-book { display:inline-flex; align-items:center; gap:10px; min-height:52px; margin-top:34px; padding:0 30px; border-radius:100px; background:var(--action); color:#fff; font:600 15px/1 'DM Sans',sans-serif; box-shadow:0 8px 24px rgb(42 34 51 / .28); transition:background-color .2s, transform .15s; }
+.welcome-book { display:inline-flex; align-items:center; gap:10px; min-height:52px; margin-top:20px; padding:0 30px; border-radius:100px; background:var(--action); color:#fff; font:600 15px/1 'DM Sans',sans-serif; box-shadow:0 8px 24px rgb(42 34 51 / .28); transition:background-color .2s, transform .15s; }
 .welcome-book:hover { background:var(--action-hover); transform:translateY(-1px); }
 .welcome-book:active { transform:scale(.97); }
 .welcome-book:focus-visible { outline:2px solid #fff; outline-offset:3px; }
