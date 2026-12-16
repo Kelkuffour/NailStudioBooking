@@ -361,8 +361,7 @@ export default function App({start=''}:{start?:string}) {
         <div className="welcome-top"><span className="welcome-mark" aria-hidden="true">N<i>·</i>V</span><button className="welcome-menu" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={nav} onClick={()=>{setIntro0(false);setNav(true)}}><span/><span/></button></div>
         <div className="welcome-copy">
         <h1 ref={heading} tabIndex={-1}>Nails <em>Voyage</em></h1>
-        <p className="welcome-line">Salon-quality sets, done at your door.</p>
-        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book your set <Icon name="arrow"/></button>
+        <p className="welcome-line">Mobile nail service</p>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
         <button className={`welcome-discover${scrolled?' gone':''}`} aria-label="Scroll down to recent sets" tabIndex={scrolled?-1:undefined} onClick={()=>{setIntro0(false);setScrolled(true);toSection('work')}}><Icon name="down" size={24}/></button>
