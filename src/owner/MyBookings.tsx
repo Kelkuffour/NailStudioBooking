@@ -70,7 +70,7 @@ function Shell({ o, children, tabs, top }: { o?: OwnerData; children: ReactNode;
             {fmt(Date.now(), o?.live === 'offline' ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long' })}
             {o && signedIn && o.live !== 'demo' ? <Synced o={o} /> : null}
           </p>
-          <h1>{signedIn ? `${greeting(Date.now())}, Rose` : 'Nails Voyage'}</h1>
+          <h1>{signedIn ? <>{greeting(Date.now())}, <em>Rose</em></> : 'Nails Voyage'}</h1>
         </div>
         {o && signedIn ? <Profile o={o} /> : null}
       </header>
