@@ -339,7 +339,7 @@ await task('A2 Admin: status cards, a request arriving, the profile menu and cli
   await send(page, 'Akos Testa', '0241112222');
   await page.waitForSelector('h1:has-text("Request sent")');
   await page.goto(URL + 'admin/');
-  const wait = page.locator('.mine-stat.wait');
+  const wait = page.locator('.mine-banner.has-wait');
   await wait.locator('text=Oldest sent').waitFor();
   const count = async () => Number((await wait.locator('strong').innerText()).match(/\d+/)[0]);
   const before = await count();
@@ -358,7 +358,7 @@ await task('A2 Admin: status cards, a request arriving, the profile menu and cli
   await page.click('.mine-tabs button:has-text("Upcoming")');
   await wait.click();
   expect(await page.getAttribute('.mine-tabs button:has-text("Requests")', 'aria-selected') === 'true', 'the requests card should open Requests');
-  expect(!(await page.locator('.mine-stat .mine-new').count()), 'opening Requests should clear the new tag');
+  expect(!(await page.locator('.mine-banner .mine-new').count()), 'opening Requests should clear the new tag');
   // Profile menu: opens, closes with Escape, copies the booking link.
   await page.click('.mine-avatar');
   await page.waitForSelector('[role=menu]');
@@ -382,7 +382,7 @@ await task('A2 Admin: status cards, a request arriving, the profile menu and cli
   await search.fill('zzz');
   await page.waitForSelector('text=No clients match');
   await page.click('button[aria-label="Clear search"]');
-  await page.locator('.mine-stat.wait').waitFor();
+  await page.locator('.mine-banner.has-wait').waitFor();
   await page.keyboard.press('/');
   expect(await page.evaluate(() => document.activeElement?.getAttribute('type') === 'search'), '"/" should focus search');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the admin scrolls sideways on a phone');

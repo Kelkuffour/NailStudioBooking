@@ -447,21 +447,24 @@ function Board({ o }: { o: OwnerData }) {
     <>
       <Search q={q} setQ={setQ} />
       {!q && !o.loading ? (
-        <div className="mine-cards">
-          <button type="button" className="mine-stat" onClick={() => setTab('upcoming')}>
-            <small>Today</small>
-            <strong>{todays.length ? `${todays.length} ${todays.length === 1 ? 'visit' : 'visits'}` : 'Nothing booked'}</strong>
-            <small>{next ? `Next: ${when(next.start)}` : 'Nothing ahead'}</small>
-          </button>
-          <button type="button" className={`mine-stat ${requests.length ? 'wait' : ''}`} onClick={() => setTab('requests')}>
-            <small>Waiting for you</small>
+        <button type="button" className={`mine-banner${requests.length ? ' has-wait' : ''}`} onClick={() => setTab(requests.length ? 'requests' : 'upcoming')}>
+          <span className="mine-banner-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          </span>
+          <span className="mine-banner-text">
             <strong>
-              {requests.length ? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}` : 'All caught up'}
+              {requests.length ? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'} waiting for you`
+                : todays.length ? 'Your schedule is looking great!'
+                : 'A quiet day so far'}
               {fresh.length ? <span className="mine-new">{fresh.length} new</span> : null}
             </strong>
-            <small>{requests.length && oldest < Infinity ? `Oldest sent ${ago(oldest, now)}` : 'New ones show here'}</small>
-          </button>
-        </div>
+            <span>
+              {requests.length ? `Oldest sent ${ago(oldest, now)}.`
+                : todays.length ? `You have ${todays.length} ${todays.length === 1 ? 'appointment' : 'appointments'} today.`
+                : next ? `Next visit ${when(next.start)}.` : 'New requests show here.'}
+            </span>
+          </span>
+        </button>
       ) : null}
       {off ? <p className="mine-offline" role="status">No connection. You can read your bookings, but changes are off until you’re back online.</p> : null}
     </>
