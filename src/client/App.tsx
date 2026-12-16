@@ -360,9 +360,9 @@ export default function App({start=''}:{start?:string}) {
         <div className="hero"><StudioPhoto name={heroPhoto} art priority sizes="100vw"/></div>
         <div className="welcome-top"><span className="welcome-mark" aria-hidden="true">N<i>·</i>V</span><button className="welcome-menu" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={nav} onClick={()=>{setIntro0(false);setNav(true)}}><span/><span/></button></div>
         <div className="welcome-copy">
-        <p className="welcome-eyebrow">Mobile nail service</p>
-        <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
-        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now <Icon name="arrow"/></button>
+        <h1 ref={heading} tabIndex={-1}>Nails <em>Voyage</em></h1>
+        <p className="welcome-line">Salon-quality sets, done at your door.</p>
+        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book your set <Icon name="arrow"/></button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
         <button className={`welcome-discover${scrolled?' gone':''}`} aria-label="Scroll down to recent sets" tabIndex={scrolled?-1:undefined} onClick={()=>{setIntro0(false);setScrolled(true);toSection('work')}}><Icon name="down" size={24}/></button>
