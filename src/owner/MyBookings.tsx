@@ -70,7 +70,7 @@ function Shell({ o, children, tabs, top }: { o?: OwnerData; children: ReactNode;
             {fmt(Date.now(), o?.live === 'offline' ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long' })}
             {o && signedIn && o.live !== 'demo' ? <Synced o={o} /> : null}
           </p>
-          <h1>{signedIn ? `${greeting(Date.now())}, Rose` : 'Nails Voyage'}</h1>
+          <h1>{signedIn ? <>{greeting(Date.now())}, <em>Rose</em></> : 'Nails Voyage'}</h1>
         </div>
         {o && signedIn ? <Profile o={o} /> : null}
       </header>
@@ -524,38 +524,35 @@ function Requests({ o, list, fresh, off }: { o: OwnerData; list: Booking[]; fres
       return n;
     });
   };
+  const now = Date.now();
+  const next = o.bookings.filter((b) => b.status === 'confirmed' && b.end > now).sort((a, b) => a.start - b.start)[0];
   return (
     <>
+      {next ? <NextUp b={next} /> : null}
+      {next && shown.length ? <h2 className="mine-list-head">Waiting for you</h2> : null}
       {shown.length ? (
         <ul className="mine-list">
           {shown.map((b) => {
             const d = done[b.id];
             return (
-              <li key={b.id} className={`mine-card ${d ? 'is-done' : ''}`}>
-                {fresh.includes(b.id) && !d ? <span className="mine-new">New</span> : null}
-                <Card b={b} status={false} />
+              <li key={b.id} className={d ? 'mine-card is-done' : 'mine-req'}>
                 {d ? (
-                  <div className="mine-after" role="status">
-                    <p>{d === 'confirmed' ? 'Confirmed.' : 'Declined.'} Let {first(b.client)} know:</p>
-                    <div className="mine-actions">
-                      {b.phone ? (
-                        <a className="mine-btn primary" href={waLink(b.phone, d === 'confirmed' ? confirmText(b) : declineText(b))} target="_blank" rel="noreferrer">
-                          <Wa /> Send on WhatsApp
-                        </a>
-                      ) : null}
-                      <button type="button" className="mine-btn" disabled={off} onClick={() => undo(b)}>Undo</button>
+                  <>
+                    <Card b={b} status={false} />
+                    <div className="mine-after" role="status">
+                      <p>{d === 'confirmed' ? 'Confirmed.' : 'Declined.'} Let {first(b.client)} know:</p>
+                      <div className="mine-actions">
+                        {b.phone ? (
+                          <a className="mine-btn primary" href={waLink(b.phone, d === 'confirmed' ? confirmText(b) : declineText(b))} target="_blank" rel="noreferrer">
+                            <Wa /> Send on WhatsApp
+                          </a>
+                        ) : null}
+                        <button type="button" className="mine-btn" disabled={off} onClick={() => undo(b)}>Undo</button>
+                      </div>
                     </div>
-                  </div>
+                  </>
                 ) : (
-                  <div className="mine-actions">
-                    <button type="button" className="mine-btn primary" disabled={off} onClick={() => act(b, 'confirmed')}>Confirm</button>
-                    <button type="button" className="mine-btn" disabled={off} onClick={() => act(b, 'cancelled')}>Decline</button>
-                    {b.phone ? (
-                      <a className="mine-btn icon" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${b.client}`}>
-                        <Wa />
-                      </a>
-                    ) : null}
-                  </div>
+                  <ReqRow b={b} fresh={fresh.includes(b.id)} off={off} onAct={(st) => act(b, st)} />
                 )}
               </li>
             );
@@ -565,6 +562,50 @@ function Requests({ o, list, fresh, off }: { o: OwnerData; list: Booking[]; fres
         <p className="mine-empty">No requests waiting. New ones appear here as soon as a client sends them.</p>
       )}
       <Waitlist o={o} off={off} />
+    </>
+  );
+}
+
+// One request on one line: who, when and what, then a cross and a tick. Tap the line for phone, code and note.
+function ReqRow({ b, fresh, off, onAct }: { b: Booking; fresh: boolean; off: boolean; onAct: (st: 'confirmed' | 'cancelled') => void }) {
+  return (
+    <>
+      <details className="mine-req-item">
+        <summary>
+          <span className="mine-avatar quiet" aria-hidden="true">{initials(b.client)}</span>
+          <span className="mine-req-info">
+            <strong>{b.client}{fresh ? <span className="mine-new">New</span> : null}</strong>
+            <span>{when(b.start).replace(/^./, (c) => c.toUpperCase())} · {serviceName(b.serviceId)}</span>
+          </span>
+          <span className="mine-row-price">{priceOf(b) == null ? '' : `GH₵${priceOf(b)!.toLocaleString('en-GB')}`}</span>
+        </summary>
+        <div className="mine-req-more">
+          <dl>
+            {b.extras ? (<><dt>Extras</dt><dd>{b.extras}</dd></>) : null}
+            <dt>Takes</dt>
+            <dd>{dur(b)}</dd>
+            {b.phone ? (<><dt>Phone</dt><dd><a href={`tel:+${b.phone.replace(/\D/g, '')}`}>{prettyPhone(b.phone)}</a></dd></>) : null}
+            <dt>Code</dt>
+            <dd>{b.code}</dd>
+            {b.note ? (<><dt>Note</dt><dd>{b.note}</dd></>) : null}
+            <dt>Requested</dt>
+            <dd>{b.createdAt ? `${short(b.createdAt)}, ${time(b.createdAt)}` : '—'}</dd>
+          </dl>
+          {b.phone ? (
+            <div className="mine-actions">
+              <a className="mine-btn" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer"><Wa /> WhatsApp {first(b.client)}</a>
+            </div>
+          ) : null}
+        </div>
+      </details>
+      <div className="mine-req-acts">
+        <button type="button" className="mine-round" disabled={off} onClick={() => onAct('cancelled')} aria-label={`Decline ${b.client}`} title="Decline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <button type="button" className="mine-round ok" disabled={off} onClick={() => onAct('confirmed')} aria-label={`Confirm ${b.client}`} title="Confirm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+        </button>
+      </div>
     </>
   );
 }
@@ -605,13 +646,6 @@ function Upcoming({ o, now, off }: { o: OwnerData; now: number; off: boolean }) 
   const toMark = o.bookings.filter((b) => b.status === 'confirmed' && b.end <= now && b.end > now - 7 * DAY).sort((a, b) => b.start - a.start);
   const ahead = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.end > now).sort((a, b) => a.start - b.start);
   const next = ahead[0];
-  const days: [string, Booking[]][] = [];
-  for (const b of ahead) {
-    const name = dayName(b.start);
-    const last = days[days.length - 1];
-    if (last && last[0] === name) last[1].push(b);
-    else days.push([name, [b]]);
-  }
   return (
     <>
       {toMark.length ? (
@@ -631,28 +665,82 @@ function Upcoming({ o, now, off }: { o: OwnerData; now: number; off: boolean }) 
         </section>
       ) : null}
       {next ? <NextUp b={next} /> : null}
-      {days.length ? (
-        days.map(([name, list]) => (
-          <section key={name} className="mine-section" aria-label={name}>
-            <h2 className="mine-day">
-              {name}
-              <span className="mine-day-count">
-                {list.length} {list.length === 1 ? 'visit' : 'visits'} · GH₵{list.reduce((n, b) => n + (priceOf(b) ?? 0), 0).toLocaleString('en-GB')}
-              </span>
-            </h2>
-            <ul className="mine-agenda">
-              {list.map((b) => (
-                <li key={b.id}>
-                  <Row b={b} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      ) : (
-        <p className="mine-empty">Nothing booked ahead yet.</p>
-      )}
+      <Week o={o} now={now} ahead={ahead} />
     </>
+  );
+}
+
+/* A week strip and one day's timeline: visits, time off and the free gaps inside her opening hours. */
+const dayStart = (ms: number) => { const d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }; // Accra is UTC all year
+const mins = (m: number) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);
+type Slot = { kind: 'visit'; b: Booking } | { kind: 'off'; start: number; end: number; reason?: string } | { kind: 'free'; start: number; end: number };
+
+function Week({ o, now, ahead }: { o: OwnerData; now: number; ahead: Booking[] }) {
+  const today = dayStart(now);
+  const week = Array.from({ length: 7 }, (_, i) => today + i * DAY);
+  const [pick, setPick] = useState(() => week.find((d) => ahead.some((b) => dayStart(b.start) === d)) ?? today);
+  const day = week.includes(pick) ? pick : today;
+  const hrs = BIZ.hours[new Date(day).getUTCDay()];
+  const visits = ahead.filter((b) => dayStart(b.start) === day);
+  const offs = o.blocks.filter((x) => x.end > day && x.start < day + DAY);
+  const slots: Slot[] = [...visits.map((b) => ({ kind: 'visit' as const, b })), ...offs.map((x) => ({ kind: 'off' as const, start: Math.max(x.start, day), end: Math.min(x.end, day + DAY), reason: x.reason }))]
+    .sort((x, y) => (x.kind === 'visit' ? x.b.start : x.start) - (y.kind === 'visit' ? y.b.start : y.start));
+  // Free gaps of 30 minutes or more inside opening hours, from now on.
+  const line: Slot[] = [];
+  if (hrs) {
+    let t = Math.max(day + hrs[0] * 60000, day === today ? Math.ceil(now / 900000) * 900000 : 0);
+    const close = day + hrs[1] * 60000;
+    for (const x of slots) {
+      const st = x.kind === 'visit' ? x.b.start : x.start;
+      const en = x.kind === 'visit' ? x.b.end : x.end;
+      if (st - t >= 30 * 60000 && t < close) line.push({ kind: 'free', start: t, end: Math.min(st, close) });
+      line.push(x);
+      t = Math.max(t, en);
+    }
+    if (close - t >= 30 * 60000) line.push({ kind: 'free', start: t, end: close });
+  } else line.push(...slots);
+  const total = visits.reduce((n, b) => n + (priceOf(b) ?? 0), 0);
+  return (
+    <section className="mine-section" aria-label="This week">
+      <div className="mine-week" role="tablist" aria-label="Pick a day">
+        {week.map((d) => {
+          const n = ahead.filter((b) => dayStart(b.start) === d).length;
+          const shut = !BIZ.hours[new Date(d).getUTCDay()];
+          return (
+            <button key={d} type="button" role="tab" aria-selected={d === day} className={shut ? 'shut' : ''} onClick={() => setPick(d)}
+              aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${n ? `, ${n} ${n === 1 ? 'visit' : 'visits'}` : shut ? ', closed' : ''}`}>
+              <small>{fmt(d, { weekday: 'short' })}</small>
+              <strong>{fmt(d, { day: 'numeric' })}</strong>
+              <i className={n ? 'on' : ''} />
+            </button>
+          );
+        })}
+      </div>
+      <h2 className="mine-day">
+        {dayName(day)}
+        <span className="mine-day-count">
+          {hrs ? (visits.length ? `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'} · GH₵${total.toLocaleString('en-GB')}` : `Open ${time(day + hrs[0] * 60000)} – ${time(day + hrs[1] * 60000)}`) : 'Closed'}
+        </span>
+      </h2>
+      {line.length ? (
+        <ol className="mine-line">
+          {line.map((x) => (
+            <li key={x.kind === 'visit' ? x.b.id : `${x.kind}${x.start}`} className={`mine-slot ${x.kind}${x.kind === 'visit' && x.b.status === 'pending' ? ' pending' : ''}`}>
+              <span className="mine-slot-time">{time(x.kind === 'visit' ? x.b.start : x.start)}</span>
+              {x.kind === 'visit' ? (
+                <div className="mine-slot-box"><Row b={x.b} /></div>
+              ) : x.kind === 'off' ? (
+                <div className="mine-slot-box">{x.reason || 'Time off'} · until {time(x.end)}</div>
+              ) : (
+                <div className="mine-slot-box">Free · {mins(Math.round((x.end - x.start) / 60000))}</div>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mine-empty">{hrs ? 'Nothing booked. The whole day is free.' : 'Closed on this day.'}</p>
+      )}
+    </section>
   );
 }
 
@@ -761,9 +849,45 @@ function Card({ b, withTime, status = true }: { b: Booking; showDay?: boolean; w
 const HOURS = Array.from({ length: 29 }, (_, i) => 7 * 60 + i * 30); // 7:00am → 9:00pm
 const hm = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}${m < 720 ? 'am' : 'pm'}`;
 
+// Six weeks from this Monday. Tap days to pick or unpick them; closed days and past days can't be picked.
+function DayPicker({ today, days, setDays }: { today: number; days: number[]; setDays: (d: number[]) => void }) {
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+  const cells = Array.from({ length: 42 }, (_, i) => monday + i * DAY);
+  const toggle = (d: number) => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]);
+  const picked = [...days].sort((a, b) => a - b);
+  return (
+    <div className="mine-pick">
+      <div className="mine-pick-head">
+        <span>Days</span>
+        {picked.length ? <button type="button" className="mine-btn quiet" onClick={() => setDays([])}>Clear</button> : null}
+      </div>
+      <div className="mine-cal" role="group" aria-label="Pick the days to block">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} className="mine-cal-wd" aria-hidden="true">{w}</span>)}
+        {cells.map((d, i) => {
+          const shut = !BIZ.hours[new Date(d).getUTCDay()];
+          const past = d < today;
+          const on = days.includes(d);
+          const date = new Date(d).getUTCDate();
+          return (
+            <button key={d} type="button" aria-pressed={on} disabled={past || shut} onClick={() => toggle(d)}
+              className={`${on ? 'on' : ''} ${d === today ? 'today' : ''}`}
+              aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${shut ? ', closed' : ''}`}>
+              {date === 1 || i === 0 ? <small>{fmt(d, { month: 'short' })}</small> : null}
+              {date}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mine-pick-sum" aria-live="polite">
+        {picked.length ? `${picked.length} ${picked.length === 1 ? 'day' : 'days'}: ${picked.map((d) => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })).join(', ')}` : 'Tap the days you’re off. Pick as many as you like.'}
+      </p>
+    </div>
+  );
+}
+
 function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const [day, setDay] = useState(todayKey);
+  const today = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`); // Accra is on UTC all year
+  const [days, setDays] = useState<number[]>([]);
   const [whole, setWhole] = useState(true);
   const [from, setFrom] = useState(9 * 60);
   const [to, setTo] = useState(13 * 60);
@@ -773,18 +897,18 @@ function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
   const list = [...o.blocks].filter((b) => b.end > Date.now()).sort((a, b) => a.start - b.start);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const base = Date.parse(`${day}T00:00:00Z`); // Accra is on UTC all year
-    if (Number.isNaN(base)) return setMsg('Pick a day.');
+    if (!days.length) return setMsg('Pick at least one day.');
     if (!whole && to <= from) return setMsg('The end time must be after the start time.');
-    const start = whole ? base : base + from * 60000;
-    const end = whole ? base + DAY : base + to * 60000;
-    if (end <= Date.now()) return setMsg('That time has already passed.');
-    const clash = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.start < end && b.end > start);
+    const spans = [...days].sort((a, b) => a - b).map((base) => ({ start: whole ? base : base + from * 60000, end: whole ? base + DAY : base + to * 60000 })).filter((x) => x.end > Date.now());
+    if (!spans.length) return setMsg('That time has already passed.');
+    const clash = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && spans.some((x) => b.start < x.end && b.end > x.start));
     setBusy(true);
     try {
-      await o.addBlock({ start, end, reason: reason.trim() || undefined });
+      for (const x of spans) await o.addBlock({ ...x, reason: reason.trim() || undefined });
       setReason('');
-      setMsg(clash.length ? `Added. You already have ${clash.length} ${clash.length === 1 ? 'booking' : 'bookings'} in that time: check Upcoming.` : 'Added. Clients can’t book that time.');
+      setDays([]);
+      const what = spans.length === 1 ? 'that time' : `those ${spans.length} days`;
+      setMsg(clash.length ? `Added. You already have ${clash.length} ${clash.length === 1 ? 'booking' : 'bookings'} in ${what}: check Upcoming.` : `Added. Clients can’t book ${what}.`);
     } catch {
       setMsg('That didn’t save. Try again.');
     }
@@ -794,10 +918,7 @@ function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
     <>
       <form className="mine-form" onSubmit={submit} noValidate>
         <h2>Block time off</h2>
-        <label>
-          Day
-          <input type="date" min={todayKey} value={day} onChange={(e) => setDay(e.target.value)} />
-        </label>
+        <DayPicker today={today} days={days} setDays={setDays} />
         <label className="mine-check">
           <input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} /> The whole day
         </label>
@@ -822,7 +943,7 @@ function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
           <input value={reason} maxLength={80} placeholder="e.g. Wedding" onChange={(e) => setReason(e.target.value)} />
         </label>
         {msg ? <p className="mine-note" role="status">{msg}</p> : null}
-        <button className="mine-btn primary" disabled={busy || off}>{busy ? 'Saving…' : 'Block this time'}</button>
+        <button className="mine-btn primary" disabled={busy || off}>{busy ? 'Saving…' : days.length > 1 ? `Block ${days.length} days` : 'Block this time'}</button>
       </form>
       <section className="mine-section" aria-labelledby="off-h">
         <h2 id="off-h">Coming up</h2>
