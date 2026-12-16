@@ -646,13 +646,6 @@ function Upcoming({ o, now, off }: { o: OwnerData; now: number; off: boolean }) 
   const toMark = o.bookings.filter((b) => b.status === 'confirmed' && b.end <= now && b.end > now - 7 * DAY).sort((a, b) => b.start - a.start);
   const ahead = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.end > now).sort((a, b) => a.start - b.start);
   const next = ahead[0];
-  const days: [string, Booking[]][] = [];
-  for (const b of ahead) {
-    const name = dayName(b.start);
-    const last = days[days.length - 1];
-    if (last && last[0] === name) last[1].push(b);
-    else days.push([name, [b]]);
-  }
   return (
     <>
       {toMark.length ? (
@@ -672,28 +665,82 @@ function Upcoming({ o, now, off }: { o: OwnerData; now: number; off: boolean }) 
         </section>
       ) : null}
       {next ? <NextUp b={next} /> : null}
-      {days.length ? (
-        days.map(([name, list]) => (
-          <section key={name} className="mine-section" aria-label={name}>
-            <h2 className="mine-day">
-              {name}
-              <span className="mine-day-count">
-                {list.length} {list.length === 1 ? 'visit' : 'visits'} · GH₵{list.reduce((n, b) => n + (priceOf(b) ?? 0), 0).toLocaleString('en-GB')}
-              </span>
-            </h2>
-            <ul className="mine-agenda">
-              {list.map((b) => (
-                <li key={b.id}>
-                  <Row b={b} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      ) : (
-        <p className="mine-empty">Nothing booked ahead yet.</p>
-      )}
+      <Week o={o} now={now} ahead={ahead} />
     </>
+  );
+}
+
+/* A week strip and one day's timeline: visits, time off and the free gaps inside her opening hours. */
+const dayStart = (ms: number) => { const d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }; // Accra is UTC all year
+const mins = (m: number) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);
+type Slot = { kind: 'visit'; b: Booking } | { kind: 'off'; start: number; end: number; reason?: string } | { kind: 'free'; start: number; end: number };
+
+function Week({ o, now, ahead }: { o: OwnerData; now: number; ahead: Booking[] }) {
+  const today = dayStart(now);
+  const week = Array.from({ length: 7 }, (_, i) => today + i * DAY);
+  const [pick, setPick] = useState(() => week.find((d) => ahead.some((b) => dayStart(b.start) === d)) ?? today);
+  const day = week.includes(pick) ? pick : today;
+  const hrs = BIZ.hours[new Date(day).getUTCDay()];
+  const visits = ahead.filter((b) => dayStart(b.start) === day);
+  const offs = o.blocks.filter((x) => x.end > day && x.start < day + DAY);
+  const slots: Slot[] = [...visits.map((b) => ({ kind: 'visit' as const, b })), ...offs.map((x) => ({ kind: 'off' as const, start: Math.max(x.start, day), end: Math.min(x.end, day + DAY), reason: x.reason }))]
+    .sort((x, y) => (x.kind === 'visit' ? x.b.start : x.start) - (y.kind === 'visit' ? y.b.start : y.start));
+  // Free gaps of 30 minutes or more inside opening hours, from now on.
+  const line: Slot[] = [];
+  if (hrs) {
+    let t = Math.max(day + hrs[0] * 60000, day === today ? Math.ceil(now / 900000) * 900000 : 0);
+    const close = day + hrs[1] * 60000;
+    for (const x of slots) {
+      const st = x.kind === 'visit' ? x.b.start : x.start;
+      const en = x.kind === 'visit' ? x.b.end : x.end;
+      if (st - t >= 30 * 60000 && t < close) line.push({ kind: 'free', start: t, end: Math.min(st, close) });
+      line.push(x);
+      t = Math.max(t, en);
+    }
+    if (close - t >= 30 * 60000) line.push({ kind: 'free', start: t, end: close });
+  } else line.push(...slots);
+  const total = visits.reduce((n, b) => n + (priceOf(b) ?? 0), 0);
+  return (
+    <section className="mine-section" aria-label="This week">
+      <div className="mine-week" role="tablist" aria-label="Pick a day">
+        {week.map((d) => {
+          const n = ahead.filter((b) => dayStart(b.start) === d).length;
+          const shut = !BIZ.hours[new Date(d).getUTCDay()];
+          return (
+            <button key={d} type="button" role="tab" aria-selected={d === day} className={shut ? 'shut' : ''} onClick={() => setPick(d)}
+              aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${n ? `, ${n} ${n === 1 ? 'visit' : 'visits'}` : shut ? ', closed' : ''}`}>
+              <small>{fmt(d, { weekday: 'short' })}</small>
+              <strong>{fmt(d, { day: 'numeric' })}</strong>
+              <i className={n ? 'on' : ''} />
+            </button>
+          );
+        })}
+      </div>
+      <h2 className="mine-day">
+        {dayName(day)}
+        <span className="mine-day-count">
+          {hrs ? (visits.length ? `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'} · GH₵${total.toLocaleString('en-GB')}` : `Open ${time(day + hrs[0] * 60000)} – ${time(day + hrs[1] * 60000)}`) : 'Closed'}
+        </span>
+      </h2>
+      {line.length ? (
+        <ol className="mine-line">
+          {line.map((x) => (
+            <li key={x.kind === 'visit' ? x.b.id : `${x.kind}${x.start}`} className={`mine-slot ${x.kind}${x.kind === 'visit' && x.b.status === 'pending' ? ' pending' : ''}`}>
+              <span className="mine-slot-time">{time(x.kind === 'visit' ? x.b.start : x.start)}</span>
+              {x.kind === 'visit' ? (
+                <div className="mine-slot-box"><Row b={x.b} /></div>
+              ) : x.kind === 'off' ? (
+                <div className="mine-slot-box">{x.reason || 'Time off'} · until {time(x.end)}</div>
+              ) : (
+                <div className="mine-slot-box">Free · {mins(Math.round((x.end - x.start) / 60000))}</div>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mine-empty">{hrs ? 'Nothing booked. The whole day is free.' : 'Closed on this day.'}</p>
+      )}
+    </section>
   );
 }
 
