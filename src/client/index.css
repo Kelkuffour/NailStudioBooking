@@ -437,15 +437,15 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .how-end { margin-top:6px; display:grid; gap:16px; }
 .how-note { display:flex; gap:10px; align-items:center; font-size:14.5px; color:var(--muted); }
 .how-note svg { flex:none; color:var(--wine); }
-/* How booking works, first view: letters assemble, then the steps slide up (set up in App.tsx) */
+/* How booking works, first view: letters fade up in turn, then the steps slide up (set up in App.tsx) */
 .asm-w { display:inline-block; white-space:nowrap; }
 .asm-c { display:inline-block; white-space:pre; }
-.home-how.asm .asm-c { opacity:0; filter:blur(6px); transform:translate3d(var(--x),var(--y),0) rotate(var(--r)) scale(.6); transition:transform 1.1s cubic-bezier(.16,.9,.24,1), opacity .7s ease, filter .9s ease; transition-delay:var(--d); }
+.home-how.asm .asm-c { opacity:0; transform:translateY(10px); transition:transform .8s cubic-bezier(.2,.7,.2,1), opacity .8s ease; transition-delay:calc(var(--d) * .35); }
 .home-how.asm .how-steps li { opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
-.home-how.asm.in .asm-c { opacity:1; filter:none; transform:none; }
-.home-how.asm.in .how-steps li { opacity:1; transform:none; transition-delay:.9s; }
-.home-how.asm.in .how-steps li:nth-child(2) { transition-delay:1.05s; }
-.home-how.asm.in .how-steps li:nth-child(3) { transition-delay:1.2s; }
+.home-how.asm.in .asm-c { opacity:1; transform:none; }
+.home-how.asm.in .how-steps li { opacity:1; transform:none; transition-delay:.5s; }
+.home-how.asm.in .how-steps li:nth-child(2) { transition-delay:.65s; }
+.home-how.asm.in .how-steps li:nth-child(3) { transition-delay:.8s; }
 .how-actions { display:grid; gap:10px; }
 .how-actions .btn { min-height:50px; gap:10px; }
 .how-actions .how-ask { background:transparent; color:var(--wine); border:1px solid rgb(75 42 110 / .35); }

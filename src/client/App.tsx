@@ -39,11 +39,9 @@ const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?
 // Shape photos from Rose, served from img/ (shape-<name>.webp and shape-<name>-tile.webp). Shapes without one show an outline.
 const shapePhotos = new Set(['Square','Round','Stiletto'])
 const shapeOutline = ['M7 31V9q0-2 2-2h6q2 0 2 2v22','M7 31V12a5 5 0 0 1 10 0v19','M7 31V12l2.5-7h5L17 12v19','M7 31V14Q7 7 12 3q5 4 5 11v17','M7 31V16L12 2l5 14v15']
-// Letters for the "How booking works" heading: each starts scattered, tilted and blurred, then settles
-// into place one after another (see .asm in index.css). Offsets are fixed per letter so renders match.
-const rand = (n:number)=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)}
-const Scatter = ({text,from=0,spread,delay=0}:{text:string;from?:number;spread:number;delay?:number})=>{let i=from
-  return <>{text.split(/(\s+)/).map((w,wi)=>/^\s*$/.test(w)?w:<span key={wi} className="asm-w" aria-hidden="true">{[...w].map(ch=>{const n=i++,a=rand(n)*Math.PI*2,d=spread*(.5+rand(n+99));return <span key={n} className="asm-c" style={{'--x':`${Math.round(Math.cos(a)*d)}px`,'--y':`${Math.round(Math.sin(a)*d*.7)}px`,'--r':`${Math.round(rand(n+7)*90-45)}deg`,'--d':`${(delay+(n-from)*.035+rand(n+3)*.12).toFixed(2)}s`} as CSSProperties}>{ch}</span>})}</span>)}</>}
+// Letters for the "How booking works" heading: each fades up a few pixels, one after another (see .asm in index.css).
+const Scatter = ({text,from=0,delay=0}:{text:string;from?:number;delay?:number})=>{let i=from
+  return <>{text.split(/(\s+)/).map((w,wi)=>/^\s*$/.test(w)?w:<span key={wi} className="asm-w" aria-hidden="true">{[...w].map(ch=>{const n=i++;return <span key={n} className="asm-c" style={{'--d':`${(delay+(n-from)*.035).toFixed(2)}s`} as CSSProperties}>{ch}</span>})}</span>)}</>}
 const Outline = ({i,size}:{i:number;size:number})=><svg aria-hidden="true" width={size} height={size*4/3} viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth={size>40?1.1:1.6} strokeLinejoin="round"><path d={shapeOutline[i]}/></svg>
 const MAP = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Accents and Arts, Bubuashie, Accra')
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
@@ -408,7 +406,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
-        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking " spread={140}/><em><Scatter text="works" from={10} spread={140}/></em></h2></div>
+        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking "/><em><Scatter text="works" from={10}/></em></h2></div>
         <ol className="how-steps">
           <li><span className="how-n" aria-hidden="true">1</span><div><strong>Pick a set and a time</strong><span>Choose from the menu above, then a free slot. Nothing to pay yet.</span></div></li>
           <li><span className="how-n" aria-hidden="true">2</span><div><strong>Rose confirms on WhatsApp</strong><span>She checks your request and messages you to confirm.</span></div></li>
