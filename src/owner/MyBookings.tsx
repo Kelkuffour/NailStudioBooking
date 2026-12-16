@@ -849,9 +849,45 @@ function Card({ b, withTime, status = true }: { b: Booking; showDay?: boolean; w
 const HOURS = Array.from({ length: 29 }, (_, i) => 7 * 60 + i * 30); // 7:00am → 9:00pm
 const hm = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}${m < 720 ? 'am' : 'pm'}`;
 
+// Six weeks from this Monday. Tap days to pick or unpick them; closed days and past days can't be picked.
+function DayPicker({ today, days, setDays }: { today: number; days: number[]; setDays: (d: number[]) => void }) {
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+  const cells = Array.from({ length: 42 }, (_, i) => monday + i * DAY);
+  const toggle = (d: number) => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]);
+  const picked = [...days].sort((a, b) => a - b);
+  return (
+    <div className="mine-pick">
+      <div className="mine-pick-head">
+        <span>Days</span>
+        {picked.length ? <button type="button" className="mine-btn quiet" onClick={() => setDays([])}>Clear</button> : null}
+      </div>
+      <div className="mine-cal" role="group" aria-label="Pick the days to block">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i} className="mine-cal-wd" aria-hidden="true">{w}</span>)}
+        {cells.map((d, i) => {
+          const shut = !BIZ.hours[new Date(d).getUTCDay()];
+          const past = d < today;
+          const on = days.includes(d);
+          const date = new Date(d).getUTCDate();
+          return (
+            <button key={d} type="button" aria-pressed={on} disabled={past || shut} onClick={() => toggle(d)}
+              className={`${on ? 'on' : ''} ${d === today ? 'today' : ''}`}
+              aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${shut ? ', closed' : ''}`}>
+              {date === 1 || i === 0 ? <small>{fmt(d, { month: 'short' })}</small> : null}
+              {date}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mine-pick-sum" aria-live="polite">
+        {picked.length ? `${picked.length} ${picked.length === 1 ? 'day' : 'days'}: ${picked.map((d) => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })).join(', ')}` : 'Tap the days you’re off. Pick as many as you like.'}
+      </p>
+    </div>
+  );
+}
+
 function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const [day, setDay] = useState(todayKey);
+  const today = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`); // Accra is on UTC all year
+  const [days, setDays] = useState<number[]>([]);
   const [whole, setWhole] = useState(true);
   const [from, setFrom] = useState(9 * 60);
   const [to, setTo] = useState(13 * 60);
@@ -861,18 +897,18 @@ function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
   const list = [...o.blocks].filter((b) => b.end > Date.now()).sort((a, b) => a.start - b.start);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const base = Date.parse(`${day}T00:00:00Z`); // Accra is on UTC all year
-    if (Number.isNaN(base)) return setMsg('Pick a day.');
+    if (!days.length) return setMsg('Pick at least one day.');
     if (!whole && to <= from) return setMsg('The end time must be after the start time.');
-    const start = whole ? base : base + from * 60000;
-    const end = whole ? base + DAY : base + to * 60000;
-    if (end <= Date.now()) return setMsg('That time has already passed.');
-    const clash = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && b.start < end && b.end > start);
+    const spans = [...days].sort((a, b) => a - b).map((base) => ({ start: whole ? base : base + from * 60000, end: whole ? base + DAY : base + to * 60000 })).filter((x) => x.end > Date.now());
+    if (!spans.length) return setMsg('That time has already passed.');
+    const clash = o.bookings.filter((b) => (b.status === 'confirmed' || b.status === 'pending') && spans.some((x) => b.start < x.end && b.end > x.start));
     setBusy(true);
     try {
-      await o.addBlock({ start, end, reason: reason.trim() || undefined });
+      for (const x of spans) await o.addBlock({ ...x, reason: reason.trim() || undefined });
       setReason('');
-      setMsg(clash.length ? `Added. You already have ${clash.length} ${clash.length === 1 ? 'booking' : 'bookings'} in that time: check Upcoming.` : 'Added. Clients can’t book that time.');
+      setDays([]);
+      const what = spans.length === 1 ? 'that time' : `those ${spans.length} days`;
+      setMsg(clash.length ? `Added. You already have ${clash.length} ${clash.length === 1 ? 'booking' : 'bookings'} in ${what}: check Upcoming.` : `Added. Clients can’t book ${what}.`);
     } catch {
       setMsg('That didn’t save. Try again.');
     }
@@ -882,10 +918,7 @@ function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
     <>
       <form className="mine-form" onSubmit={submit} noValidate>
         <h2>Block time off</h2>
-        <label>
-          Day
-          <input type="date" min={todayKey} value={day} onChange={(e) => setDay(e.target.value)} />
-        </label>
+        <DayPicker today={today} days={days} setDays={setDays} />
         <label className="mine-check">
           <input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} /> The whole day
         </label>
@@ -910,7 +943,7 @@ function TimeOff({ o, off }: { o: OwnerData; off: boolean }) {
           <input value={reason} maxLength={80} placeholder="e.g. Wedding" onChange={(e) => setReason(e.target.value)} />
         </label>
         {msg ? <p className="mine-note" role="status">{msg}</p> : null}
-        <button className="mine-btn primary" disabled={busy || off}>{busy ? 'Saving…' : 'Block this time'}</button>
+        <button className="mine-btn primary" disabled={busy || off}>{busy ? 'Saving…' : days.length > 1 ? `Block ${days.length} days` : 'Block this time'}</button>
       </form>
       <section className="mine-section" aria-labelledby="off-h">
         <h2 id="off-h">Coming up</h2>
