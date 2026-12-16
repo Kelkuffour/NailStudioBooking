@@ -89,7 +89,7 @@ await task('C1 Client books from the welcome page; the request reaches her admin
   const b = await saved(page, 'Adzo Testa');
   expect(b && b.code === code && b.status === 'pending', `booking was not saved to her store: ${JSON.stringify(b && { c: b.code, s: b.status })} vs ${code}`);
   await page.goto(URL + 'admin/');
-  await page.waitForSelector('.mine-card:has-text("Adzo Testa")');
+  await page.waitForSelector('.mine-list > li:has-text("Adzo Testa")');
   await ctx.close();
 });
 
@@ -154,7 +154,7 @@ await task('C4 Ticket: a #t- link opens it, and cancelling takes it off her requ
   expect((await saved(page, 'Abla Testa')).status === 'cancelled', 'cancel did not reach her store');
   await page.goto(URL + 'admin/');
   await page.waitForSelector('.mine-tabs');
-  expect(await page.locator('.mine-card:has-text("Abla Testa")').count() === 0, 'a cancelled request still shows in her admin');
+  expect(await page.locator('.mine-list > li:has-text("Abla Testa")').count() === 0, 'a cancelled request still shows in her admin');
   await ctx.close();
 });
 
@@ -318,15 +318,15 @@ await task('A1 Admin: Rose confirms a request, gets the WhatsApp message, and ca
   await send(page, 'Efua Testa', '0243334444');
   await page.waitForSelector('h1:has-text("Request sent")');
   await page.goto(URL + 'admin/');
-  const akos = page.locator('.mine-card:has-text("Akos Testa")');
-  await akos.locator('button:has-text("Confirm")').click();
+  const akos = page.locator('.mine-list > li:has-text("Akos Testa")');
+  await akos.locator('button[aria-label^="Confirm"]').click();
   await akos.locator('text=Confirmed.').waitFor();
   expect((await akos.locator('a.mine-btn.primary').getAttribute('href')).includes('wa.me/233241112222'), 'the WhatsApp follow-up should go to the client');
   expect((await saved(page, 'Akos Testa')).status === 'confirmed', 'confirm did not save');
-  const efua = page.locator('.mine-card:has-text("Efua Testa")');
-  await efua.locator('button:has-text("Decline")').click();
+  const efua = page.locator('.mine-list > li:has-text("Efua Testa")');
+  await efua.locator('button[aria-label^="Decline"]').click();
   await efua.locator('button:has-text("Undo")').click();
-  await efua.locator('button:has-text("Confirm")').waitFor();
+  await efua.locator('button[aria-label^="Confirm"]').waitFor();
   expect((await saved(page, 'Efua Testa')).status === 'pending', 'undo did not put the request back');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the admin scrolls sideways on a phone');
   await ctx.close();
@@ -354,7 +354,7 @@ await task('A2 Admin: status cards, a request arriving, the profile menu and cli
   await other.close();
   await wait.locator('.mine-new:has-text("1 new")').waitFor();
   expect((await count()) === before + 1, 'the new request should add to the count');
-  expect(await page.locator('.mine-card:has-text("Efua Testa") > .mine-new').count() === 1, 'the new request should be marked in the list');
+  expect(await page.locator('.mine-req:has-text("Efua Testa") .mine-new').count() === 1, 'the new request should be marked in the list');
   await page.click('.mine-tabs button:has-text("Upcoming")');
   await wait.click();
   expect(await page.getAttribute('.mine-tabs button:has-text("Requests")', 'aria-selected') === 'true', 'the requests card should open Requests');

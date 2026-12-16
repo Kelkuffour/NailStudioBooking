@@ -524,38 +524,35 @@ function Requests({ o, list, fresh, off }: { o: OwnerData; list: Booking[]; fres
       return n;
     });
   };
+  const now = Date.now();
+  const next = o.bookings.filter((b) => b.status === 'confirmed' && b.end > now).sort((a, b) => a.start - b.start)[0];
   return (
     <>
+      {next ? <NextUp b={next} /> : null}
+      {next && shown.length ? <h2 className="mine-list-head">Waiting for you</h2> : null}
       {shown.length ? (
         <ul className="mine-list">
           {shown.map((b) => {
             const d = done[b.id];
             return (
-              <li key={b.id} className={`mine-card ${d ? 'is-done' : ''}`}>
-                {fresh.includes(b.id) && !d ? <span className="mine-new">New</span> : null}
-                <Card b={b} status={false} />
+              <li key={b.id} className={d ? 'mine-card is-done' : 'mine-req'}>
                 {d ? (
-                  <div className="mine-after" role="status">
-                    <p>{d === 'confirmed' ? 'Confirmed.' : 'Declined.'} Let {first(b.client)} know:</p>
-                    <div className="mine-actions">
-                      {b.phone ? (
-                        <a className="mine-btn primary" href={waLink(b.phone, d === 'confirmed' ? confirmText(b) : declineText(b))} target="_blank" rel="noreferrer">
-                          <Wa /> Send on WhatsApp
-                        </a>
-                      ) : null}
-                      <button type="button" className="mine-btn" disabled={off} onClick={() => undo(b)}>Undo</button>
+                  <>
+                    <Card b={b} status={false} />
+                    <div className="mine-after" role="status">
+                      <p>{d === 'confirmed' ? 'Confirmed.' : 'Declined.'} Let {first(b.client)} know:</p>
+                      <div className="mine-actions">
+                        {b.phone ? (
+                          <a className="mine-btn primary" href={waLink(b.phone, d === 'confirmed' ? confirmText(b) : declineText(b))} target="_blank" rel="noreferrer">
+                            <Wa /> Send on WhatsApp
+                          </a>
+                        ) : null}
+                        <button type="button" className="mine-btn" disabled={off} onClick={() => undo(b)}>Undo</button>
+                      </div>
                     </div>
-                  </div>
+                  </>
                 ) : (
-                  <div className="mine-actions">
-                    <button type="button" className="mine-btn primary" disabled={off} onClick={() => act(b, 'confirmed')}>Confirm</button>
-                    <button type="button" className="mine-btn" disabled={off} onClick={() => act(b, 'cancelled')}>Decline</button>
-                    {b.phone ? (
-                      <a className="mine-btn icon" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${b.client}`}>
-                        <Wa />
-                      </a>
-                    ) : null}
-                  </div>
+                  <ReqRow b={b} fresh={fresh.includes(b.id)} off={off} onAct={(st) => act(b, st)} />
                 )}
               </li>
             );
@@ -565,6 +562,50 @@ function Requests({ o, list, fresh, off }: { o: OwnerData; list: Booking[]; fres
         <p className="mine-empty">No requests waiting. New ones appear here as soon as a client sends them.</p>
       )}
       <Waitlist o={o} off={off} />
+    </>
+  );
+}
+
+// One request on one line: who, when and what, then a cross and a tick. Tap the line for phone, code and note.
+function ReqRow({ b, fresh, off, onAct }: { b: Booking; fresh: boolean; off: boolean; onAct: (st: 'confirmed' | 'cancelled') => void }) {
+  return (
+    <>
+      <details className="mine-req-item">
+        <summary>
+          <span className="mine-avatar quiet" aria-hidden="true">{initials(b.client)}</span>
+          <span className="mine-req-info">
+            <strong>{b.client}{fresh ? <span className="mine-new">New</span> : null}</strong>
+            <span>{when(b.start).replace(/^./, (c) => c.toUpperCase())} · {serviceName(b.serviceId)}</span>
+          </span>
+          <span className="mine-row-price">{priceOf(b) == null ? '' : `GH₵${priceOf(b)!.toLocaleString('en-GB')}`}</span>
+        </summary>
+        <div className="mine-req-more">
+          <dl>
+            {b.extras ? (<><dt>Extras</dt><dd>{b.extras}</dd></>) : null}
+            <dt>Takes</dt>
+            <dd>{dur(b)}</dd>
+            {b.phone ? (<><dt>Phone</dt><dd><a href={`tel:+${b.phone.replace(/\D/g, '')}`}>{prettyPhone(b.phone)}</a></dd></>) : null}
+            <dt>Code</dt>
+            <dd>{b.code}</dd>
+            {b.note ? (<><dt>Note</dt><dd>{b.note}</dd></>) : null}
+            <dt>Requested</dt>
+            <dd>{b.createdAt ? `${short(b.createdAt)}, ${time(b.createdAt)}` : '—'}</dd>
+          </dl>
+          {b.phone ? (
+            <div className="mine-actions">
+              <a className="mine-btn" href={waLink(b.phone, helloText(b))} target="_blank" rel="noreferrer"><Wa /> WhatsApp {first(b.client)}</a>
+            </div>
+          ) : null}
+        </div>
+      </details>
+      <div className="mine-req-acts">
+        <button type="button" className="mine-round" disabled={off} onClick={() => onAct('cancelled')} aria-label={`Decline ${b.client}`} title="Decline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <button type="button" className="mine-round ok" disabled={off} onClick={() => onAct('confirmed')} aria-label={`Confirm ${b.client}`} title="Confirm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+        </button>
+      </div>
     </>
   );
 }

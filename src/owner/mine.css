@@ -106,6 +106,28 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-status.wait { color:var(--wait); background:var(--wait-bg); }
 .mine-status.bad { color:var(--bad); background:var(--bad-bg); }
 
+/* Requests: one compact row each, a cross and a tick on the right */
+.mine-list-head { font-size:15px; font-weight:600; margin:22px 0 8px; }
+.mine-req { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; background:var(--card); border-radius:18px; }
+.mine-req-item summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px 6px 14px 14px; min-height:68px; font-weight:400; }
+.mine-req-item summary::-webkit-details-marker { display:none; }
+.mine-req-info { display:grid; min-width:0; }
+.mine-req-info strong { font-size:15.5px; font-weight:600; }
+.mine-req-info strong .mine-new { vertical-align:1px; }
+.mine-req-info > span { font-size:13.5px; color:var(--muted); }
+.mine-req-more { padding:0 6px 14px 66px; display:grid; gap:10px; }
+.mine-req-more dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:14px; }
+.mine-req-more dt { color:var(--muted); }
+.mine-req-more dd a { color:var(--accent); }
+.mine-req-acts { display:flex; gap:6px; padding:12px 12px 0 4px; }
+.mine-round { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; border:1px solid var(--line); background:#fff; color:var(--muted); cursor:pointer; transition:background .15s, transform .1s; }
+.mine-round:hover { background:var(--hover); color:var(--ink); }
+.mine-round.ok { background:var(--accent); border-color:var(--accent); color:#fff; }
+.mine-round.ok:hover { background:#3b2058; }
+.mine-round:active { transform:scale(.95); }
+.mine-round:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:400px) { .mine-req-item .mine-row-price { display:none; } .mine-req-more { padding-left:14px; } }
+
 /* Buttons */
 .mine-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 .mine-btn { min-height:44px; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 16px; border-radius:100px; border:1px solid var(--line); background:#fff; color:var(--ink); font:600 14px/1 'DM Sans',sans-serif; text-decoration:none; transition:background .15s, border-color .15s; }
