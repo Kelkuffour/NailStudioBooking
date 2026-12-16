@@ -362,7 +362,7 @@ export default function App({start=''}:{start?:string}) {
         <div className="welcome-copy">
         <h1 ref={heading} tabIndex={-1}>Nails <em>Voyage</em></h1>
         <p className="welcome-line">Mobile nail service</p>
-        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now <Icon name="arrow"/></button>
+        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now</button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
         <button className={`welcome-discover${scrolled?' gone':''}`} aria-label="Scroll down to recent sets" tabIndex={scrolled?-1:undefined} onClick={()=>{setIntro0(false);setScrolled(true);toSection('work')}}><Icon name="down" size={24}/></button>
