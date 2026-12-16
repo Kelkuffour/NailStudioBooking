@@ -356,8 +356,10 @@ await task('A2 Admin: status cards, a request arriving, the profile menu and cli
   expect((await count()) === before + 1, 'the new request should add to the count');
   expect(await page.locator('.mine-req:has-text("Efua Testa") .mine-new').count() === 1, 'the new request should be marked in the list');
   await page.click('.mine-tabs button:has-text("Upcoming")');
-  await wait.click();
-  expect(await page.getAttribute('.mine-tabs button:has-text("Requests")', 'aria-selected') === 'true', 'the requests card should open Requests');
+  expect(!(await page.locator('.mine-banner').count()), 'the summary banner shows on Requests only');
+  await page.click('.mine-tabs button:has-text("Requests")');
+  await wait.waitFor();
+  expect(await page.getAttribute('.mine-tabs button:has-text("Requests")', 'aria-selected') === 'true', 'the Requests tab should open');
   expect(!(await page.locator('.mine-banner .mine-new').count()), 'opening Requests should clear the new tag');
   // Profile menu: opens, closes with Escape, copies the booking link.
   await page.click('.mine-avatar');
