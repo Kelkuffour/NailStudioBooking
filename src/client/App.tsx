@@ -468,7 +468,6 @@ export default function App({start=''}:{start?:string}) {
           <h2>Your appointment</h2>
           <p className="appointment-date">{date(days[day])} · {clock(time)}</p>
           <Summary rows={[...details(selection),['Total',<Price n={total(selection)}/>]]}/>
-          <p className="muted mt-3">{TRANSPORT}</p>
         </section>
         <form noValidate className="form booking-panel appointment-panel" onSubmit={async e=>{
           e.preventDefault()

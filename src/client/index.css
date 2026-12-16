@@ -514,7 +514,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .tab-more-left { left:1px; border-radius:4px 0 0 4px; }
 
 /* Welcome: monogram and two-line menu on top, the name in the lower third, Discover at the foot */
-.welcome-hero { align-items:end; padding:0 20px calc(clamp(128px,21vh,200px) + env(safe-area-inset-bottom, 0px)); }
+.welcome-hero { align-items:end; padding:0 20px calc(clamp(100px,15vh,150px) + env(safe-area-inset-bottom, 0px)); }
 .welcome-top { position:absolute; z-index:1; top:0; left:0; right:0; display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top, 0px)) clamp(16px,4vw,48px) 0; color:#fff; }
 .welcome-mark { font:400 26px/1 var(--serif); letter-spacing:.06em; }
 .welcome-mark i { font-style:normal; font-size:.7em; margin:0 .45em; opacity:.85; vertical-align:.12em; }
