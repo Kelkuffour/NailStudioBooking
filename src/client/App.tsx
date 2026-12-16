@@ -39,11 +39,9 @@ const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?
 // Shape photos from Rose, served from img/ (shape-<name>.webp and shape-<name>-tile.webp). Shapes without one show an outline.
 const shapePhotos = new Set(['Square','Round','Stiletto'])
 const shapeOutline = ['M7 31V9q0-2 2-2h6q2 0 2 2v22','M7 31V12a5 5 0 0 1 10 0v19','M7 31V12l2.5-7h5L17 12v19','M7 31V14Q7 7 12 3q5 4 5 11v17','M7 31V16L12 2l5 14v15']
-// Letters for the "How booking works" heading: each starts scattered, tilted and blurred, then settles
-// into place one after another (see .asm in index.css). Offsets are fixed per letter so renders match.
-const rand = (n:number)=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)}
-const Scatter = ({text,from=0,spread,delay=0}:{text:string;from?:number;spread:number;delay?:number})=>{let i=from
-  return <>{text.split(/(\s+)/).map((w,wi)=>/^\s*$/.test(w)?w:<span key={wi} className="asm-w" aria-hidden="true">{[...w].map(ch=>{const n=i++,a=rand(n)*Math.PI*2,d=spread*(.5+rand(n+99));return <span key={n} className="asm-c" style={{'--x':`${Math.round(Math.cos(a)*d)}px`,'--y':`${Math.round(Math.sin(a)*d*.7)}px`,'--r':`${Math.round(rand(n+7)*90-45)}deg`,'--d':`${(delay+(n-from)*.035+rand(n+3)*.12).toFixed(2)}s`} as CSSProperties}>{ch}</span>})}</span>)}</>}
+// Letters for the "How booking works" heading: each fades up a few pixels, one after another (see .asm in index.css).
+const Scatter = ({text,from=0,delay=0}:{text:string;from?:number;delay?:number})=>{let i=from
+  return <>{text.split(/(\s+)/).map((w,wi)=>/^\s*$/.test(w)?w:<span key={wi} className="asm-w" aria-hidden="true">{[...w].map(ch=>{const n=i++;return <span key={n} className="asm-c" style={{'--d':`${(delay+(n-from)*.035).toFixed(2)}s`} as CSSProperties}>{ch}</span>})}</span>)}</>}
 const Outline = ({i,size}:{i:number;size:number})=><svg aria-hidden="true" width={size} height={size*4/3} viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth={size>40?1.1:1.6} strokeLinejoin="round"><path d={shapeOutline[i]}/></svg>
 const MAP = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Accents and Arts, Bubuashie, Accra')
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
@@ -80,7 +78,7 @@ const fieldMsg=(k:Field,v:string)=>k==='name'?(v.trim()?'':'Enter your name so R
 // Each page has its own address, so the phone's Back button steps back through the booking.
 const hashOf=(p:Page,code='')=>p==='welcome'?'':p==='studio'?'#book':p==='sent'?`#t-${code}`:`#${p}`
 const pageOf=(h:string):Page=>h.startsWith('t-')?'sent':h==='book'?'studio':/* h==='gallery'?'gallery': (gallery hidden for now) */h==='time'?'time':h==='review'?'review':'welcome'
-const paths:Record<string,string> = {chev:'m9 6 6 6-6 6',arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
+const paths:Record<string,string> = {chev:'m9 6 6 6-6 6',arrow:'M4 12h15m-6-6 6 6-6 6',back:'M20 12H5m6-6-6 6 6 6',up:'M6 18 18 6M7 6h11v11',down:'m6 9 6 6 6-6',pin:'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',plus:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',chat:'M20 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.4A8 8 0 1 1 20 11.5Z',check:'m5 12 4 4L19 6',mark:'M12 12C4 11 2 6 5 5s6 1 7 7Zm0 0c1-8 6-10 7-7s-1 6-7 7Zm0 0c8 1 10 6 7 7s-6-1-7-7Zm0 0c-1 8-6 10-7 7s1-6 7-7Z'}
 // WhatsApp's own mark, in its own green where it sits on a light button
 const WaGlyph = ({size=18}:{size?:number})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
 const CalGlyph = ()=><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>
@@ -194,6 +192,8 @@ export default function App({start=''}:{start?:string}) {
   const [draftLook,setDraftLook]=useState<number|null>(null)
   const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras],qty:{...looks[i].qty}})}
   const [draft,setDraft]=useState<Selection|null>(null)
+  const [scrolled,setScrolled]=useState(false) // the scroll arrow shows on the first view only: once the visitor scrolls it stays gone
+  useEffect(()=>{if(scrolled)return;const on=()=>{if(window.scrollY>60)setScrolled(true)};window.addEventListener('scroll',on,{passive:true});return()=>window.removeEventListener('scroll',on)},[scrolled])
   const [shapeOpen,setShapeOpen]=useState(false) // the shape photo shows as a pop-up only after a shape is tapped
   useEffect(()=>{if(!draft)setShapeOpen(false)},[draft])
   useEffect(()=>{if(!shapeOpen)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setShapeOpen(false)}};document.addEventListener('keydown',k,true);return()=>document.removeEventListener('keydown',k,true)},[shapeOpen])
@@ -365,7 +365,7 @@ export default function App({start=''}:{start?:string}) {
         <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now <Icon name="arrow"/></button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
-        <button className="welcome-discover" onClick={()=>{setIntro0(false);toSection('work')}}>Discover<span aria-hidden="true"/></button>
+        <button className={`welcome-discover${scrolled?' gone':''}`} aria-label="Scroll down to recent sets" tabIndex={scrolled?-1:undefined} onClick={()=>{setIntro0(false);setScrolled(true);toSection('work')}}><Icon name="down" size={24}/></button>
       </section>
       <section id="work" className="home-work" aria-labelledby="work-h">
         <header className="work-copy"><h2 id="work-h">In the <em>details</em></h2><p>Recent sets from the studio.</p></header>
@@ -408,7 +408,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
-        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking " spread={140}/><em><Scatter text="works" from={10} spread={140}/></em></h2></div>
+        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking "/><em><Scatter text="works" from={10}/></em></h2></div>
         <ol className="how-steps">
           <li><span className="how-n" aria-hidden="true">1</span><div><strong>Pick a set and a time</strong><span>Choose from the menu above, then a free slot. Nothing to pay yet.</span></div></li>
           <li><span className="how-n" aria-hidden="true">2</span><div><strong>Rose confirms on WhatsApp</strong><span>She checks your request and messages you to confirm.</span></div></li>
