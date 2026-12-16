@@ -408,7 +408,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
-        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking " spread={140}/><em><Scatter text="works" from={10} spread={140}/></em></h2><p className="how-lede" aria-label="Three steps, and you never leave home."><Scatter text="Three steps, and you never leave home." from={100} spread={60} delay={.85}/></p></div>
+        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking " spread={140}/><em><Scatter text="works" from={10} spread={140}/></em></h2></div>
         <ol className="how-steps">
           <li><span className="how-n" aria-hidden="true">1</span><div><strong>Pick a set and a time</strong><span>Choose from the menu above, then a free slot. Nothing to pay yet.</span></div></li>
           <li><span className="how-n" aria-hidden="true">2</span><div><strong>Rose confirms on WhatsApp</strong><span>She checks your request and messages you to confirm.</span></div></li>
