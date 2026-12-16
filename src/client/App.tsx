@@ -39,6 +39,11 @@ const perUnit = (i:number)=>{const [,amount,unit]=extras[i];return unit==='set'?
 // Shape photos from Rose, served from img/ (shape-<name>.webp and shape-<name>-tile.webp). Shapes without one show an outline.
 const shapePhotos = new Set(['Square','Round','Stiletto'])
 const shapeOutline = ['M7 31V9q0-2 2-2h6q2 0 2 2v22','M7 31V12a5 5 0 0 1 10 0v19','M7 31V12l2.5-7h5L17 12v19','M7 31V14Q7 7 12 3q5 4 5 11v17','M7 31V16L12 2l5 14v15']
+// Letters for the "How booking works" heading: each starts scattered, tilted and blurred, then settles
+// into place one after another (see .asm in index.css). Offsets are fixed per letter so renders match.
+const rand = (n:number)=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)}
+const Scatter = ({text,from=0,spread,delay=0}:{text:string;from?:number;spread:number;delay?:number})=>{let i=from
+  return <>{text.split(/(\s+)/).map((w,wi)=>/^\s*$/.test(w)?w:<span key={wi} className="asm-w" aria-hidden="true">{[...w].map(ch=>{const n=i++,a=rand(n)*Math.PI*2,d=spread*(.5+rand(n+99));return <span key={n} className="asm-c" style={{'--x':`${Math.round(Math.cos(a)*d)}px`,'--y':`${Math.round(Math.sin(a)*d*.7)}px`,'--r':`${Math.round(rand(n+7)*90-45)}deg`,'--d':`${(delay+(n-from)*.035+rand(n+3)*.12).toFixed(2)}s`} as CSSProperties}>{ch}</span>})}</span>)}</>}
 const Outline = ({i,size}:{i:number;size:number})=><svg aria-hidden="true" width={size} height={size*4/3} viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth={size>40?1.1:1.6} strokeLinejoin="round"><path d={shapeOutline[i]}/></svg>
 const MAP = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Accents and Arts, Bubuashie, Accra')
 const TRANSPORT = 'Transportation is charged separately from your nail service. Transport is calculated using the prevailing round-trip Uber fare from our starting location at Bubuashie, Accents and Arts.'
@@ -189,6 +194,9 @@ export default function App({start=''}:{start?:string}) {
   const [draftLook,setDraftLook]=useState<number|null>(null)
   const bookLook=(i:number)=>{setPhoto(null);setGroup(services[looks[i].service].group);setDraftLook(i);setDraft({...looks[i],extras:[...looks[i].extras],qty:{...looks[i].qty}})}
   const [draft,setDraft]=useState<Selection|null>(null)
+  const [shapeOpen,setShapeOpen]=useState(false) // the shape photo shows as a pop-up only after a shape is tapped
+  useEffect(()=>{if(!draft)setShapeOpen(false)},[draft])
+  useEffect(()=>{if(!shapeOpen)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setShapeOpen(false)}};document.addEventListener('keydown',k,true);return()=>document.removeEventListener('keydown',k,true)},[shapeOpen])
   const [selection,setSelection]=useState<Selection>({service:0,shape:0,extras:[]})
   const [day,setDay]=useState(0)
   const [time,setTime]=useState<number|null>(null)
@@ -268,6 +276,17 @@ export default function App({start=''}:{start?:string}) {
     io.observe(rail)
     return()=>{io.disconnect();rail.classList.remove('reveal','in')}
   },[onHome])
+  // How booking works: the heading's letters assemble, then the steps slide up, the first time it comes into view.
+  useEffect(()=>{
+    const how=document.getElementById('how')
+    if(!onHome||!how||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return
+    if(how.getBoundingClientRect().top<window.innerHeight*.8)return // already in view: show as is
+    how.classList.add('asm')
+    const h=how.querySelector('h2')!
+    const io=new IntersectionObserver(([e])=>{if(e.isIntersecting){how.classList.add('in');io.disconnect()}},{rootMargin:'0px 0px -20% 0px'})
+    io.observe(h)
+    return()=>{io.disconnect();how.classList.remove('asm','in')}
+  },[onHome])
   // Back and Forward (and a typed address): show the page the address names. Time and review need a
   // service chosen first; without one they fall back a step.
   useEffect(()=>{
@@ -343,7 +362,6 @@ export default function App({start=''}:{start?:string}) {
         <div className="welcome-copy">
         <p className="welcome-eyebrow">Mobile nail service</p>
         <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
-        <p className="welcome-place"><span aria-hidden="true"/>Across Accra<span aria-hidden="true"/></p>
         <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now <Icon name="arrow"/></button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
@@ -390,7 +408,7 @@ export default function App({start=''}:{start?:string}) {
         </div>
       </section>
       <section id="how" className="home-how" aria-labelledby="how-h">
-        <div className="how-head"><h2 id="how-h">How booking <em>works</em></h2><p className="how-lede">Three steps, and you never leave home.</p></div>
+        <div className="how-head"><h2 id="how-h" aria-label="How booking works"><Scatter text="How booking " spread={140}/><em><Scatter text="works" from={10} spread={140}/></em></h2><p className="how-lede" aria-label="Three steps, and you never leave home."><Scatter text="Three steps, and you never leave home." from={100} spread={60} delay={.85}/></p></div>
         <ol className="how-steps">
           <li><span className="how-n" aria-hidden="true">1</span><div><strong>Pick a set and a time</strong><span>Choose from the menu above, then a free slot. Nothing to pay yet.</span></div></li>
           <li><span className="how-n" aria-hidden="true">2</span><div><strong>Rose confirms on WhatsApp</strong><span>She checks your request and messages you to confirm.</span></div></li>
@@ -502,12 +520,12 @@ export default function App({start=''}:{start?:string}) {
       <div className="dialog-body">{draftLook!==null&&<p className="look-note">{work[draftLook]} look · change anything you like</p>}
       {hasShape(draft.service)&&<>
         <div className="opt-head"><h3>Shape</h3><span>Almond and stiletto +GH₵10</span></div>
-        <div className="shape-tiles" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button type="button" className="shape-tile" aria-pressed={draft.shape===i} key={shape} onClick={()=>setDraft({...draft,shape:i})}>
+        <div className="shape-tiles" role="group" aria-label="Nail shape">{shapes.map((shape,i)=><button type="button" className="shape-tile" aria-pressed={draft.shape===i} key={shape} onClick={()=>{setDraft({...draft,shape:i});setShapeOpen(true)}}>
           <span className="shape-pic">{shapePhotos.has(shape)?<img src={`${IMG}shape-${shape.toLowerCase()}-tile.webp`} alt="" width={200} height={200} decoding="async"/>:<Outline i={i} size={22}/>}</span>
           <span className="shape-name">{shape}</span><span className="shape-add">{i>2?'+GH₵10':''}</span></button>)}</div>
-        <div className="shape-view" style={{'--x':`${(draft.shape+.5)*20}%`} as CSSProperties}>{shapePhotos.has(shapes[draft.shape])
+        {shapeOpen&&<div className="shape-view" onClick={()=>setShapeOpen(false)}>{shapePhotos.has(shapes[draft.shape])
           ?<img key={draft.shape} src={`${IMG}shape-${shapes[draft.shape].toLowerCase()}.webp`} alt={`${shapes[draft.shape]} nails done by Rose`} width={960} height={720} decoding="async"/>
-          :<span key={draft.shape} className="shape-outline"><Outline i={draft.shape} size={64}/></span>}</div>
+          :<span key={draft.shape} className="shape-outline"><Outline i={draft.shape} size={64}/></span>}</div>}
       </>}
       {([['Whole set','Optional',(u:string)=>u==='set'],['Nail art','Priced by the nail',(u:string)=>u!=='set']] as const).map(([head,note,keep])=><section key={head} className="addon-group" aria-label={head}>
         <div className="opt-head"><h3>{head}</h3><span>{note}</span></div>
