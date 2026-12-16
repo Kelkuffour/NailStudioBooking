@@ -530,13 +530,13 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .welcome-book:active { transform:scale(.97); }
 .welcome-book:focus-visible { outline:2px solid #fff; outline-offset:3px; }
 .welcome.arriving .welcome-book { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.1s both; }
-.welcome-discover { position:absolute; z-index:1; left:50%; translate:-50% 0; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; align-items:center; gap:14px; min-height:48px; padding:8px 12px 0; background:transparent; color:#fff; border-radius:0; font-size:10.5px; font-weight:400; letter-spacing:.32em; text-indent:.32em; text-transform:uppercase; }
-.welcome-discover span { position:relative; display:block; width:1px; height:44px; background:rgb(255 255 255 / .28); overflow:hidden; }
-.welcome-discover span::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:top; animation:discover-line 2.4s cubic-bezier(.6,0,.3,1) infinite; }
-@keyframes discover-line { 0% { transform:scaleY(0); transform-origin:top; } 45% { transform:scaleY(1); transform-origin:top; } 55% { transform:scaleY(1); transform-origin:bottom; } 100% { transform:scaleY(0); transform-origin:bottom; } }
+.welcome-discover { position:absolute; z-index:1; left:50%; translate:-50% 0; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); display:grid; place-items:center; width:48px; height:48px; padding:0; background:transparent; color:#fff; border-radius:0; } /* a scroll-down arrow, shown on the first view only */
+.welcome-discover svg { animation:discover-nudge 2.4s ease-in-out infinite; }
+@keyframes discover-nudge { 0%,100% { transform:translateY(-3px); opacity:.65; } 50% { transform:translateY(4px); opacity:1; } }
+.welcome-discover.gone { visibility:hidden; pointer-events:none; }
 .welcome-discover:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 .welcome.arriving :is(.welcome-top,.welcome-discover) { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.25s both; }
-@media(prefers-reduced-motion:reduce) { .welcome-discover span::after { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .welcome-discover svg { animation:none; } }
 
 /* The menu panel */
 .site-nav { position:fixed; inset:0; border-radius:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; padding:calc(14px + env(safe-area-inset-top, 0px)) clamp(16px,4vw,48px) calc(28px + env(safe-area-inset-bottom, 0px)); background:var(--wine); color:#fff; display:flex; flex-direction:column; }
