@@ -526,9 +526,9 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 /* Book now: the one action on the welcome screen, small and centred under the name */
 /* Welcome text, editorial style: left-aligned, a big serif name with Voyage in soft pink italic, one short line and a quiet underlined link */
 .welcome-hero { justify-items:stretch; padding:0 0 calc(clamp(72px,10vh,100px) + env(safe-area-inset-bottom, 0px)); }
-.welcome-copy { width:min(100%,1180px); margin-inline:auto; padding:0 var(--gutter); align-items:flex-start; text-align:left; }
+.welcome-copy { width:100%; padding:0 clamp(16px,4vw,48px); align-items:flex-start; text-align:left; } /* same left edge as the N · V mark above */
 .welcome-copy h1 { font-size:clamp(64px,21.5vw,132px); line-height:.9; letter-spacing:-.02em; }
-.welcome-copy h1 em { display:block; font-style:italic; color:#f3c6d8; }
+.welcome-copy h1 em { display:block; margin-left:-.08em; font-style:italic; color:#f3c6d8; } /* pulls the italic V back so its ink lines up with Nails */
 .welcome-line { margin-top:18px; max-width:none; font:400 16px/1.5 'DM Sans',sans-serif; color:rgb(255 255 255 / .88); text-shadow:0 1px 12px rgb(0 0 0 / .35); }
 .welcome-discover { position:absolute; z-index:1; left:50%; translate:-50% 0; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); display:grid; place-items:center; width:48px; height:48px; padding:0; background:transparent; color:#fff; border-radius:0; } /* a scroll-down arrow, shown on the first view only */
 .welcome-discover svg { animation:discover-nudge 2.4s ease-in-out infinite; }
