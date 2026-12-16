@@ -290,16 +290,14 @@ await task('C8 Only Haizel Luxe Studio: every other address opens her welcome pa
     await page.goto(URL + h);
     await page.waitForSelector('main.welcome .welcome-discover');
   }
-  // The welcome photo: booking starts from the menu; Discover scrolls to the recent sets; the menu closes with Escape;
+  // The welcome photo: one Book now that opens the menu; Discover scrolls to the recent sets; the menu closes with Escape;
   // her base is a map link in the transport note and the footer, not on the photo.
   await page.goto(URL);
   expect(!(await page.textContent('.welcome-copy')).includes('Across Accra'), 'the place line was removed at Rose\'s request');
   expect(await page.locator('.welcome-hero a').count() === 0, 'no map link on the photo');
   const maps = await page.locator('a[href*="google.com/maps"]').evaluateAll(as => as.map(a => a.target));
   expect(maps.length === 2 && maps.every(t => t === '_blank'), `map links in the transport note and footer, got ${maps.length}`);
-  expect(await page.locator('.welcome-book').count() === 0, 'no Book button on the photo; booking starts from the menu');
-  await page.click('.welcome-menu');
-  await page.click('dialog.site-nav >> text=Book an appointment');
+  await page.click('.welcome-book');
   await page.waitForSelector('.home-menu .booking-service');
   await page.goto(URL);
   await page.click('.welcome-discover');
