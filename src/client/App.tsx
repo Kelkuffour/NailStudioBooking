@@ -360,9 +360,9 @@ export default function App({start=''}:{start?:string}) {
         <div className="hero"><StudioPhoto name={heroPhoto} art priority sizes="100vw"/></div>
         <div className="welcome-top"><span className="welcome-mark" aria-hidden="true">N<i>·</i>V</span><button className="welcome-menu" aria-label="Open menu" aria-haspopup="dialog" aria-expanded={nav} onClick={()=>{setIntro0(false);setNav(true)}}><span/><span/></button></div>
         <div className="welcome-copy">
-        <p className="welcome-eyebrow">Mobile nail service</p>
-        <h1 ref={heading} tabIndex={-1}>Nails Voyage</h1>
-        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now <Icon name="arrow"/></button>
+        <h1 ref={heading} tabIndex={-1}>Nails <em>Voyage</em></h1>
+        <p className="welcome-line">Mobile nail service</p>
+        <button className="welcome-book" onClick={()=>{setIntro0(false);go('studio')}}>Book now</button>
         {upcoming&&<button className="welcome-ticket" onClick={()=>{setIntro0(false);openTicket(upcoming.code)}}>Your booking: {when(upcoming)} · <u>View ticket</u></button>}
         </div>
         <button className={`welcome-discover${scrolled?' gone':''}`} aria-label="Scroll down to recent sets" tabIndex={scrolled?-1:undefined} onClick={()=>{setIntro0(false);setScrolled(true);toSection('work')}}><Icon name="down" size={24}/></button>
@@ -416,10 +416,6 @@ export default function App({start=''}:{start?:string}) {
         </ol>
         <div className="how-end">
           <p className="how-note"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 17h14M6 17v2M18 17v2M4 13l2-5a2 2 0 0 1 1.9-1.4h8.2A2 2 0 0 1 18 8l2 5v4H4z"/></svg><span>Transport is added at the round-trip Uber fare from <a className="how-map" href={MAP} target="_blank" rel="noreferrer">Bubuashie, Accents and Arts</a>.</span></p>
-          <div className="how-actions">
-            <button className="btn primary" onClick={()=>go('studio')}>Book an appointment <Icon name="arrow"/></button>
-            {biz.phone&&<a className="btn how-ask" href={`https://wa.me/${biz.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hi Rose, I have a question about booking.')}`} target="_blank" rel="noreferrer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> Ask Rose a question</a>}
-          </div>
         </div>
       </section>
       <footer className="home-foot">
