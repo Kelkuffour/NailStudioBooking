@@ -100,6 +100,9 @@ await task('C2 Customise: shape and add-ons add up, and the booking keeps them',
   const total = async () => (await page.locator('.dialog-foot strong').innerText()).trim();
   expect((await total()) === 'GH₵180', 'base total should be the service price');
   await page.click('dialog.sheet .shape-tile:has-text("Stiletto")');
+  await page.waitForSelector('dialog.sheet .shape-view img'); // the photo pops up over the sheet
+  await page.click('dialog.sheet .shape-view'); // tap anywhere to close it
+  await page.waitForSelector('dialog.sheet .shape-view', { state: 'detached' });
   await page.check('label.addon:has-text("Chrome") input');
   await page.check('label.addon:has-text("French tips") input');
   expect((await total()) === 'GH₵265', `total should be 180 + 10 + 25 + 50, got ${await total()}`);
@@ -290,7 +293,7 @@ await task('C8 Only Haizel Luxe Studio: every other address opens her welcome pa
   // The welcome photo: one Book now that opens the menu; Discover scrolls to the recent sets; the menu closes with Escape;
   // her base is a map link in the transport note and the footer, not on the photo.
   await page.goto(URL);
-  expect((await page.textContent('.welcome-copy')).includes('Across Accra'), 'the place line should show');
+  expect(!(await page.textContent('.welcome-copy')).includes('Across Accra'), 'the place line was removed at Rose\'s request');
   expect(await page.locator('.welcome-hero a').count() === 0, 'no map link on the photo');
   const maps = await page.locator('a[href*="google.com/maps"]').evaluateAll(as => as.map(a => a.target));
   expect(maps.length === 2 && maps.every(t => t === '_blank'), `map links in the transport note and footer, got ${maps.length}`);
