@@ -3,6 +3,12 @@
 @import 'tailwindcss/preflight.css';
 /* The same base rules the admin had when it shared the client's stylesheet. */
 @layer base {
+  /* Phone feel: no grey tap flash, no font inflation in landscape, taps fire at once,
+     inputs at 16px so iOS doesn't zoom in, and control labels don't get selected on long-press. */
+  html { -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  button,a,summary,label,[role=button] { touch-action:manipulation; }
+  button,summary,[role=button] { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  input,textarea,select { font-size:16px; }
   :root { --paper:#fcfcfb; --white:#fff; --ink:#20211f; --muted:#565954; --line:#dcded9; --wash:#eeefeb; --accent:#2a2c28; --serif:'Instrument Serif',Georgia,serif; }
   body { background:var(--paper); color:var(--ink); font:400 15px/1.5 'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
   h1,h2 { font:400 clamp(46px,7vw,72px)/1 var(--serif); letter-spacing:-.025em; }
