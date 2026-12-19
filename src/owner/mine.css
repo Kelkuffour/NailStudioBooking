@@ -18,7 +18,7 @@
 .mine h1 { font:400 36px/1.02 var(--serif); letter-spacing:0; margin-top:4px; }
 .mine h1 em { font-style:italic; color:var(--accent); }
 .mine-avatar { flex:none; width:44px; height:44px; border-radius:50%; border:0; background:var(--accent); color:#fff; font:600 17px/44px 'DM Sans',sans-serif; text-align:center; cursor:pointer; transition:background .15s, transform .1s; }
-button.mine-avatar:hover { background:#3b2058; }
+@media (hover:hover) and (pointer:fine) { button.mine-avatar:hover { background:#3b2058; } }
 button.mine-avatar:active { transform:scale(.96); }
 .mine-avatar.quiet { width:40px; height:40px; line-height:40px; font-size:15px; background:#ebeaf0; color:var(--ink); cursor:default; }
 .mine-scrim { position:fixed; inset:0; z-index:30; background:rgba(20,22,26,.16); }
@@ -30,7 +30,8 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-menu-who strong { display:block; font-weight:600; }
 .mine-menu-who span { display:block; font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mine-menu-item { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:0 10px; border:0; border-radius:10px; background:none; font:inherit; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; }
-.mine-menu-item:hover, .mine-menu-item:focus-visible { background:var(--hover); }
+.mine-menu-item:focus-visible { background:var(--hover); }
+@media (hover:hover) and (pointer:fine) { .mine-menu-item:hover { background:var(--hover); } }
 .mine-menu-item svg { flex:none; color:var(--muted); }
 .mine-menu-item.out, .mine-menu-item.out svg { color:var(--bad); }
 .mine-menu-hint { font-size:13px; color:var(--muted); padding:0 10px 8px 42px; overflow-wrap:anywhere; }
@@ -44,7 +45,7 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-search input::placeholder { color:#9a91a8; }
 .mine-search input::-webkit-search-cancel-button { display:none; }
 .mine-search-clear { flex:none; width:44px; height:44px; border:0; border-radius:10px; background:none; color:#4b5058; display:grid; place-items:center; cursor:pointer; }
-.mine-search-clear:hover { background:var(--accent-soft); }
+@media (hover:hover) and (pointer:fine) { .mine-search-clear:hover { background:var(--accent-soft); } }
 .mine-kbd { display:none; margin-right:8px; font:500 12px 'DM Sans',sans-serif; color:#8a9099; border:1px solid #dde0e4; border-radius:6px; padding:1px 6px; }
 @media (hover:hover) and (pointer:fine) { .mine-kbd { display:inline-block; } }
 .mine-results h2 { font-size:13px; font-weight:600; color:var(--muted); margin:2px 0 8px; }
@@ -58,13 +59,13 @@ button.mine-avatar:active { transform:scale(.96); }
 /* Today and Waiting for you: tap either to open its tab */
 .mine-cards { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding-bottom:4px; }
 .mine-stat { display:flex; flex-direction:column; justify-content:center; gap:2px; min-height:70px; padding:12px 14px; border:0; border-radius:16px; background:var(--card); box-shadow:none; text-align:left; font:inherit; color:var(--ink); cursor:pointer; transition:background .15s, transform .1s; }
-.mine-stat:hover { background:var(--card-hover); }
+@media (hover:hover) and (pointer:fine) { .mine-stat:hover { background:var(--card-hover); } }
 .mine-stat:not(.wait) small { color:var(--muted); }
 .mine-stat:active { transform:scale(.99); }
 .mine-stat small { font-size:12.5px; color:var(--muted); }
 .mine-stat strong { font-size:16px; font-weight:600; line-height:1.2; }
 .mine-stat.wait { background:#fff7e8; box-shadow:none; }
-.mine-stat.wait:hover { background:#fbebc8; }
+@media (hover:hover) and (pointer:fine) { .mine-stat.wait:hover { background:#fbebc8; } }
 .mine-stat.wait small { color:var(--wait); }
 .mine-stat.wait strong { color:#5c3a00; }
 .mine-new { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:100px; background:#e5484d; color:#fff; font-size:11px; font-weight:600; line-height:1.3; vertical-align:2px; }
@@ -121,9 +122,9 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-req-more dd a { color:var(--accent); }
 .mine-req-acts { display:flex; gap:6px; padding:12px 12px 0 4px; }
 .mine-round { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; border:1px solid var(--line); background:#fff; color:var(--muted); cursor:pointer; transition:background .15s, transform .1s; }
-.mine-round:hover { background:var(--hover); color:var(--ink); }
+@media (hover:hover) and (pointer:fine) { .mine-round:hover { background:var(--hover); color:var(--ink); } }
 .mine-round.ok { background:var(--accent); border-color:var(--accent); color:#fff; }
-.mine-round.ok:hover { background:#3b2058; }
+@media (hover:hover) and (pointer:fine) { .mine-round.ok:hover { background:#3b2058; } }
 .mine-round:active { transform:scale(.95); }
 .mine-round:disabled { opacity:.45; cursor:not-allowed; }
 @media(max-width:400px) { .mine-req-item .mine-row-price { display:none; } .mine-req-more { padding-left:14px; } }
@@ -131,9 +132,9 @@ button.mine-avatar:active { transform:scale(.96); }
 /* Buttons */
 .mine-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 .mine-btn { min-height:44px; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 16px; border-radius:100px; border:1px solid var(--line); background:#fff; color:var(--ink); font:600 14px/1 'DM Sans',sans-serif; text-decoration:none; transition:background .15s, border-color .15s; }
-.mine-btn:hover { background:var(--hover); border-color:#d9d3e2; }
+@media (hover:hover) and (pointer:fine) { .mine-btn:hover { background:var(--hover); border-color:#d9d3e2; } }
 .mine-btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-.mine-btn.primary:hover { background:#3b2058; border-color:#3b2058; }
+@media (hover:hover) and (pointer:fine) { .mine-btn.primary:hover { background:#3b2058; border-color:#3b2058; } }
 .mine-card .mine-actions > .mine-btn.primary:first-child { padding:0 22px; }
 .mine-btn.icon { flex:0 0 44px; padding:0; margin-left:auto; color:#1a8a4f; }
 .mine-btn.quiet { flex:0 0 auto; color:var(--accent); }
@@ -238,9 +239,9 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-next .mine-status { display:inline-block; margin-top:6px; }
 .mine-next .mine-actions { margin-top:12px; }
 .mine-next .mine-btn { background:rgb(255 255 255 / .14); border-color:transparent; color:#fff; }
-.mine-next .mine-btn:hover { background:rgb(255 255 255 / .22); }
+@media (hover:hover) and (pointer:fine) { .mine-next .mine-btn:hover { background:rgb(255 255 255 / .22); } }
 .mine-next .mine-btn.primary { background:#fff; border-color:#fff; color:var(--accent); }
-.mine-next .mine-btn.primary:hover { background:#f3eefa; border-color:#f3eefa; }
+@media (hover:hover) and (pointer:fine) { .mine-next .mine-btn.primary:hover { background:#f3eefa; border-color:#f3eefa; } }
 .mine-next .mine-btn.primary svg { color:#1faa55; }
 .mine-day { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
 .mine-day .mine-day-count { font-size:13.5px; margin:0; }
@@ -270,7 +271,7 @@ button.mine-avatar:active { transform:scale(.96); }
   font:400 16px/1.45 'DM Sans',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
 .signin-top { width:min(100% - 24px, 1200px); margin:0 auto; padding-top:max(12px, env(safe-area-inset-top)); }
 .signin-back { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px 0 8px; border-radius:100px; font-size:14px; font-weight:500; color:var(--ink); text-decoration:none; transition:background .15s; }
-.signin-back:hover { background:rgba(75,42,110,.07); }
+@media (hover:hover) and (pointer:fine) { .signin-back:hover { background:rgba(75,42,110,.07); } }
 .signin-main { flex:1; width:min(100% - 40px, 400px); margin:0 auto; padding:6vh 0 calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; }
 .signin-brand { text-align:center; font-family:'Instrument Serif',Georgia,serif; font-size:40px; line-height:1; color:#4b2a6e; margin:0 0 18px; }
 .signin-card { background:#fff; border-radius:24px; padding:28px 22px 24px; box-shadow:0 1px 2px rgba(42,34,51,.06), 0 12px 32px -12px rgba(42,34,51,.16); display:flex; flex-direction:column; }
@@ -287,19 +288,19 @@ button.mine-avatar:active { transform:scale(.96); }
 .signin-box:focus-within { border-color:var(--ink); box-shadow:0 0 0 4px #eef0f2; }
 .signin-box.bad { border-color:#d4483b; box-shadow:0 0 0 4px #fdeeec; }
 .signin-show { flex:none; height:44px; margin-right:4px; padding:0 12px; border:0; border-radius:10px; background:none; font:inherit; font-size:14px; font-weight:500; color:#4b5058; cursor:pointer; }
-.signin-show:hover { background:#f3f4f6; }
+@media (hover:hover) and (pointer:fine) { .signin-show:hover { background:#f3f4f6; } }
 .signin-show:focus-visible, .signin-btn:focus-visible, .signin-back:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .signin-row { display:flex; justify-content:flex-end; margin:-10px 0 6px; }
 .signin-link { min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0 2px; border:0; background:none; cursor:pointer;
   font:inherit; font-size:14px; font-weight:500; color:var(--ink); text-decoration:underline; text-underline-offset:3px; text-decoration-color:#c9ccd1; transition:text-decoration-color .15s; }
-.signin-link:hover { text-decoration-color:var(--ink); }
+@media (hover:hover) and (pointer:fine) { .signin-link:hover { text-decoration-color:var(--ink); } }
 .signin-link:focus-visible { outline:2px solid var(--ink); outline-offset:2px; border-radius:4px; }
 .signin-again { align-self:center; margin-top:10px; }
 .signin-badge { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:#f3eefa; color:#4b2a6e; margin-bottom:16px; }
 .signin-hint { font-size:14px; color:var(--muted); margin:0 0 4px; }
 .signin-btn { width:100%; height:54px; margin-top:8px; border:0; border-radius:14px; background:#4b2a6e; color:#fff; font:inherit; font-size:16px; font-weight:600;
   display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.12); transition:background .15s, transform .1s; }
-.signin-btn:hover { background:#3b2058; }
+@media (hover:hover) and (pointer:fine) { .signin-btn:hover { background:#3b2058; } }
 .signin-btn:active { transform:scale(.99); }
 .signin-btn:disabled { opacity:.7; cursor:default; }
 .signin-foot { margin:auto 0 0; padding-top:28px; text-align:center; font-size:13px; color:var(--faint); }
@@ -344,7 +345,7 @@ button.mine-avatar:active { transform:scale(.96); }
 .mine-cal-wd { text-align:center; font-size:12px; color:var(--muted); padding-bottom:2px; }
 .mine-cal button { position:relative; min-height:44px; border:0; border-radius:12px; background:#fff; font:500 15px/1 'DM Sans',sans-serif; color:var(--ink); cursor:pointer; display:grid; place-items:center; align-content:center; gap:1px; }
 .mine-cal button small { font-size:9.5px; font-weight:600; color:var(--accent); text-transform:none; }
-.mine-cal button:hover:not(:disabled) { background:#efedf3; }
+@media (hover:hover) and (pointer:fine) { .mine-cal button:hover:not(:disabled) { background:#efedf3; } }
 .mine-cal button.today { box-shadow:inset 0 0 0 1.5px var(--accent); }
 .mine-cal button.on { background:var(--accent); color:#fff; }
 .mine-cal button.on small { color:rgb(255 255 255 / .8); }
@@ -354,7 +355,7 @@ button.mine-avatar:active { transform:scale(.96); }
 /* Summary banner: one soft lavender card in place of the two stat cards */
 .mine-banner { position:relative; overflow:hidden; width:100%; display:flex; align-items:center; gap:14px; padding:14px 16px; margin-bottom:4px; border:0; border-radius:20px; background:#f1ebf8; color:var(--ink); font:inherit; text-align:left; cursor:pointer; transition:background .15s; }
 .mine-banner::after { content:''; position:absolute; right:-58px; top:50%; width:100px; height:100px; transform:translateY(-50%); border-radius:50%; box-shadow:0 0 0 1.5px #d9c9ee, 0 0 0 14px #f1ebf8, 0 0 0 15.5px #d9c9ee; pointer-events:none; }
-.mine-banner:hover { background:#ebe3f5; }
+@media (hover:hover) and (pointer:fine) { .mine-banner:hover { background:#ebe3f5; } }
 .mine-banner:active { transform:scale(.995); }
 .mine-banner-icon { flex:none; width:46px; height:46px; border-radius:14px; background:#e3d7f2; color:var(--accent); display:grid; place-items:center; }
 .mine-banner-text { position:relative; z-index:1; display:grid; gap:1px; min-width:0; padding-right:22px; }

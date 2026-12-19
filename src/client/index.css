@@ -3,6 +3,12 @@
 @import 'tailwindcss';
 
 @layer base {
+  /* Phone feel: no grey tap flash, no font inflation in landscape, taps fire at once,
+     inputs at 16px so iOS doesn't zoom in, and control labels don't get selected on long-press. */
+  html { -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  button,a,summary,label,[role=button] { touch-action:manipulation; }
+  button,summary,[role=button] { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  input,textarea,select { font-size:16px; }
   :root { --paper:#fff; --white:#fff; --ink:#2a2233; --muted:#665d73; --line:#e4dcef; --wash:#efe8f8; --accent:#4b2a6e; --action:#d9294a; --action-hover:#b81f3c; --pick:#d6336f; --serif:'Instrument Serif',Georgia,serif; }
   body { background:var(--paper); color:var(--ink); font:400 15px/1.5 'DM Sans',sans-serif; -webkit-font-smoothing:antialiased; }
   h1,h2 { font:400 clamp(46px,7vw,72px)/1 var(--serif); letter-spacing:-.025em; }
@@ -20,7 +26,7 @@
 @layer components {
   .welcome-hero { min-height:100svh; position:relative; isolation:isolate; display:grid; align-items:end; justify-items:center; padding:24px 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
   .welcome .book { display:flex; width:min(100%,360px); justify-content:space-between; min-height:54px; padding-inline:21px; background:var(--white); }
-  .welcome .book:hover { background:var(--wash); }
+  @media (hover:hover) and (pointer:fine) { .welcome .book:hover { background:var(--wash); } }
   .welcome .book:focus-visible { box-shadow:0 0 0 3px var(--white); }
   .hero { position:absolute; inset:0; z-index:-1; overflow:hidden; background:var(--wash); }
   .hero img,.hero .fallback { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:42% 45%; }
@@ -53,7 +59,7 @@
   .booking-service-list { padding:0 10px 4px; }
   .booking-service-list li { border-top:1px solid var(--line); }
   .booking-service { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; width:100%; align-items:center; min-height:76px; text-align:left; padding:12px 10px; border-radius:9px; }
-  .booking-service:hover { background:var(--wash); }
+  @media (hover:hover) and (pointer:fine) { .booking-service:hover { background:var(--wash); } }
   .service-name { display:block; font-size:16px; }
   .service-description,.service-facts>span { display:block; color:var(--muted); font-size:14px; line-height:1.4; }
   .service-description { margin-top:3px; }
@@ -77,7 +83,7 @@
   .calendar-day small { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
   .calendar-day b { font:400 26px/1 var(--serif); }
   .calendar-day em { font-style:normal; font-size:11px; color:var(--muted); white-space:nowrap; }
-  .calendar-day:hover { border-color:var(--accent); transform:translateY(-1px); }
+  @media (hover:hover) and (pointer:fine) { .calendar-day:hover { border-color:var(--accent); transform:translateY(-1px); } }
   .calendar-day:active { transform:translateY(0) scale(.98); }
   .calendar-booked { border-style:dashed; background:#fff; }
   .calendar-booked b,.calendar-booked small,.calendar-booked em { color:#9a91a8; }
@@ -107,13 +113,13 @@
   .dot.blank { background:transparent; }
   .quiet,.btn,.chip,.icon { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; font-weight:600; text-align:center; }
   .quiet { color:var(--accent); }
-  .quiet:hover { text-decoration:underline; text-underline-offset:4px; }
+  @media (hover:hover) and (pointer:fine) { .quiet:hover { text-decoration:underline; text-underline-offset:4px; } }
   .btn,.chip { padding:8px 17px; border:1px solid var(--line); border-radius:100px; }
   .primary { background:var(--action); color:var(--white); border-color:var(--action); }
-  .primary:hover:not(:disabled) { background:var(--action-hover); border-color:var(--action-hover); }
+  @media (hover:hover) and (pointer:fine) { .primary:hover:not(:disabled) { background:var(--action-hover); border-color:var(--action-hover); } }
   .primary:disabled { background:var(--wash); color:var(--muted); border-color:var(--line); cursor:not-allowed; }
   .outline { border-color:var(--accent); color:var(--accent); }
-  .outline:hover,.chip:hover,.icon:hover { background:var(--wash); }
+  @media (hover:hover) and (pointer:fine) { .outline:hover,.chip:hover,.icon:hover { background:var(--wash); } }
   .icon { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); flex:none; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .strip { display:flex; gap:9px; overflow-x:auto; margin-inline:-4px; padding:4px 4px 10px; scrollbar-width:thin; scrollbar-color:#8b8f86 transparent; }
@@ -121,7 +127,7 @@
   .thumb img,.thumb .fallback { width:100%; height:100%; object-fit:cover; }
   .service { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; width:100%; gap:10px; text-align:left; border-top:1px solid var(--line); padding:13px 0; }
   .service:last-child { border-bottom:1px solid var(--line); }
-  .service:hover .icon { background:var(--wash); border-color:var(--accent); }
+  @media (hover:hover) and (pointer:fine) { .service:hover .icon { background:var(--wash); border-color:var(--accent); } }
   .gallery-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px 17px; margin-top:34px; }
   .gallery-grid figure:nth-child(3n + 2) { padding-top:28px; }
   .gallery-grid button { display:block; width:100%; border-radius:16px; overflow:hidden; }
@@ -234,7 +240,7 @@
 .looks-track li { flex:0 0 clamp(150px,22%,200px); scroll-snap-align:start; }
 .look-card { display:block; width:100%; text-align:left; border-radius:14px; }
 .look-card img,.look-card .fallback { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:14px; }
-.look-card:hover .look-info strong { text-decoration:underline; text-underline-offset:3px; }
+@media (hover:hover) and (pointer:fine) { .look-card:hover .look-info strong { text-decoration:underline; text-underline-offset:3px; } }
 .look-info { display:flex; flex-direction:column; gap:1px; padding:8px 2px 0; font-size:14px; }
 .look-info span { color:var(--muted); font-size:13px; }
 .gallery-grid figcaption { flex-direction:column; align-items:stretch; }
@@ -292,14 +298,14 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .btn { transition:background-color .15s,border-color .15s,color .15s,transform .1s; }
 .btn:active:not(:disabled) { transform:scale(.98); }
 .solid { background:var(--accent); color:var(--white); border-color:var(--accent); }
-.solid:hover { background:#3b2058; border-color:#3b2058; }
+@media (hover:hover) and (pointer:fine) { .solid:hover { background:#3b2058; border-color:#3b2058; } }
 .ticket-actions,.stack-actions { display:grid; gap:10px; }
 .stack-actions .btn { width:100%; min-height:52px; font-size:16px; }
 /* Two quiet buttons side by side: the request is already sent, so neither needs a fill */
 .ticket-actions { grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
 .ticket-actions .btn { width:100%; min-height:44px; padding:0 10px; gap:7px; border-color:var(--line); background:#fff; color:var(--ink); font-size:14px; white-space:nowrap; }
 .ticket-actions .btn:not(:focus-visible) { outline:0; }
-.ticket-actions .btn:hover { border-color:var(--accent); background:#fff; }
+@media (hover:hover) and (pointer:fine) { .ticket-actions .btn:hover { border-color:var(--accent); background:#fff; } }
 .ticket-actions .btn svg { width:17px; height:17px; flex:none; }
 .ticket-actions .btn:first-child svg { color:var(--accent); }
 .wa-btn svg { color:#1faa55; }
@@ -315,7 +321,7 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .danger { --danger:#b42318; color:var(--danger); }
 .quiet.danger { padding-inline:16px; }
 .outline.danger { border-color:#e6b4ae; }
-.outline.danger:hover { background:#fdf0ee; }
+@media (hover:hover) and (pointer:fine) { .outline.danger:hover { background:#fdf0ee; } }
 @media(min-width:620px) { .stack-actions { grid-template-columns:1fr 1fr; } }
 
 /* Before you book: how booking works and the rules that matter, near the top of the services page */
@@ -364,7 +370,7 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .welcome :is(.work-copy,.film-copy,.menu-copy,.home-how) h2 { font-size:clamp(42px,5vw,64px); line-height:1; }
 .welcome h2 em { color:var(--pick); }
 .light { background:#fff; color:var(--wine); border-color:var(--cream); }
-.light:hover { background:var(--blush); }
+@media (hover:hover) and (pointer:fine) { .light:hover { background:var(--blush); } }
 .on-dark { color:var(--blush); }
 .on-dark:focus-visible,.light:focus-visible { outline-color:var(--cream); }
 
@@ -389,7 +395,7 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .film { position:relative; width:min(100%,380px); aspect-ratio:9/16; margin-inline:auto; background:#3a3046; }
 .film img,.film video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .film-play { position:absolute; left:16px; bottom:16px; min-height:48px; padding:0 20px; background:var(--cream); color:var(--espresso); font-weight:600; border-radius:3px; transition:background-color .2s,transform .2s; }
-.film-play:hover { background:var(--blush); }
+@media (hover:hover) and (pointer:fine) { .film-play:hover { background:var(--blush); } }
 .film-play:active { transform:scale(.97); }
 .film-play:focus-visible { outline-color:var(--cream); }
 .welcome .film-copy h2 em { color:#f3a6c4; }
@@ -412,7 +418,7 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .home-menu .booking-service-list { padding:8px 0 0; }
 .home-menu .booking-service-list li { border-top:0; border-bottom:1px solid var(--line); }
 .home-menu .booking-service { padding:14px 4px; border-radius:0; min-height:80px; }
-.home-menu .booking-service:hover { background:var(--wash); }
+@media (hover:hover) and (pointer:fine) { .home-menu .booking-service:hover { background:var(--wash); } }
 .home-menu .service-name { font:400 24px/1.1 var(--serif); }
 .home-menu .service-facts strong { color:var(--ink); font-weight:600; }
 .home-menu .service-arrow { border-color:var(--rose); color:var(--wine); }
@@ -463,11 +469,10 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .foot-cols h3 { font:600 12px/1 'DM Sans',sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--rose); margin-bottom:8px; }
 .foot-cols ul { display:grid; list-style:none; padding:0; }
 .foot-link { min-height:40px; display:inline-flex; align-items:center; gap:8px; color:#ece6f5; background:none; border:0; padding:0; font:inherit; text-align:left; text-decoration:none; text-underline-offset:3px; }
-.foot-link:hover { color:#fff; text-decoration:underline; }
+@media (hover:hover) and (pointer:fine) { .foot-link:hover { color:#fff; text-decoration:underline; } }
 .foot-wa svg { flex:none; color:#7fd39b; }
 .foot-plain { padding-top:6px; color:#a99cbd; }
 .foot-bottom { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 16px; padding-top:8px; font-size:13px; color:#a99cbd; }
-.foot-owner { min-height:44px; color:#a99cbd; font-size:13px; }
 @media(min-width:900px) {
   .home-foot { padding:56px max(var(--gutter),calc((100% - var(--measure)) / 2)) 20px; }
   .foot-top { grid-template-columns:1fr auto; align-items:start; }
@@ -500,7 +505,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .tab-more { position:absolute; z-index:1; top:3px; bottom:3px; width:44px; display:grid; place-items:center; background:var(--blush); color:var(--wine); border-radius:3px; }
 .tab-more-right { right:3px; border-left:1px solid var(--rose); }
 .tab-more-left { left:3px; border-right:1px solid var(--rose); }
-.tab-more:hover { background:var(--wash); }
+@media (hover:hover) and (pointer:fine) { .tab-more:hover { background:var(--wash); } }
 .tab-more:focus-visible { outline-offset:-2px; }
 .tab-more { top:1px; bottom:1px; }
 .tab-more-right { right:1px; border-radius:0 4px 4px 0; }
@@ -514,7 +519,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .welcome-menu { width:48px; height:48px; display:grid; align-content:center; justify-items:end; gap:7px; padding:0 4px; background:transparent; color:#fff; border-radius:0; }
 .welcome-menu span { display:block; height:1px; width:32px; background:currentColor; transition:width .25s; }
 .welcome-menu span + span { width:22px; }
-.welcome-menu:hover span + span { width:32px; }
+@media (hover:hover) and (pointer:fine) { .welcome-menu:hover span + span { width:32px; } }
 .welcome-menu:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 .welcome-copy { padding-top:0; }
 .welcome-copy h1 { font-size:clamp(62px,17vw,120px); line-height:.92; letter-spacing:-.015em; }
@@ -526,7 +531,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .welcome-copy h1 em { display:block; margin-left:-.08em; font-style:italic; color:#f3c6d8; } /* pulls the italic V back so its ink lines up with Nails */
 .welcome-line { margin-top:16px; margin-left:1px; max-width:none; font:italic 400 24px/1.1 var(--serif); color:rgb(255 255 255 / .92); text-shadow:0 1px 12px rgb(0 0 0 / .35); }
 .welcome-book { display:inline-flex; align-items:center; gap:10px; min-height:44px; margin-top:20px; padding:0 20px; border:1px solid rgb(255 255 255 / .5); border-radius:0; background:transparent; color:#fff; font:400 14px/1 'DM Sans',sans-serif; letter-spacing:.01em; transition:background-color .2s, border-color .2s; }
-.welcome-book:hover { background:rgb(255 255 255 / .1); border-color:rgb(255 255 255 / .8); }
+@media (hover:hover) and (pointer:fine) { .welcome-book:hover { background:rgb(255 255 255 / .1); border-color:rgb(255 255 255 / .8); } }
 .welcome-book:active { background:rgb(255 255 255 / .18); }
 .welcome-book:focus-visible { outline:2px solid #fff; outline-offset:3px; }
 .welcome.arriving .welcome-book { animation:fade-up 1s cubic-bezier(.2,.7,.2,1) 1.1s both; }
@@ -548,7 +553,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .site-nav nav { flex:1; display:flex; align-items:center; }
 .site-nav ul { display:grid; gap:clamp(10px,2.5vh,22px); }
 .site-nav ul button { background:transparent; color:inherit; padding:4px 0; min-height:48px; border-radius:0; text-align:left; font:400 clamp(32px,8vw,56px)/1.1 var(--serif); }
-.site-nav ul button:hover { color:#f3a6c4; font-style:italic; }
+@media (hover:hover) and (pointer:fine) { .site-nav ul button:hover { color:#f3a6c4; font-style:italic; } }
 .site-nav-owner { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:44px; background:transparent; color:#e4d8f5; font-size:13px; letter-spacing:.04em; border-radius:0; }
 .site-nav :focus-visible { outline:2px solid #fff; outline-offset:3px; }
 /* Scroll depth: the moving parts get their own layer */
@@ -596,12 +601,12 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .home-menu .tab-more { top:50%; bottom:auto; translate:0 -50%; width:36px; height:36px; border:0; border-radius:50%; background:#fff; color:var(--wine); box-shadow:0 2px 10px rgb(42 34 51 / .14); }
 .home-menu .tab-more-right { right:0; border:0; border-radius:50%; }
 .home-menu .tab-more-left { left:0; border:0; border-radius:50%; }
-.home-menu .tab-more:hover { background:var(--wash); }
+@media (hover:hover) and (pointer:fine) { .home-menu .tab-more:hover { background:var(--wash); } }
 @media (max-width:380px) { .home-menu .service-switch .jelly-radio__skin { padding:0 14px; } }
 /* Carousel arrows: plain arrows (no circle) in a small row under the chips; the one that can't go further fades */
 .tab-nav { display:flex; justify-content:flex-end; gap:4px; margin-top:2px; }
 .home-menu .tab-nav .tab-more { position:static; translate:none; width:44px; height:36px; background:none; box-shadow:none; border:0; border-radius:0; color:var(--wine); }
-.home-menu .tab-nav .tab-more:hover:not(:disabled) { background:none; color:var(--espresso,#2a2233); }
+@media (hover:hover) and (pointer:fine) { .home-menu .tab-nav .tab-more:hover:not(:disabled) { background:none; color:var(--espresso,#2a2233); } }
 .home-menu .tab-nav .tab-more:disabled { opacity:.3; cursor:default; }
 /* Prices: the figure in the display serif, larger and in wine, with a small raised currency mark */
 .price { font:400 26px/1 var(--serif); color:var(--accent); letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:lining-nums; }
@@ -615,7 +620,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .home-menu .service-description { margin-top:3px; }
 .home-menu .price-cur { font-size:12px; vertical-align:.5em; letter-spacing:.03em; }
 .home-menu .service-arrow { border:0; width:20px; opacity:.75; }
-.home-menu .booking-service:hover .service-arrow { opacity:1; translate:2px 0; }
+@media (hover:hover) and (pointer:fine) { .home-menu .booking-service:hover .service-arrow { opacity:1; translate:2px 0; } }
 .service-arrow { transition:translate .15s ease, opacity .15s ease; }
 @media(max-width:759px) { .home-menu .tab-nav { display:none; } }
 
@@ -629,7 +634,7 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 .opt-head span { font-size:13px; color:var(--muted); text-align:right; }
 .shape-tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
 .shape-tile { min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:4px 4px 8px; border:1px solid var(--line); border-radius:14px; background:#fff; font-size:12.5px; font-weight:600; letter-spacing:-.01em; text-align:center; cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease; }
-.shape-tile:hover { border-color:#d9cdea; }
+@media (hover:hover) and (pointer:fine) { .shape-tile:hover { border-color:#d9cdea; } }
 .shape-tile[aria-pressed=true] { border-color:var(--pick); box-shadow:inset 0 0 0 1px var(--pick); }
 .shape-pic { aspect-ratio:1; border-radius:10px; background:var(--wash); display:grid; place-items:center; color:#9a85bf; overflow:hidden; }
 .shape-tile[aria-pressed=true] .shape-pic { color:var(--pick); }
@@ -675,5 +680,5 @@ dialog:has(.policy-list) .dialog-body { padding-block:12px 14px; }
 
 /* Map links: her base in the transport note and in the footer */
 .how-map { color:inherit; font-weight:600; text-decoration:underline; text-decoration-color:rgb(75 42 110 / .35); text-underline-offset:3px; transition:text-decoration-color .2s; }
-.how-map:hover { text-decoration-color:currentColor; }
+@media (hover:hover) and (pointer:fine) { .how-map:hover { text-decoration-color:currentColor; } }
 .foot-plain { padding-bottom:2px; }

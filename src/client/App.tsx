@@ -438,7 +438,6 @@ export default function App({start=''}:{start?:string}) {
         </div>
         <div className="foot-bottom">
           <p>© {new Date().getFullYear()} Nails Voyage</p>
-          <button className="foot-link foot-owner" onClick={()=>{window.location.href='admin/'}}>Owner sign-in</button>
         </div>
       </footer>
     </main>:<main key={page} className={`page ${page==='gallery'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>
@@ -543,7 +542,6 @@ export default function App({start=''}:{start?:string}) {
       ['Book an appointment',()=>{setNav(false);requestAnimationFrame(()=>go('studio'))}],
       ['Recent sets',()=>{setNav(false);requestAnimationFrame(()=>toSection('work'))}],
       ['How booking works',()=>{setNav(false);requestAnimationFrame(()=>toSection('how'))}],
-      ['Owner: my bookings',()=>{window.location.href='admin/'}],
     ]}/>}
     {modal==='policies'&&<Dialog title="Studio policies" close={()=>setModal(null)}><div className="dialog-body"><dl className="policy-list">{policies.map(([title,text])=><div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl></div></Dialog>}
   </>
