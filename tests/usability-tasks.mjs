@@ -278,9 +278,8 @@ await task('C7 Client and admin are separate pages: the old #mine forwards, and 
   await page.click('[role=menuitem]:has-text("View booking page")');
   await page.waitForSelector('main.welcome');
   expect(new globalThis.URL(page.url()).pathname === '/', 'Booking page should go back to the site');
-  // The footer link and the menu both lead to the admin.
-  await page.click('.foot-owner');
-  await page.waitForURL('**/admin/');
+  // The footer has no owner sign-in for clients; the site menu still leads to the admin.
+  expect(await page.locator('.foot-owner').count() === 0, 'the footer should not show Owner sign-in');
   await ctx.close();
 });
 

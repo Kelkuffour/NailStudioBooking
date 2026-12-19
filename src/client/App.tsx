@@ -438,7 +438,6 @@ export default function App({start=''}:{start?:string}) {
         </div>
         <div className="foot-bottom">
           <p>© {new Date().getFullYear()} Nails Voyage</p>
-          <button className="foot-link foot-owner" onClick={()=>{window.location.href='admin/'}}>Owner sign-in</button>
         </div>
       </footer>
     </main>:<main key={page} className={`page ${page==='gallery'?'wide':''} ${['time','review'].includes(page)?'booking-page':''} ${page==='time'?'with-dock':''} ${entering?`enter enter-${page}`:''}`}>

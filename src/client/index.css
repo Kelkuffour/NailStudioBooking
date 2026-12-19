@@ -473,7 +473,6 @@ input[aria-invalid=true] { border-color:#a3263f; }
 .foot-wa svg { flex:none; color:#7fd39b; }
 .foot-plain { padding-top:6px; color:#a99cbd; }
 .foot-bottom { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 16px; padding-top:8px; font-size:13px; color:#a99cbd; }
-.foot-owner { min-height:44px; color:#a99cbd; font-size:13px; }
 @media(min-width:900px) {
   .home-foot { padding:56px max(var(--gutter),calc((100% - var(--measure)) / 2)) 20px; }
   .foot-top { grid-template-columns:1fr auto; align-items:start; }
