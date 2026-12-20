@@ -303,7 +303,7 @@ button.mine-avatar:active { transform:scale(.96); }
 @media (hover:hover) and (pointer:fine) { .signin-btn:hover { background:#3b2058; } }
 .signin-btn:active { transform:scale(.99); }
 .signin-btn:disabled { opacity:.7; cursor:default; }
-.signin-foot { margin:auto 0 0; padding-top:28px; text-align:center; font-size:13px; color:var(--faint); }
+.signin-foot { margin:auto 0 0; padding-top:28px; text-align:center; font-size:13px; color:var(--muted); }
 @media (min-width:900px) {
   .signin-main { justify-content:center; padding-top:0; width:min(100% - 80px, 420px); }
   .signin-card { padding:36px 34px 30px; }

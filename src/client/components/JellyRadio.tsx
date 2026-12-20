@@ -1,32 +1,49 @@
 // JellyRadio from React Bits (https://reactbits.dev), JavaScript + CSS variant, with light types added.
 // A radio group of chips: the chosen chip swells wide-then-tall and its neighbours are pushed aside on springs.
-import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes } from 'react';
-import { animate, motion, motionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
+// The springs are a small built-in solver instead of the motion library (about 170 KB of script the
+// booking page no longer downloads), with the same stiffness, damping, mass and delays.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import './JellyRadio.css';
 
 type Item = string | { value: string; label: ReactNode; icon?: ReactNode; disabled?: boolean };
-type Mv = { x: MotionValue<number>; sx: MotionValue<number>; sy: MotionValue<number> };
 
 const DEFAULT_ITEMS: Item[] = ['Off', 'Low', 'Medium', 'High', 'Max'];
 const SIZES: Record<string, [number, number, number]> = { sm: [28, 12, 12], md: [36, 13, 16], lg: [44, 14, 20] };
 
-const spring = (k: number, m: number, bounce: number) => ({
-  type: 'spring' as const,
+type SpringOpts = { stiffness: number; damping: number; mass: number; delay?: number };
+const spring = (k: number, m: number, bounce: number): SpringOpts => ({
   stiffness: k,
   damping: 2 * Math.sqrt(k * m) * (1 - bounce),
   mass: m
 });
 
-type ChipProps = { mv: Mv; children: ReactNode } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'>;
-const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip({ mv, children, ...rest }, ref) {
-  const transform = useTransform(() => `translateX(${mv.x.get()}px) scale(${mv.sx.get()}, ${mv.sy.get()})`);
-  return (
-    <motion.button ref={ref} style={{ transform }} {...(rest as object)}>
-      {children}
-    </motion.button>
-  );
-});
+/** One animated number: a damped spring towards `to`, starting after `wait` seconds. */
+type Spring = { v: number; vel: number; to: number; k: number; c: number; m: number; wait: number; moving: boolean };
+const newSpring = (v: number): Spring => ({ v, vel: 0, to: v, k: 1, c: 1, m: 1, wait: 0, moving: false });
+const jump = (s: Spring, v: number) => Object.assign(s, { v, vel: 0, to: v, wait: 0, moving: false });
+const aim = (s: Spring, to: number, o: SpringOpts) =>
+  Object.assign(s, { to, k: o.stiffness, c: o.damping, m: o.mass, wait: o.delay ?? 0, moving: true });
+const STEP = 1 / 240; // fixed sub-steps keep stiff springs stable on slow phones
+function advance(s: Spring, dt: number) {
+  if (!s.moving) return;
+  if (s.wait > 0) {
+    const used = Math.min(s.wait, dt);
+    s.wait -= used;
+    dt -= used;
+  }
+  for (let t = 0; t < dt; t += STEP) {
+    const h = Math.min(STEP, dt - t);
+    s.vel += ((-s.k * (s.v - s.to) - s.c * s.vel) / s.m) * h;
+    s.v += s.vel * h;
+  }
+  if (s.wait <= 0 && Math.abs(s.v - s.to) < 0.0005 && Math.abs(s.vel) < 0.005) jump(s, s.to);
+}
+type Mv = { x: Spring; sx: Spring; sy: Spring };
+const paint = (el: HTMLElement | null | undefined, mv: Mv) => {
+  if (el) el.style.transform = `translateX(${mv.x.v}px) scale(${mv.sx.v}, ${mv.sy.v})`;
+};
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export type JellyRadioProps = {
   items?: Item[];
@@ -82,21 +99,21 @@ export default function JellyRadio({
     0,
     list.findIndex(it => it.value === current)
   );
-  const reduce = useReducedMotion();
   const groupRef = useRef<HTMLDivElement>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const widths = useRef<number[]>([]);
   const mvs = useRef<Mv[]>([]);
   const applied = useRef(at);
-  const cfg = useRef({ swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length });
-  cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, reduce, count: list.length };
+  const frame = useRef(0);
+  const cfg = useRef({ swell, barge, shrink, jelly, bounce, stagger, stiffness, count: list.length });
+  cfg.current = { swell, barge, shrink, jelly, bounce, stagger, stiffness, count: list.length };
   const [h, font, px] = SIZES[size] ?? SIZES.md;
   const itemsKey = list.map(it => it.value).join('|');
 
   const mvFor = (i: number) => {
     let mv = mvs.current[i];
     if (!mv) {
-      mv = { x: motionValue(0), sx: motionValue(1), sy: motionValue(1) };
+      mv = { x: newSpring(0), sx: newSpring(1), sy: newSpring(1) };
       mvs.current[i] = mv;
     }
     return mv;
@@ -114,23 +131,40 @@ export default function JellyRadio({
       const dir = Math.sign(i - sel) * (rtl ? -1 : 1);
       const x = dir * push;
       const s = on ? 1 + C.swell : 1 - C.shrink;
-      if (instant || C.reduce) {
-        mv.x.jump(x);
-        mv.sx.jump(s);
-        mv.sy.jump(s);
+      if (instant || reducedMotion()) {
+        jump(mv.x, x);
+        jump(mv.sx, s);
+        jump(mv.sy, s);
+        paint(chipRefs.current[i], mv);
         continue;
       }
       const k = C.stiffness * (1 - 0.12 * Math.min(far, 3));
-      const inFlight = mv.x.isAnimating() || mv.sx.isAnimating() || mv.sy.isAnimating();
+      const inFlight = mv.x.moving || mv.sx.moving || mv.sy.moving;
       const delay = inFlight ? 0 : (far * C.stagger) / 1000;
-      animate(mv.x, x, { ...spring(k, 0.9, C.bounce), delay });
+      aim(mv.x, x, { ...spring(k, 0.9, C.bounce), delay });
       const j = C.jelly;
-      animate(mv.sx, s, {
-        ...spring(k * (1 + 0.24 * j), 0.9 - 0.1 * j, Math.min(0.85, C.bounce + 0.3 * j)),
-        delay
-      });
-      animate(mv.sy, s, { ...spring(k * (1 - 0.14 * j), 0.9 + 0.05 * j, C.bounce), delay: delay + 0.05 * j });
+      aim(mv.sx, s, { ...spring(k * (1 + 0.24 * j), 0.9 - 0.1 * j, Math.min(0.85, C.bounce + 0.3 * j)), delay });
+      aim(mv.sy, s, { ...spring(k * (1 - 0.14 * j), 0.9 + 0.05 * j, C.bounce), delay: delay + 0.05 * j });
     }
+    if (!frame.current && mvs.current.some(mv => mv.x.moving || mv.sx.moving || mv.sy.moving)) run();
+  };
+  // One animation frame loop for all chips, running only while a spring is moving.
+  const run = () => {
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 1 / 20);
+      last = now;
+      let moving = false;
+      mvs.current.forEach((mv, i) => {
+        advance(mv.x, dt);
+        advance(mv.sx, dt);
+        advance(mv.sy, dt);
+        paint(chipRefs.current[i], mv);
+        moving ||= mv.x.moving || mv.sx.moving || mv.sy.moving;
+      });
+      frame.current = moving ? requestAnimationFrame(tick) : 0;
+    };
+    frame.current = requestAnimationFrame(tick);
   };
 
   const measure = () => {
@@ -161,12 +195,10 @@ export default function JellyRadio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
   useEffect(
-    () => () =>
-      mvs.current.forEach(mv => {
-        mv.x.destroy();
-        mv.sx.destroy();
-        mv.sy.destroy();
-      }),
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    },
     []
   );
 
@@ -219,11 +251,11 @@ export default function JellyRadio({
       } as CSSProperties}
     >
       {list.map((it, i) => (
-        <Chip
+        <button
           key={it.value}
-          mv={mvFor(i)}
           ref={el => {
             chipRefs.current[i] = el;
+            if (el) paint(el, mvFor(i));
           }}
           type="button"
           role="radio"
@@ -239,7 +271,7 @@ export default function JellyRadio({
             {it.icon ? <span className="jelly-radio__icon">{it.icon}</span> : null}
             <span className="jelly-radio__label">{it.label}</span>
           </span>
-        </Chip>
+        </button>
       ))}
     </div>
   );

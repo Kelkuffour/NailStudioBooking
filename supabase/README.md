@@ -76,6 +76,15 @@ To stop the emails: `delete from private.notify_settings;`. Bookings are never h
 
 **Supabase → Authentication → Sign In / Providers:** turn off **Allow new users to sign up**. Rose's login already exists; without this, anyone could create an account (it can't see her bookings, but there's no reason to allow it).
 
+## Least-privilege update (do once, after 0004)
+
+**Supabase → SQL Editor:** run `migrations/0005_least_privilege.sql`, pasted in full. It is safe to run more than once and doesn't change or delete any booking. It:
+- stops visitors calling `book()` directly. It was open through `/rest/v1/rpc/book`, and called that way it skipped the time-off check, the price check and the 30-an-hour flood limit. The booking page uses `request_booking()`, which keeps working;
+- closes the old multi-shop sign-up helpers (`create_business`, `slug_available`), which this site doesn't use;
+- fixes the Supabase advisor warnings: a fixed `search_path` on `touch_updated_at`, indexes for three foreign keys, and `auth.uid()` read once per query in the members rules.
+
+**Supabase → Authentication → Attack Protection:** turn on **leaked password protection** if your plan offers it (it may need the Pro plan).
+
 ## Set up a Supabase project (general)
 
 1. Create a project at supabase.com.
@@ -93,7 +102,7 @@ Needs a throwaway Postgres 15+ with `btree_gist`:
 PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh
 ```
 
-22 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist, keeping bookings private, the emails to the owner, secure codes, price checks and the flood limits.
+26 checks cover sign-up, link rules, owner isolation, client booking, double-booking, opening hours, tickets, cancelling, shape and add-ons on requests, time off, the waitlist, keeping bookings private, the emails to the owner, secure codes, price checks, the flood limits, and that visitors can only reach the booking page's own functions.
 
 ## Still to add in the app
 
