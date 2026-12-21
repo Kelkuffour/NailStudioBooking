@@ -145,8 +145,11 @@ function useLive(): OwnerData {
     return () => data.subscription.unsubscribe();
   }, [db]);
 
+  // Only the latest load may update the lists: an older, slower answer arriving last would show stale data.
+  const loads = useRef(0);
   const load = useCallback(async () => {
     if (!session) return;
+    const mine = ++loads.current;
     try {
       const uid = session.user.id;
       const { data: biz, error: e1 } = await db.from('businesses').select('id').eq('slug', SLUG).maybeSingle();
@@ -168,6 +171,7 @@ function useLive(): OwnerData {
       ]);
       const err = bk.error || bl.error || wl.error;
       if (err) throw err;
+      if (mine !== loads.current) return;
       setBookings((bk.data as BookingRow[]).map((r) => fromRow(r, SLUG)));
       setBlocks((bl.data as { id: string; starts_at: string; ends_at: string; reason: string | null }[]).map((b) => ({ id: b.id, start: Date.parse(b.starts_at), end: Date.parse(b.ends_at), reason: b.reason || undefined })));
       setWaitlist(
@@ -178,6 +182,7 @@ function useLive(): OwnerData {
       setError('');
       setSyncedAt(Date.now());
     } catch (e) {
+      if (mine !== loads.current) return;
       setError('Couldn’t load your bookings. Check your connection and pull down to try again.');
       console.warn(e);
     }
@@ -194,16 +199,23 @@ function useLive(): OwnerData {
   // Live updates: a new request or a change elsewhere reloads the lists.
   useEffect(() => {
     if (!bid) return;
+    // A burst of changes (a request and its details, or several at once) reloads once, not once per change.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 400);
+    };
     const ch = db
       .channel('owner-' + bid)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `business_id=eq.${bid}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'blocks', filter: `business_id=eq.${bid}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'waitlist', filter: `business_id=eq.${bid}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `business_id=eq.${bid}` }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'blocks', filter: `business_id=eq.${bid}` }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'waitlist', filter: `business_id=eq.${bid}` }, soon)
       .subscribe((status) => setChannel(status === 'SUBSCRIBED' ? 'live' : 'connecting'));
     const onShow = () => document.visibilityState === 'visible' && load();
     document.addEventListener('visibilitychange', onShow);
     addEventListener('online', load);
     return () => {
+      clearTimeout(timer);
       db.removeChannel(ch);
       setChannel('connecting');
       document.removeEventListener('visibilitychange', onShow);

@@ -14,9 +14,10 @@ npm run dev                      # build, then serve dist/ locally
 Checks:
 
 ```bash
+npm run check                    # TypeScript type check of src/
 node tests/usability-tasks.mjs   # 12 scripted user tasks in a real browser, on a demo build (needs Playwright)
 node tests/notify.test.cjs       # the email function: secret check, bad input, Resend failures
-PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh   # 22 database checks on a throwaway Postgres
+PGHOST=/tmp PGPORT=5544 PGUSER=postgres sh supabase/tests/run.sh   # 26 database checks on a throwaway Postgres
 ```
 
 Without `SUPABASE_URL` and `SUPABASE_ANON_KEY` the build runs as a demo on the browser's own storage.
@@ -42,4 +43,10 @@ The old address `/#mine` (and `/#mine-upcoming`, etc.) forwards to `/admin/`. Th
 - `api/notify.js`: emails Rose about new requests (see `supabase/README.md`)
 - `src/lib/time.ts`: slots, formatting, WhatsApp links; `src/lib/phone.ts`: Ghana phone numbers
 - `public/img/`: studio photos, made by `scripts/images.mjs`
-- `scripts/build.mjs`: the build; `vercel.json`: Vercel settings, including security headers (no framing, no sniffing, admin kept out of search) and caching for photos
+- `scripts/build.mjs`: the build. Each page carries a Content Security Policy: only its own inline script (by hash) and same-site scripts may run, and it may only talk to this site and Supabase. If you add a script or service from another site, add it there.
+- `vercel.json`: Vercel settings, including security headers (no framing, no sniffing, admin kept out of search) and caching for photos
+
+## Before each deploy
+1. `npm ci && npm run check && npm run build`, then the three checks above.
+2. New database files in `supabase/migrations/` are run by hand in Supabase's SQL editor, in number order (see `supabase/README.md`). Run them before the code that needs them goes live.
+3. After Vercel deploys, open the site on a phone, pick a time, and check the admin's Requests tab loads. To roll back, use Vercel → Deployments → the last good one → **Promote to Production**.

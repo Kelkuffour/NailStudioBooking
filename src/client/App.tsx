@@ -208,6 +208,7 @@ export default function App({start=''}:{start?:string}) {
   const [errors,setErrors]=useState<Partial<Record<Field,string>>>({})
   const [myCodes,setMyCodes]=useState<string[]>(()=>readJSON<string[]>(MINE,[]))
   const [sending,setSending]=useState(false)
+  const [cancelling,setCancelling]=useState(false) // one cancel at a time: a second tap would be refused and hide the first's success
   // With the real database, this phone's tickets are fetched by their codes.
   useEffect(()=>{loadTickets([...new Set([...myCodes,...(start.startsWith('t-')?[start.slice(2)]:[])])]).catch(()=>{})},[])
   const [modal,setModal]=useState<'wait'|'cancel'|'policies'|null>(null)
@@ -537,7 +538,7 @@ export default function App({start=''}:{start?:string}) {
       else{joinWait(item).then(()=>{keepDetails();setNotice(`You joined the waitlist for ${date(item.day)}. Rose will message you on WhatsApp if a time opens up.`)},e=>setNotice(why(e)))}
       setModal(null)}}>
       <p>{date(days[day])} · {label(selection.service)}</p>{fields}<button className="btn primary">Join waitlist</button></form></Dialog>}
-    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="stack-actions mt-4"><button type="button" className="btn solid" onClick={()=>setModal(null)}>Keep booking</button><button type="button" className="btn outline danger" onClick={()=>{cancelTicket(sent.code).then(()=>{setModal(null);setNotice(`Booking ${sent.code} cancelled.`)},e=>{setModal(null);setNotice(why(e))})}}>Yes, cancel</button></div></div></Dialog>}
+    {modal==='cancel'&&sent&&<Dialog title="Cancel this booking?" close={()=>setModal(null)}><div className="dialog-body"><p>Your appointment time will be released.</p><div className="stack-actions mt-4"><button type="button" className="btn solid" onClick={()=>setModal(null)}>Keep booking</button><button type="button" className="btn outline danger" disabled={cancelling} aria-busy={cancelling} onClick={()=>{if(cancelling)return;setCancelling(true);cancelTicket(sent.code).then(()=>{setCancelling(false);setModal(null);setNotice(`Booking ${sent.code} cancelled.`)},e=>{setCancelling(false);setModal(null);setNotice(why(e))})}}>{cancelling?'Cancelling…':'Yes, cancel'}</button></div></div></Dialog>}
     {nav&&<SiteNav close={()=>setNav(false)} links={[
       ['Book an appointment',()=>{setNav(false);requestAnimationFrame(()=>go('studio'))}],
       ['Recent sets',()=>{setNav(false);requestAnimationFrame(()=>toSection('work'))}],

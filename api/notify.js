@@ -5,7 +5,6 @@ const crypto = require('crypto');
 
 const SITE = (process.env.SITE_URL || 'https://nailsvoyage.vercel.app').replace(/\/$/, '');
 const TZ = 'Africa/Accra';
-const WINE = '#612b40';
 
 const fmt = (iso, o) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: TZ }).format(new Date(iso));
 const when = (iso) => `${fmt(iso, { weekday: 'short', day: 'numeric', month: 'short' })}, ${fmt(iso, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '').toLowerCase()}`;

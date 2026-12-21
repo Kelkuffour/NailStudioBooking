@@ -10,6 +10,13 @@ insert into auth.users (id, email) values
 create temp table t_day as
   select (date_trunc('week', now() at time zone 'Africa/Accra') + interval '7 days' + interval '10 hours') at time zone 'Africa/Accra' as at;
 grant select on t_day to anon, authenticated;
+-- These checks exercise the booking engine's inner functions (book, create_business) directly.
+-- Since 0005_least_privilege.sql visitors can't call them, so the checks open them for this file
+-- only, and at the end close again whatever they opened; 30_least_privilege.sql checks they stay closed.
+select has_function_privilege('anon', 'public.book(text, uuid, timestamptz, text, text, uuid, text)', 'execute') as had_book,
+       has_function_privilege('authenticated', 'public.create_business(text, text, text, text, text)', 'execute') as had_create \gset
+grant execute on function public.book(text, uuid, timestamptz, text, text, uuid, text) to anon, authenticated;
+grant execute on function public.create_business(text, text, text, text, text) to authenticated;
 
 -- 1. Signed-out visitors cannot create a business.
 set role anon;
@@ -284,5 +291,14 @@ do $$ begin
   if (select body->>'kind' from net.sent order by id desc limit 1) <> 'waitlist' then raise exception 'FAIL 18e: no waitlist email'; end if;
   raise notice 'ok 18: requests, client cancels and waitlist joins email the owner; declining doesn''t; settings stay private';
 end $$;
+
+\if :had_book
+\else
+revoke execute on function public.book(text, uuid, timestamptz, text, text, uuid, text) from anon, authenticated;
+\endif
+\if :had_create
+\else
+revoke execute on function public.create_business(text, text, text, text, text) from authenticated;
+\endif
 
 \echo 'All checks passed.'
