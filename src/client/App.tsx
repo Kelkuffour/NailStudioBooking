@@ -127,11 +127,9 @@ function Dialog({title,sub,close,children,sheet=false}:{title:string;sub?:ReactN
 function SiteNav({close,links}:{close:()=>void;links:[string,()=>void][]}) {
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{const el=ref.current;el?.showModal();const before=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{el?.close();document.body.style.overflow=before}},[])
-  const main=links.slice(0,-1),[ownerLabel,ownerAct]=links[links.length-1]
   return <dialog ref={ref} aria-label="Menu" className="site-nav" onCancel={e=>{e.preventDefault();close()}}>
     <div className="site-nav-top"><span className="welcome-mark" aria-hidden="true">N<i>·</i>V</span><button className="site-nav-close" aria-label="Close menu" onClick={close}><Icon name="close" size={22}/></button></div>
-    <nav aria-label="Site"><ul>{main.map(([label,act])=><li key={label}><button onClick={act}>{label}</button></li>)}</ul></nav>
-    <button className="site-nav-owner" onClick={ownerAct}>{ownerLabel} <Icon name="up" size={14}/></button>
+    <nav aria-label="Site"><ul>{links.map(([label,act])=><li key={label}><button onClick={act}>{label}</button></li>)}</ul></nav>
   </dialog>
 }
 function Summary({rows}:{rows:[string,ReactNode][]}) {
